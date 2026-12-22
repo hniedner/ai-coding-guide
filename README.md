@@ -15,8 +15,10 @@ You need `uv`, `make`, `git`, `jq` and [gitleaks](https://github.com/gitleaks/gi
 5. Replace `@hniedner` in `.github/CODEOWNERS` with at least two people who own the gate.
    One owner alone cannot merge their own change to it.
 6. Apply the branch rule: `gh api -X POST repos/OWNER/REPO/rulesets --input ruleset-main.json`.
+   If you and your agent share one account, use `ruleset-solo.json`: nobody can approve their own pull request.
 7. `release.yml` publishes to PyPI. Set up its `release` environment and trusted publisher first, or delete it.
 
-The workflows pass actionlint and zizmor but have not run on GitHub.
+`ci.yml` and `audit.yml` have run on GitHub. A skipped job, a reversed permission check and a pull request into
+another branch each turned `gate` red. `release.yml` has not run.
 
 Not controlled here: build scripts of packages, licences, and a second reader for critical changes. Do these by hand.

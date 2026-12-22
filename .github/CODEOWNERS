@@ -7,7 +7,7 @@
 /uv.lock         @hniedner
 /.python-version @hniedner
 /.gitignore      @hniedner
-/ruleset-main.json @hniedner
+/ruleset-*.json  @hniedner
 /.claude/        @hniedner
 /.codex/         @hniedner
 AGENTS.md        @hniedner
