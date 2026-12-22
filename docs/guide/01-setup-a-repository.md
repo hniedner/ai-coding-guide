@@ -1,0 +1,536 @@
+# Setup A: Repository and gate
+
+**At the end of this part, one command decides whether a change is acceptable, and nobody can merge around it.** Work through A1 to A8 in order. The examples use Python and GitHub. The tables show where to swap in your own stack.
+
+**You need:** administrator rights on the repository, a CI service, and two people who will own the gate. One owner alone could never merge a change to it.
+
+## A1. Pin the environment
+
+1. Commit the exact version of the language runtime and of the package manager.
+2. Commit the lockfile, and install only in locked mode.
+3. Write the setup in the README as commands that work on a clean machine.
+
+| Stack | Runtime pin | Locked install |
+| --- | --- | --- |
+| Python | `.python-version` | `uv sync --locked` |
+| JavaScript, TypeScript | `.node-version`, `packageManager` | `pnpm install --frozen-lockfile` |
+| Java, Kotlin | Toolchain and wrapper version | Gradle dependency locking |
+| Go | `go` and `toolchain` lines | `go mod verify`, `-mod=readonly` |
+| Rust | `rust-toolchain.toml` | `cargo build --locked` |
+| C# | `global.json` | `dotnet restore --locked-mode` |
+
+**Proof:** a fresh clone in an empty container installs and starts with only the README’s commands.
+
+## A2. Choose the checks
+
+Pick one standard tool per row. Do not write your own unless no tool exists, and then keep it to a few lines.
+
+| Check | What it stops | Limit to start with |
+| --- | --- | --- |
+| Formatter | Noise in every diff | No differences |
+| Linter with security rules | Likely bugs, unsafe calls | No findings |
+| Types or compiler | Wrong shapes, missing cases | Strict mode, warnings fail |
+| Complexity | Functions nobody can review | 5 in core code, 8 elsewhere |
+| Size | Files that no longer fit in one reading | 30 statements a function, 300 lines a file |
+| Duplication | Copied blocks | No block of 8 lines or more |
+| Dead code | Leftovers of abandoned attempts | None |
+| Architecture | Imports across a forbidden boundary | None |
+| Tests with branch coverage | Regressions, untested code | 95% overall |
+| Changed-line coverage | Untested new code hidden by an old average | 95% of changed lines |
+| Suppression search | Comments that switch a check off | None |
+| Secret scan | Tokens in code or commit messages | None |
+| Workflow lint | Unsafe or broken CI | None |
+
+- Tools by language
+
+  The Python and TypeScript rows follow the reviewed projects. The other rows are starting points to evaluate with SOP-03.
+
+  | Stack | Format, lint | Types | Tests, coverage | Architecture | Mutation |
+  | --- | --- | --- | --- | --- | --- |
+  | Python | Ruff | basedpyright | pytest-cov, diff-cover | import-linter | mutmut |
+  | TypeScript | Prettier, ESLint | tsc | Vitest | dependency-cruiser | StrykerJS |
+  | Java, Kotlin | Spotless, Error Prone | Compiler, warnings as errors | JUnit, JaCoCo | ArchUnit | PIT |
+  | Go | gofmt, golangci-lint | go vet | go test with `-race -cover` | depguard | gremlins |
+  | Rust | rustfmt, clippy | Compiler | cargo-llvm-cov | Crate boundaries | cargo-mutants |
+  | C# | dotnet format, analyzers | Nullable, warnings as errors | Coverlet | NetArchTest | Stryker.NET |
+
+**Proof:** each tool runs once by hand on the current code. Write down what it reports. If the code already has many findings, read “Existing codebases” in Setup C before you go on.
+
+## A3. Put the checks behind one command
+
+People, agents and CI must run the same command. Use the plainest runner you have: a Makefile, or the scripts section of your package file. Make it stop at the first failure.
+
+```make
+BASE ?= origin/main
+RUN ?= uv run --frozen
+export PYTHONPATH := src
+
+.PHONY: gate static test changed secrets audit prove prove-gate
+gate: static test changed secrets
+
+static:
+	sh scripts/gate/settings.sh
+	$(RUN) ruff format --check .
+	$(RUN) ruff check .
+	sh scripts/gate/suppressions.sh
+	$(RUN) lint-imports
+	$(RUN) basedpyright
+	$(RUN) pylint src tests
+	$(RUN) actionlint
+	$(RUN) zizmor --offline --quiet .github
+
+test:
+	$(RUN) python -m pytest --cov --cov-report=term --cov-report=xml --junitxml=tests.xml
+	sh scripts/gate/ran.sh
+
+changed:
+	sh scripts/gate/measured.sh $(BASE)
+	$(RUN) diff-cover coverage.xml --compare-branch=$(BASE) --fail-under=95
+
+secrets:
+	bash scripts/gate/secrets.sh $(BASE) HEAD
+
+audit:
+	uv export --locked --no-emit-project --quiet --output-file requirements.audit.txt
+	$(RUN) pip-audit --requirement requirements.audit.txt --require-hashes --disable-pip
+
+prove:
+	$(RUN) bash scripts/prove.sh
+
+prove-gate:
+	$(RUN) bash scripts/prove-gate.sh
+```
+
+- `make static test` needs nothing to compare with. Use it to see whether the starting point is green.
+- `make gate` also compares with `BASE`, so it needs at least one commit after it.
+- `make audit` depends on what became known today, so CI runs it daily, and on every change to the lockfile.
+- Pylint is used for two things only: copied blocks and file length.
+- We dropped a separate dead-code tool. The linter and the type checker already caught everything it found.
+
+Keep limits in the tool’s own configuration file, so that editors and agents see the same rules:
+
+```toml
+# pyproject.toml, the settings of the tools. Replace `records` with the name of your package
+[tool.uv]
+required-version = ">=0.11.32,<0.12"
+exclude-newer = "7 days" # no package release younger than this, for `uv add` too
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "UP", "B", "SIM", "S", "C90", "PL", "T20", "ARG"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 5
+
+[tool.ruff.lint.pylint]
+max-statements = 30
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004"]
+
+[tool.basedpyright]
+include = ["src"]
+typeCheckingMode = "strict"
+reportUnreachable = "error"
+
+[tool.pylint.main]
+disable = ["all"]
+enable = ["too-many-lines", "duplicate-code"]
+
+[tool.pylint.format]
+max-module-lines = 300
+
+[tool.pylint.similarities]
+min-similarity-lines = 8
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra --strict-markers --strict-config"
+xfail_strict = true
+
+[tool.coverage.run]
+branch = true
+source = ["records"]
+
+[tool.coverage.report]
+fail_under = 95
+show_missing = true
+
+[tool.importlinter]
+root_package = "records"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "The core imports no storage"
+type = "forbidden"
+source_modules = ["records.model"]
+forbidden_modules = ["records.store", "sqlite3"]
+```
+
+**Close the ways around the gate.** Two independent reviewers got bad code past our own gate, although it was green and every fault we had planted was caught. Each way in was a check that reported success without looking. Three short scripts close them.
+
+**1. One settings file, with an owner.** Most tools prefer their own file to `pyproject.toml`. A one-line `ruff.toml` switched the security rules off, and nobody who owns the gate would have been asked. Linters also skip files that `.gitignore` names, even committed ones.
+
+```bash
+#!/bin/sh
+# scripts/gate/settings.sh: the tools read their settings from ./pyproject.toml and from nowhere else
+files=$(git ls-files --cached --others --exclude-standard) || { echo "settings: git could not run" >&2; exit 2; }
+hidden=$(git ls-files --cached --ignored --exclude-standard) || exit 2
+rivals=$(printf '%s\n' "$files" | grep -E '(^|/)(\.?ruff\.toml|\.coveragerc[^/]*|(based)?pyrightconfig\.json|\.?pytest\.(ini|toml)|tox\.ini|setup\.cfg|\.?pylintrc[^/]*|\.importlinter|\.gitleaks[^/]*|\.?zizmor\.ya?ml|actionlint\.ya?ml)$|/pyproject\.toml$|(^|/)\.basedpyright/')
+[ -z "$rivals$hidden" ] && exit 0
+[ -z "$rivals" ] || echo "settings: second settings file: $rivals" >&2
+[ -z "$hidden" ] || echo "settings: committed although .gitignore hides it from the tools: $hidden" >&2
+exit 1
+```
+
+**2. Every test ran.** A failing permission test marked as skipped, or as expected to fail, left the gate green at 100% coverage.
+
+```bash
+#!/bin/sh
+# scripts/gate/ran.sh: no test was skipped or excused. pytest counts an expected failure as skipped in its report
+[ -s tests.xml ] || { echo "ran: no test report: could not check" >&2; exit 2; }
+grep -q ' skipped="0"' tests.xml && exit 0
+echo "ran: a test was skipped or marked as expected to fail" >&2
+exit 1
+```
+
+If some tests can only run on one platform, let the gate owners keep a list of them, and compare with that list.
+
+**3. Every changed file was measured.** When a changed file is missing from the coverage report, `diff-cover` prints “No lines with coverage information in this diff” and passes.
+
+```bash
+#!/bin/sh
+# scripts/gate/measured.sh <base>: every changed Python file outside tests appears in the coverage report
+changed=$(git diff --name-only --diff-filter=d --merge-base "$1" -- '*.py' ':!tests/') || exit 2
+[ -s coverage.xml ] || { echo "measured: no coverage report: could not check" >&2; exit 2; }
+status=0
+for file in $changed; do
+  grep -qF "filename=\"$file\"" coverage.xml && continue
+  echo "measured: $file is not in the coverage report" >&2
+  status=1
+done
+exit "$status"
+```
+
+**Proof:** `make static test; echo $?` prints 0 on clean code. Break one test, skip one, or add an empty `ruff.toml`, and each time it prints something else.
+
+## A4. Refuse switched-off checks
+
+An agent under pressure to get a green result may silence a rule. Search for the comments that do this, and fail when the search itself cannot run.
+
+```bash
+#!/bin/sh
+# scripts/gate/suppressions.sh
+# git grep exits 0 for a match, 1 for none and above 1 for its own error:
+# a bare `!` would read an error as a pass.
+status=0
+refuse() {
+  git grep --untracked "$@"
+  case $? in
+    0) status=1 ;;
+    1) ;;
+    *) echo "suppressions: git grep could not run" >&2; exit 2 ;;
+  esac
+}
+refuse -niE '#.*(noqa|(type|mypy|pyright|basedpyright|pylint|ruff|fmt|isort):|pragma|nosec)' -- '*.py' '*.pyi'
+refuse -niE '#.*(zizmor:|shellcheck +disable)' -- .github
+refuse -nIE '^(<{7}|>{7})( |$)'
+exit "$status"
+```
+
+**Search broadly.** Our first pattern listed exact spellings and missed `# ruff: noqa`, `# pyright: ignore` and `# pragma no cover`. All of them work, and an agent would write them naturally. A false alarm in this check costs seconds, a miss costs the gate. The same holds for workflow files, and for a committed list of excused type errors, which the type checker calls a baseline.
+
+| Stack | Comments to search for |
+| --- | --- |
+| TypeScript, JavaScript | `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`, `eslint-disable`, `istanbul ignore`, `v8 ignore` |
+| Java, Kotlin | `@SuppressWarnings`, `@Suppress`, `NOSONAR` |
+| Go | `//nolint`, `#nosec` |
+| Rust | `#[allow(`, `#![allow(` |
+| C# | `#pragma warning disable`, `SuppressMessage` |
+
+When an exception is justified, put it in the tool’s configuration file with a reason. That file belongs to the gate owner (A7).
+
+**Proof:** add a suppression comment, and the command fails and names the line. Run it outside a git repository, and it also fails.
+
+## A5. Scan for secrets
+
+Scan the added lines **and the commit messages** of each change. Pipe the patch into the scanner as text.
+
+```bash
+#!/usr/bin/env bash
+# scripts/gate/secrets.sh <base> <head>
+set -euo pipefail
+base=$1 head=$2
+count=$(git rev-list --count "$base..$head")
+if [ "$count" -eq 0 ]; then
+  echo "secrets: no commit in $base..$head: could not check" >&2; exit 2
+fi
+for file in .gitleaksignore .gitleaks.toml; do
+  if [ -e "$file" ]; then echo "secrets: $file is not allowed: it can empty the rules" >&2; exit 1; fi
+done
+git log --patch --text --no-textconv --no-ext-diff --no-color -U0 --diff-merges=first-parent \
+  --output-indicator-new=' ' "$base..$head" |
+  LC_ALL=C sed '/^-/d' |
+  gitleaks stdin --ignore-gitleaks-allow --redact --no-banner
+gitleaks git --log-opts="$base..$head" --ignore-gitleaks-allow --redact --no-banner .
+echo "secrets: $count commit(s) scanned twice"
+```
+
+**Why two passes?** Each one misses something. In our tests the scanner’s git mode reported “no leaks found” for a token in a file that `.gitattributes` marks `-diff`. The piped text found it, but it has no file names, so rules for one file type cannot work: it missed a password in a Terraform file that git mode found.
+
+The local gate runs this before you push. A secret that CI finds has already left your machine.
+
+Also turn on your host’s secret scanning and push protection. Treat them as a second net.
+
+**Proof:** on a throwaway branch, a fake token is found in code, in a commit message and in a file marked `-diff`. An empty commit range fails.
+
+## A6. Run the gate in CI
+
+A required check must never pass because work was skipped. GitHub reports a job skipped by a condition as **success**, and leaves a workflow skipped by a path filter pending ([GitHub documentation](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks)). So require one final job that always runs and accepts nothing but success.
+
+```yaml
+name: CI
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited] # edited: the target branch may change
+  push:
+    branches: [main]
+
+permissions: {}
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+  HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked
+      - run: make static test
+      - run: make changed BASE="$BASE"
+      - name: Audit the packages if the lockfile changed
+        run: git diff --quiet "$BASE" -- uv.lock || make audit
+
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install the pinned scanner
+        env:
+          VERSION: 8.30.1
+          SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          file="gitleaks_${VERSION}_linux_x64.tar.gz"
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/$file" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/${file}"
+          echo "${SHA256}  ${RUNNER_TEMP}/${file}" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP" gitleaks
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - run: bash scripts/gate/secrets.sh "$BASE" "$HEAD"
+
+  gate:
+    if: always()
+    needs: [checks, secrets]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Every needed job succeeded
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref || 'main' }}
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          [ "$BASE_REF" = main ] || { echo "This result only counts for main. Retarget the pull request."; exit 1; }
+          echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$RESULTS" | jq -e 'length > 0 and all(.[]; .result == "success")' > /dev/null
+```
+
+**Why the check on the target branch?** A pull request into another branch is compared with that branch only. If it is later pointed at `main`, its green result would cover just the last part of the change.
+
+Rules for every workflow:
+
+- Start with `permissions: {}` and add only what each job needs.
+- Pin every action to a full commit hash, with its version in a comment.
+- Give jobs that run a pull request’s code no secrets. Avoid triggers that combine outside code with a privileged token.
+- When you add a job, add it to the `needs` list of `gate`. Review checks this.
+- Lint workflows with `actionlint` and `zizmor`, as part of the gate.
+
+The very first push to `main` has no earlier commit, so the comparison steps fail there once. That is the third result at work.
+
+**Proof:** open a throwaway pull request, and break one thing at a time. We did this on GitHub on 22 December 2026:
+
+| Change | `gate` |
+| --- | --- |
+| None | Green |
+| Target is another branch | Red. After changing the target to `main`, it ran again and was green |
+| `secrets` skipped by a condition | Red, although `checks` was green |
+| Permission check reversed | Red |
+
+For the skipped job, use a condition such as `if: github.event_name == 'push'`. With `if: false` the workflow linter fails too, and you learn nothing about the skip.
+
+## A7. Protect the main branch
+
+Save this as `ruleset-main.json`, then have an administrator run `gh api -X POST repos/OWNER/REPO/rulesets --input ruleset-main.json`. You can also import the file under Settings, Rules, Rulesets. We applied the variant for one person this way on 22 December 2026, and GitHub refused a direct push. The version for teams, below, has not been applied yet.
+
+```json
+{
+  "name": "main",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": { "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] } },
+  "rules": [
+    { "type": "deletion" },
+    { "type": "non_fast_forward" },
+    { "type": "pull_request", "parameters": {
+        "required_approving_review_count": 1,
+        "dismiss_stale_reviews_on_push": true,
+        "require_code_owner_review": true,
+        "require_last_push_approval": true,
+        "required_review_thread_resolution": true } },
+    { "type": "required_status_checks", "parameters": {
+        "strict_required_status_checks_policy": true,
+        "required_status_checks": [ { "context": "gate", "integration_id": 15368 } ] } }
+  ]
+}
+```
+
+Then give the gate its own owners in `.github/CODEOWNERS`:
+
+```text
+*                  @your-org/maintainers
+# The gate: its commands, its limits, its workflows, and the rules agents follow
+/.github/          @your-org/gate-owners
+/scripts/          @your-org/gate-owners
+/Makefile          @your-org/gate-owners
+/pyproject.toml    @your-org/gate-owners
+/uv.lock           @your-org/gate-owners
+/.python-version   @your-org/gate-owners
+/.gitignore        @your-org/gate-owners
+/ruleset-main.json @your-org/gate-owners
+/.claude/          @your-org/gate-owners
+/.codex/           @your-org/gate-owners
+AGENTS.md          @your-org/gate-owners
+CLAUDE.md          @your-org/gate-owners
+```
+
+The number 15368 in the rule stands for GitHub Actions, so that no other program can report a result named `gate`. Our runs on GitHub reported this number.
+
+**How to know the list is complete:** ask which files could turn a red gate green without fixing the code. Every one of them belongs here. Owners must be people, never the account your agents use.
+
+**What this rule does not enforce.** It asks for one approval. The second reader of a critical change (SOP-07) is an agreement between people. If you want it enforced, require two approvals for all changes.
+
+**Working alone?** Give the agent its own account on the code host, and let it open the pull requests. You can then approve them, and the rule can keep its one required approval. If you and the agent share an account, you must set the approvals to 0 and turn off code-owner review and last-push approval (ruleset-solo.json in the kit). After that nothing but its instructions stops an agent from merging its own green change, including a change to the gate. For critical changes, ask a second person.
+
+**Proof,** each tried by hand:
+
+- [ ] A direct push to `main` is refused.
+- [ ] A pull request with a red or missing `gate` cannot be merged, not even by an administrator.
+- [ ] A pull request that touches `pyproject.toml` asks the gate owners for a review. If it asks nobody, a name in `CODEOWNERS` is wrong or lacks write access, and the rule does nothing.
+
+## A8. Control packages
+
+1. **Lock** every direct and indirect version.
+2. **Wait** before adopting a new release: 7 days for most, 30 for major versions. The reviewed projects use 3 to 30 days. Security fixes do not wait. Set this in the package manager too (exclude-newer in A3), because an update bot does not see what an agent installs. On our first run it refused a package that we had added ourselves less than a week after its release.
+3. **Turn off install scripts,** and allow them one package at a time. The starter kit does not do this yet, because one of its tools has to be built on installation. Until you have a setting for it, a person checks each new package.
+4. **Audit** the lockfile against an advisory database on every change to it, and daily.
+5. **Check licences** of new packages against an allowed list. In the starter kit this is a manual step of SOP-03.
+6. **Verify that a package suggested by an agent is real and intended.** In one study, at least 5.2% of packages suggested by commercial models and 21.7% by open-source models did not exist ([USENIX Security 2025](https://www.usenix.org/conference/usenixsecurity25/presentation/spracklen)). An attacker can register such a name. Existing is therefore not enough: check the owner, the source repository, the age and the documentation that recommends it.
+
+```yaml
+# .github/dependabot.yml
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups:
+      actions: { patterns: ["*"] }
+  - package-ecosystem: uv          # npm, gradle, gomod, cargo, nuget ...
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7, semver-major-days: 30 }
+    groups:
+      minor-and-patch: { update-types: [minor, patch] }
+```
+
+Run the audit as its own workflow. A new advisory can appear without any change of yours, and it should not block unrelated work. It should tell the owner named in SOP-09.
+
+```yaml
+# .github/workflows/audit.yml
+name: Audit
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths: [uv.lock]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked
+      - run: make audit
+
+  alert:
+    if: failure() && github.event_name == 'schedule'
+    needs: audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write # opens the issue that tells the owner
+    steps:
+      - name: Open an issue for the owner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: gh issue create --title "Package audit failed" --body "Follow SOP-09. $RUN"
+```
+
+This workflow is path-filtered, so do not make it a required check (A6). `make audit` ran here and caught a planted old version of Jinja. The workflow around it passed the linters but has not run on GitHub.
+
+**Proof:** add a version with a known vulnerability on a branch, and the audit fails. Change a dependency without updating the lockfile, and the install fails.
+
+---
+
+[Guide index](README.md) · Next: [Setup B: Agents](02-setup-b-agents.md)

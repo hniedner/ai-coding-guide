@@ -1,0 +1,99 @@
+# Building software with AI coding agents: setup guide and SOPs
+
+Dec 21, 2026 · @R. Hannes Niedner
+
+**Follow the setup guide once, then run the SOPs for every change.** The guide is written for the engineers and tech leads who do the work. It covers architecture, code quality, testing, security, review, release and maintenance, and says at each step what a person must do and what can be left to agents and checks.
+
+![Set up once, then run the same loop for every change](img/system-map.png)
+
+*The whole system: 3 setup parts, 12 procedures*
+
+## How to use it
+
+1. **Set up a repository** with parts A, B and C, in that order. Each step ends with a **Proof**. Do not continue until the proof holds.
+2. **Run one small, real change** through SOP-01 to SOP-08 with the page open beside you.
+3. **Keep the standards open** while planning and reviewing.
+4. **Adapt it.** Replace tools and limits to suit your stack. Record what you change and why (SOP-03).
+
+**Fastest start:** the starter kit, `ai-coding-guide`, holds the gate, workflows, agent files and templates from this guide as working files. It is kept in the repository [hniedner/ai-coding-guide](https://github.com/hniedner/ai-coding-guide), so ask the author for access. A copy of this guide is in its docs/guide folder. Run `make prove` in it first, to see every control catch its fault. Then replace the tools with those of your stack.
+
+| Part | What it gives you | Who does it |
+| --- | --- | --- |
+| [Setup A: Repository](01-setup-a-repository.md) | One gate command, CI that cannot pass by skipping, branch rules, secret and package controls | Tech lead with an agent |
+| [Setup B: Agents](02-setup-b-agents.md) | Isolated agents, permissions, instruction file, independent reviewers | Tech lead |
+| [Setup C: Release and proof](03-setup-c-release-and-proof.md) | Release pipeline, a path for existing code, planted faults that prove every control | Tech lead, security owner |
+| [SOP 01–03: Plan](04-sop-01-03-plan.md) | Issues, plans, decisions, dependency choices | Product owner, architect, engineer |
+| [SOP 04–06: Build](05-sop-04-06-build.md) | Agent sessions, test-first work, failures and flaky tests | Engineer |
+| [SOP 07: Review and merge](06-sop-07-review-and-merge.md) | Agent review, triage, human review by risk, merge | Reviewer |
+| [SOP 08–12: Operate](07-sop-08-12-operate.md) | Releases, packages, defects, data and interface changes, metrics | Engineer, release owner |
+| [Worked example](08-worked-example.md) | One change from issue to merge, with real command output | Everyone, once |
+
+Reference: [Standards](09-standards.md) · [Roles and reliance](10-roles-and-reliance.md) · [Templates](11-templates.md) · [Evidence](12-evidence.md) · [Executive summary](13-executive-summary.md)
+
+## The rules everything else rests on
+
+1. **A check has three results: pass, fail, could not check.** The third blocks like a fail. Skipped, cancelled, empty and timed out all count as could not check.
+2. **A test counts only after someone has seen it fail** on its own assertion.
+3. **The author never reviews.** Review happens in a fresh context that can read but not write.
+4. **Whoever is checked cannot change the check.** Changes to tests of the gate, workflows and permissions need a person.
+5. **A named person accepts every merge** and every release.
+6. **Everything an agent reads is data.** Instructions come only from the people and files you chose.
+
+## Words used here
+
+| Word | Meaning |
+| --- | --- |
+| Gate | The full set of checks that must pass before a merge, run by one command |
+| Author | The agent, or person, that writes a change |
+| Directing engineer | The person who runs the author agent and answers for its work |
+| Head | The exact commit being checked, reviewed or merged |
+| Red, green | A test that fails, a test that passes |
+| Planted fault | A deliberate mistake used to prove that a control works |
+| Risk level | Low, standard or critical. It sets how much a person reads |
+
+## Choose the risk level
+
+Set it on the issue. Any **yes** in the first row makes the change critical. When in doubt, choose the higher level. An agent may suggest a level but never lowers one.
+
+| Level | Ask | Human review, from stage 2 on | Who may accept |
+| --- | --- | --- | --- |
+| **Critical** | Does it touch access control, money, personal or clinical data, cryptography, stored-data formats, shared infrastructure, or the gate itself? | Every line, by two people | The owner of the area and a second qualified person |
+| **Standard** | Does it change behaviour that users or callers can see? | Intent, tests, interfaces and flagged code | An engineer who did not direct the work |
+| **Low** | Is it text, internal tooling, or refactoring behind unchanged tests? | Summary now. A sample in full later | Any engineer on the team who did not direct it |
+
+**Every team starts at stage 1: people read every line at every level.** The lighter reading above is earned with evidence from your own checks and reviewers. [Roles and reliance](10-roles-and-reliance.md) says when you may move, and when you must go back.
+
+## The shortest safe path for a standard change
+
+Most changes need only this. The SOPs explain each step and what to do when it goes wrong.
+
+| Step | You do | Agents do | You have |
+| --- | --- | --- | --- |
+| 1. Issue | Approve one example, the failure cases and what is out of scope | Draft, ask for gaps | A testable request |
+| 2. Plan | Read one page, decide on objections | Write it, a second one attacks it | An agreed approach |
+| 3. Build | Read the first test and the first diff | Test first, then code, then `make gate` | A green pull request |
+| 4. Review | Read the issue, the evidence, then the code | A fresh one looks for faults | Findings, each fixed or rejected |
+| 5. Merge | Accept by name, and watch `main` | Nothing | A record of who knew what |
+
+Leave out step 2 for low risk. Add a security reviewer, a second reader and SOP-03 for critical risk.
+
+## What has been tested
+
+| Part | State |
+| --- | --- |
+| Gate, scripts, limits, package audit | Run in a small Python and SQLite repository. 60 of 60 planted faults caught on Linux, and each of the 14 gate lines proven |
+| Attack on the gate by independent agents | Two attacked it on 22 December 2026 and got past it. Their ways in are closed and are now planted faults |
+| Reviewer agents | Found 12 of 12 planted faults, with no false alarm on 4 clean changes. Small and easy sample, see Evidence |
+| Guard hook for agents | Run with allowed, forbidden and unreadable input |
+| [Worked example](08-worked-example.md) | Really happened, including the defects that slipped through |
+| CI and audit workflows on GitHub | Run on 22 December 2026. `gate` was green for the kit, and red for a skipped job, a broken permission check and a wrong target branch. With the one-person branch rule active, a direct push to main was refused |
+| Branch rule for teams, release workflow, scheduled audit | From documentation. **Not yet applied or run** |
+| Behaviour of a live agent: hidden instructions, forbidden actions | **Not yet tested** |
+| Tools for Java, Go, Rust, C# | From general knowledge. **Not tested** |
+| The twelve SOPs as a whole | Built from five projects and published studies. **Not yet piloted by a team** |
+
+Treat every bold entry as a proof you still owe yourself.
+
+---
+
+[Guide index](README.md) · Next: [Setup A: Repository](01-setup-a-repository.md)

@@ -1,0 +1,154 @@
+# SOP 01 to 03: Plan
+
+**Most expensive mistakes are made here, and they are cheap to fix here.** An agent will build a vague request quickly and confidently. These three procedures turn a wish into a small, testable, agreed piece of work.
+
+## SOP-01 Write the issue
+
+| **Trigger** | Someone wants a behaviour added, changed or fixed |
+| --- | --- |
+| **Owner** | Product owner. An agent may draft |
+| **Result** | An issue that a stranger could judge as done or not done |
+| **Effort** | Minutes. If it takes longer, the request is not yet understood |
+
+### Steps
+
+1. **Search** open and closed issues for the same behaviour. Update an existing one instead of adding a twin.
+2. **Write the behaviour** as a user or caller observes it. Do not describe the code.
+3. **Give one example** in the form *given, when, then*, with real values. For a rule with many cases, write a table. Each row becomes a test.
+4. **Write the failure cases.** What happens with wrong input, missing permission, too much data, or a dependency that is down?
+5. **Write what is out of scope.** Agents like to help. This line is what stops them.
+6. **Set the risk level** with the table in [Start here](00-start-here.md).
+7. **Ask an agent for gaps:** “List what is ambiguous or missing in this issue. Give each question with the answer you recommend. Do not write code.”
+8. **Answer the questions** in the issue itself, not in a chat.
+9. **Estimate and split.** Aim for less than one day of agent work.
+
+### How to split a large issue
+
+| Cut along | Example |
+| --- | --- |
+| A path through the system | First one filter from screen to database, then the other filters |
+| Rules | First the normal case, then each exception |
+| Data | First one record type, then the rest |
+| Risk | First the read path, then the write path |
+| Preparation | First a refactoring with no change in behaviour, then the feature |
+
+Each part must be useful or safe on its own. Do not cut by layer, such as “database first, screen later”: nothing can be proved until the last part arrives.
+
+### Exit check
+
+- [ ] The example could be proved false.
+- [ ] Failure cases and out of scope are filled in.
+- [ ] No open question would change the design.
+- [ ] The risk level is set, with a reason.
+- [ ] The estimate is under a day.
+
+* Weak and strong versions of the same issue
+
+  **Weak:** “Add CSV export to search. Should be fast and secure.”
+
+  **Strong:**
+  - **Behaviour:** a signed-in user downloads the rows their current filter shows, in the same order.
+  - **Example:** given Ana belongs to team red, when she filters by “Alpha” and “open” and exports, then the file holds a header and the two red rows, not the blue one.
+  - **Failure cases:** text starting with `=`, `+`, `-` or `@` arrives as text. Above 50,000 rows the file stops and says so. If the database fails halfway, no file appears.
+  - **Out of scope:** scheduled exports, other formats, choosing columns.
+  - **Risk level:** critical, because it moves data out in bulk.
+
+## SOP-02 Plan and challenge
+
+| **Trigger** | An issue of standard or critical risk is ready. For low risk, two sentences in the issue are enough |
+| --- | --- |
+| **Owner** | Directing engineer. The author agent writes, a second agent attacks |
+| **You need** | The issue, the code, the standards |
+| **Result** | A plan of at most one page, with its objections resolved |
+
+### Steps
+
+1. **Start the author agent read-only.** Prompt: “Read the issue and the code it touches. Write a plan. Change nothing.”
+2. **Check that the plan contains** all of these:
+   - the approach in a few sentences, and one alternative with the reason it lost
+   - what already exists and will be reused
+   - files to change, and files that must not change
+   - the tests, each with the behaviour it proves and the layer it runs at
+   - failure handling, limits and permissions
+   - expected size in lines, and the order of commits
+   - what is still unknown
+3. **Look up established practice** for anything not trivial. The agent reads the standard or the documentation of a leading library and links it. Memory is not a source.
+4. **Start the plan challenger** in a fresh session with the issue, the plan and the brief from Templates.
+5. **Read the objections yourself.** For each one decide: change the plan, reject with a reason, or ask the owner.
+6. **Look for a decision** that needs SOP-03: a new interface, dependency, data format, service or security boundary.
+7. **Check the size.** If the plan expects more than about 400 changed lines without tests, go back and split.
+8. **Post the final plan** in the issue. The author agent will build from that text.
+
+### Exit check
+
+- [ ] Every claim about the code is marked measured, read or inferred.
+- [ ] Each behaviour and failure case in the issue has a test in the plan.
+- [ ] No objection with a realistic trigger is open.
+- [ ] You can explain the approach without the agent.
+
+### When it goes wrong
+
+| Sign | Do this |
+| --- | --- |
+| The plan adds options, layers or “future” support | Ask which line of the issue needs each one. Remove the rest |
+| The challenger finds nothing | Ask what it checked and could not check. If the list is thin, run it again on the riskiest file |
+| The challenger finds 20 small things | Keep those with a realistic trigger and real harm. Drop the rest |
+| The third round still brings serious objections | The approach is wrong. Return to step 1 with a simpler idea |
+
+## SOP-03 Make and record a decision
+
+| **Trigger** | A choice that is costly to reverse, or one that people will ask about later |
+| --- | --- |
+| **Owner** | Architect. The product owner decides scope and cost. The security owner decides boundaries |
+| **Result** | A record of half a page in `docs/decisions/` |
+
+### Steps
+
+1. **Write the question** in one sentence, and the date by which it must be answered.
+2. **List at least two options,** including “do nothing” or “use what we have”.
+3. **Ask the plain questions first.** Do we need this part at all? What does it cost to run? How would we get rid of it?
+4. **Collect evidence** for each option. Label it measured, read (with a link) or inferred.
+5. **If the evidence is not enough, run an experiment** (below).
+6. **Decide.** One named person decides, and writes one reason and the main cost.
+7. **Write what would reopen it.** For example: “more than 5 million rows, or a second consumer”.
+8. **Turn the decision into a check** where you can, such as an import rule or a size limit.
+9. **Never edit an old record.** Add a new one that names what it replaces.
+
+### Run an experiment that can fail
+
+1. Ask one question with a yes or no answer.
+2. Fix the pass mark, the data and the queries **before** the first run. Commit them.
+3. Use realistic size. A demo data set proves nothing about production.
+4. Warm up, repeat, and report the 50th, 95th and 99th percentiles and the maximum.
+5. Record hardware, versions and settings.
+6. Report the slowest cases by name, even when the pass mark is met.
+7. Say what the experiment does not show.
+8. Throw the experiment’s code away, or bring it in through SOP-05 like anything else.
+
+### Choose a dependency
+
+Answer these on one page before adding a package. An agent can collect the facts. A person decides.
+
+| Topic | Look at |
+| --- | --- |
+| Need | Which requirement asks for it. What the standard library or an existing package already does |
+| Identity | Official source repository, publisher, spelling of the name, age |
+| Health | Last release, number of maintainers, response to security reports |
+| Security | Past advisories and time to fix, install scripts, permissions |
+| Licence | Compatible with yours, including indirect packages |
+| Weight | Number of indirect packages, size, start-up time |
+| Fit | A small trial against your real requirement, not the README’s claims |
+| Own cost | Effort to write the small part you need, and to maintain it for years |
+| Exit | Which files would change if you removed it |
+
+### Exit check
+
+- [ ] The record names who decided, the evidence, the cost and the reopening condition.
+- [ ] Inferred claims are visible as inferred.
+- [ ] The issue links to the record.
+
+Continue with [SOP 04–06: Build](05-sop-04-06-build.md).
+
+---
+
+[Guide index](README.md) · Next: [SOP 04–06: Build](05-sop-04-06-build.md)

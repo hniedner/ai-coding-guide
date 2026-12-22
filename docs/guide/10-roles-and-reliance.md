@@ -1,0 +1,173 @@
+# Roles and reliance
+
+**People own outcomes. Agents own drafts and evidence. Checks decide whether the evidence holds.** This tab defines the roles, shows how trust is built, and says how far to rely on automated code and automated review.
+
+## Why the system can be trusted
+
+![Six layers, because each one lets something through](img/assurance-stack.png)
+
+*The assurance stack · what passes one layer meets the next*
+
+No layer has to be perfect. The layers have to fail in different ways, and each one has to be shown working with a planted fault. Two copies of the same model reviewing each other share blind spots, so they never count as two full layers.
+
+## Who does what
+
+| Activity | People | Agents | Automated checks |
+| --- | --- | --- | --- |
+| Purpose, scope, priorities | **Decide** | Ask, list options |  |
+| Expected behaviour | **Approve** the examples | Draft examples and edge cases |  |
+| Architecture and interfaces | **Decide** | Compare options, run experiments | Enforce the boundaries |
+| Code and tests | Steer | **Produce** | Compile, lint, type-check, test |
+| Finding defects | Read critical parts, sample the rest | **Review** in a fresh context | Scan, fuzz, measure |
+| Security boundaries | **Approve** | List threats, attack the change | Scan code, secrets, packages |
+| Exceptions to a rule | **Decide** and record | Request, with a reason | Block until decided |
+| Merge | **Accountable**, by risk level | Assemble the evidence | Prevent a merge without it |
+| Release, irreversible actions | **Approve** | Prepare and rehearse | Build, sign, publish |
+
+## The human roles and their hallmarks
+
+One person can hold several roles. The moments must stay separate: approve the plan before the code exists, and judge the result after it does.
+
+| Role | The question they own | You know it is done well when | Warning sign |
+| --- | --- | --- | --- |
+| Executive sponsor | Is the risk worth the return? | Risk levels, budget and stop conditions are written down before the pilot starts | Success is reported as lines of code or licences used |
+| Product owner | What is worth building? | Every request has an example that could be proved false | The agent’s guess became the requirement |
+| Architect | What shape should this have? | Boundaries are few, clear and enforced by a check | New layers or services that no requirement asks for |
+| Directing engineer | Is this work on course? | They can explain the change without the agent | “The agent says it works” is the only evidence |
+| Reviewer | Is the evidence good enough? | They name a plausible fault that every check would miss | Fast approvals, no questions, nothing ever rejected |
+| Security and release owner | What could go wrong, and can we undo it? | Access is minimal and rollback has been rehearsed | Last month’s temporary permission is still active |
+
+- The daily habits behind each role
+
+  **Executive sponsor.** Protects time for foundations. Asks for failures as well as wins. Never rewards output volume.
+
+  **Product owner.** States what is out of scope. Answers open questions the same day, with a reason. Records what a new decision replaces.
+
+  **Architect.** Asks early and simply: do we need this part, what does it cost, how would we replace it? Settles disagreements with an experiment whose pass mark is fixed in advance.
+
+  **Directing engineer.** Gives small tasks with context, limits and a definition of done. Stops a run that goes in circles, and restarts with a smaller task or a better question.
+
+  **Reviewer.** Reads the intent and tests first, then the risky code. Rejects a large or unclear change without reading all of it.
+
+  **Security and release owner.** Knows what an attacker could reach and what agents can access. Keeps production credentials and publishing rights away from agents.
+- The agent roles, and when to add another
+  - **Author.** One agent plans and builds a change with its tests, and keeps the full context.
+  - **Plan challenger.** Reads the plan before any code exists and tries to prove it wrong by measuring.
+  - **Reviewer.** Works read-only in a fresh context, without the author’s argument for why the change is right.
+  - **Security reviewer.** The same, with a threat list and the question “who could trigger this, and what would they gain?”
+
+  Add a role only when it finds things the others miss. One of the reviewed projects retired four of its six agent roles after 12 days and kept the plan challenger and security reviewer.
+
+### Who acts in each procedure
+
+**D** decides, **R** does the work, **C** is asked. Agents can do the work marked *agent*, but never a D.
+
+| Procedure | Product owner | Architect | Directing engineer | Reviewer | Security, release owner |
+| --- | --- | --- | --- | --- | --- |
+| SOP-01 Issue | **D** | C | R, *agent* drafts |  | C if critical |
+| SOP-02 Plan | C | C | **D**, *agents* write and attack |  | C if critical |
+| SOP-03 Decision | D on scope, cost | **D** | R, *agent* collects |  | D on boundaries |
+| SOP-04 Session |  |  | **D** |  |  |
+| SOP-05 Build | C |  | **D**, *agent* writes |  |  |
+| SOP-06 Gate |  |  | **D**, *agent* runs |  |  |
+| SOP-07 Review, merge | C | C if critical | R answers | **D**, *agents* find | D if critical |
+| SOP-08 Release | C |  | R, *agent* prepares |  | **D** |
+| SOP-09 Packages |  | C on new ones | R, *agent* compares |  | **D** |
+| SOP-10 Defect, incident | C | C | R, *agent* searches |  | **D** in an incident |
+| SOP-11 Contract change | C | **D** | R, *agent* prepares | C | D on timing |
+| SOP-12 Maintain | C | C | R | C | **D** on access |
+
+### Skills to build in people
+
+| Skill | How to practise it |
+| --- | --- |
+| Writing an example that could be proved false | Rewrite one vague issue a week with the team |
+| Reading a diff for what is missing | Review with the agent’s findings hidden, then compare |
+| Judging a test | For five tests, name the line whose removal turns each one red |
+| Finding the first cause | Debug one defect a month without an agent |
+| Designing boundaries | Draw the dependencies of one module, and compare with the real imports |
+| Working in an incident | Run the quarterly rollback exercise with a different lead each time |
+
+These skills fade when agents do all the work, and the whole system depends on them. Let less experienced engineers explain agent-written designs to a senior colleague before approval.
+
+### Agree these five things before the first session
+
+Write one line for each, with a name and a date. Your legal, privacy and security teams decide the first three.
+
+| Question | What to settle |
+| --- | --- |
+| Which tools may we use? | The approved agents and accounts. No private accounts for company code |
+| What may we send to them? | Which code and data may leave, how long the provider keeps it, and whether it is used for training |
+| Who owns the result? | Ownership and licence of generated code, and what to do if it resembles known code |
+| What may it cost? | A limit for each session and each month, and who is told when it is reached |
+| Who is responsible? | The person who accepts a change, always by name |
+
+## How far to rely on automated code and review
+
+Reliance depends on two things: **how much damage a fault could do,** and **how much evidence you have that your own checks find faults.** The size of the change and the confidence of the agent are not evidence.
+
+The risk level, who reads what and who may accept are in [Start here](00-start-here.md). This section says how much of that reading you may give up, and when.
+
+### Earn more autonomy, one stage at a time
+
+| Stage | How work flows | Move up when | Fall back when |
+| --- | --- | --- | --- |
+| **1 Supervised** | Agents write. People read every line | Checks catch the planted faults, and people rarely find anything the checks and reviewers missed |  |
+| **2 Verified** | Checks and an independent agent review everything. People read by risk level | The audit sample meets your pass mark for a full quarter | A serious fault escapes, or a check is found not to work |
+| **3 Delegated** | Low-risk changes merge on evidence alone. People audit a sample | Extend to new kinds of low-risk change one at a time | Any serious audit finding returns that kind of change to stage 2 |
+
+Critical changes never go beyond stage 2. At stage 3, a named person is accountable for each kind of change instead of each merge. None of the five reviewed projects uses stage 3: a person still decides every merge. Treat stage 3 as an option you earn with your own data, not as the goal.
+
+### The evidence that replaces reading every line
+
+A reviewer should be able to accept a standard change from this bundle in about 15 minutes:
+
+1. The intent, in two sentences, and the risk level.
+2. Each new test, with proof that it failed before the change.
+3. The result of every required check on the exact version to be merged, including any check that could not run.
+4. The independent reviewer’s findings, and how each was resolved.
+5. What was **not** checked, stated by the author.
+6. How to undo the change.
+
+If a part is missing, the answer is no. Do not fill the gap by trusting the summary.
+
+### Test the reviewers, too
+
+Automated review deserves the same proof as any other instrument: know how often it misses.
+
+**Our own result.** Twelve small changes with one planted fault each, and four clean ones, all passed the full gate. Sixteen fresh agents with the reviewer brief each read one change, without being told that it was a test. They found all twelve faults and raised no false alarm. The faults were a missing permission check, a cache shared between users, SQL and file-path injection, raw input in a log, a reopened formula hole, a swallowed error, a missing upper limit, a wrong status name behind a test that could not fail, a wrong page count, a clean-up that deleted too much, and an unrelated change of a limit.
+
+**Do not expect this in your code.** The repository was tiny and tidy, each change was short, and the same author wrote the code and the faults. With 12 of 12, the true rate may still be as low as about 74% (95% confidence). In the worked example, a reviewer who was also the author missed a real defect. Freshness seems to matter, but we have not compared the two directly.
+
+Repeat the test with your code, your model and faults from your own incidents:
+
+1. Take recent small changes. Plant one realistic fault in most of them, and leave some clean.
+2. Keep only those that pass the gate. A fault that a check finds says nothing about reviewers.
+3. Write down the faults and the rules for counting **before** the first review.
+4. Use one fresh reviewer for each change. Do not mention the test.
+5. Count the faults found, the false alarms, and which kinds were missed.
+
+- How large a sample do we need?
+
+  Small samples prove less than they seem to. If a random sample shows **no** serious problem, the true rate could still be as high as this, with 95% confidence:
+
+  | Clean changes audited | Problem rate could still be up to |
+  | --- | --- |
+  | 30 | 9.5% |
+  | 60 | 4.9% |
+  | 150 | 2.0% |
+  | 300 | 1.0% |
+
+  The same caution applies to planted faults. Finding 18 of 20 means a true detection rate somewhere between 68% and 99%. Combine several quarters before drawing strong conclusions, and use faults that resemble your real incidents.
+
+### What no amount of green can tell you
+
+- whether this was the right thing to build
+- whether the expected result in the test is itself correct
+- whether the statistical, clinical or legal reasoning is valid
+- whether a new kind of attack works against it
+- whether people will use it as you imagine
+
+---
+
+[Guide index](README.md) · Next: [Templates](11-templates.md)

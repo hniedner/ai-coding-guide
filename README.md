@@ -3,6 +3,8 @@
 A small, working example of the setup guide: one gate command, CI with an aggregate check, agent settings and
 briefs, templates, and the CSV export from the worked example. Python and SQLite stand in for your stack.
 
+The guide that explains every file here is in [docs/guide](docs/guide/README.md).
+
 You need `uv`, `make`, `git`, `jq` and [gitleaks](https://github.com/gitleaks/gitleaks).
 The code needs Python 3.12 or later. `uv` uses 3.13 (`.python-version`) and downloads it if it is missing.
 `uv` must be 0.11.32 or a later 0.11 release: `pyproject.toml` refuses any other. If yours is newer, run
