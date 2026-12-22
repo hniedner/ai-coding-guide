@@ -37,7 +37,7 @@ def test_text_that_a_spreadsheet_would_run_arrives_as_text(conn, ana, start):
     assert [line[1] for line in lines[1:]] == [f"'{start}1+1 zz"]
 
 
-@pytest.mark.parametrize("title", ["zz;=1+1;y", "zz\t=1+1", "zz\n=1+1"])
+@pytest.mark.parametrize("title", ["zz;=1+1;y", "zz\t=1+1", "zz\n=1+1", 'zz;"=1+1;y', 'zz\t"=1+1'])
 @pytest.mark.parametrize("separator", [",", ";", "\t"])
 def test_no_cell_is_a_formula_whatever_separator_the_spreadsheet_uses(conn, ana, title, separator):
     conn.execute("INSERT INTO record VALUES (9, ?, 'open', 1, 'red')", (title,))

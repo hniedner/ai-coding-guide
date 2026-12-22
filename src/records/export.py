@@ -13,7 +13,7 @@ from records.store import visible
 
 CAP = 50_000
 # A spreadsheet that splits on semicolons or tabs, not commas, also starts a cell inside the text
-FORMULA_START = re.compile(r"(^|[;\t\r\n])(?=[=+\-@\t\r])")
+FORMULA_START = re.compile(r'(^|[;\t\r\n])(?="*[=+\-@\t\r])')
 
 
 @dataclass(frozen=True)

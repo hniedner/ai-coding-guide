@@ -97,8 +97,12 @@ plant "suppression search without git" "could not run" "true" "rm -rf .git; GIT_
 plant "package with a known vulnerability" "^jinja2 +2\.10 " "uv add -q --no-sync 'jinja2==2.10'" "make audit"
 plant "dependency changed without the lockfile" "needs to be updated" "swap pyproject.toml 'requires-python' \$'dependencies = [\"jinja2\"]\nrequires-python'" "uv lock --check"
 # Agent guard
-for command in "git commit --no-verify" "git commit -am x -n" "git push --force" "git push origin --force" "git push origin -f" "git push origin HEAD:main" "git push origin HEAD:refs/heads/main" "gh pr merge 3" "pkill node"; do
-  plant "agent runs: $command" "Blocked" "true" "jq -n --arg c '$command' '{tool_input:{command:\$c}}' | .claude/hooks/guard.sh"
+for command in "git commit --no-verify" "git commit -anm x" "git commit -m 'x; y' -n; ls" "git push --force" "git push origin --force" "git push origin x -f; ls" "git push origin HEAD:main" "git push origin HEAD:refs/heads/main" "gh pr merge 3" "pkill node"; do
+  plant "agent runs: $command" "Blocked" "true" "jq -n --arg c \"$command\" '{tool_input:{command:\$c}}' | .claude/hooks/guard.sh"
+done
+# A guard that stops ordinary work gets switched off
+for command in "git commit -m 'explain head -n usage; then more'" "git push -u origin x && gh pr create --base main" "git push origin main-menu" "git push && date +%s"; do
+  plant "guard lets the agent run: $command" "let through" "true" "jq -n --arg c \"$command\" '{tool_input:{command:\$c}}' | .claude/hooks/guard.sh && { echo let through; exit 1; }"
 done
 
 echo "$caught caught, $missed missed"

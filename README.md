@@ -11,7 +11,8 @@ If it answers that the executable already exists, `--force` replaces that one.
 1. `uv sync --locked && make static test` proves that the starting point is green.
 2. Commit a change, then `make gate BASE=<commit to compare with>` runs every check. With nothing to compare, the
    secret scan answers "could not check" and fails: that is intended. `make audit` checks the packages.
-3. `make prove` plants 57 faults in throwaway clones, and requires the right check to catch each one (about a minute).
+3. `make prove` plants 58 faults in throwaway clones, and requires the right check to catch each one (about a minute).
+   Four more cases require the agent guard to let ordinary commands run.
    `make prove-gate` removes each line of the gate in turn, and requires `make prove` to notice (some minutes).
 4. Replace the tools in `Makefile`, `pyproject.toml`, `scripts/gate/` and the workflows with your language's. Keep the
    planted faults, and change how each one is planted.
