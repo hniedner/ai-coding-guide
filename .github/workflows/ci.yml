@@ -40,7 +40,6 @@ jobs:
         run: git diff --quiet "$BASE" -- uv.lock || make audit
 
   secrets:
-    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
