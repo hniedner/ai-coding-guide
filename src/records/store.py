@@ -21,7 +21,7 @@ def visible(conn: sqlite3.Connection, user: User, wanted: Filter, limit: int) ->
     return conn.execute(
         "SELECT id, title, status, amount FROM record "
         "WHERE title LIKE ? ESCAPE '\\' AND (? IS NULL OR status = ?) "
-        "AND team NOT IN (SELECT value FROM json_each(?)) ORDER BY id LIMIT ?",
+        "AND team IN (SELECT value FROM json_each(?)) ORDER BY id LIMIT ?",
         (_contains(wanted.text), wanted.status, wanted.status, json.dumps(user.teams), limit),
     )
 
