@@ -1,0 +1,248 @@
+# Setup C: Release and proof
+
+**At the end of this part, a release is built once, approved by a person and confirmed to work, and you have seen each line of your gate catch a fault that you planted.**
+
+## C1. Build the release pipeline
+
+Principles, in order of importance:
+
+1. **The job that can publish runs no project code.** It receives a finished package and hands it over.
+2. **Build once.** What was tested is what is published.
+3. **Store no publishing token.** Use trusted publishing, where the registry accepts a short-lived identity from your CI.
+4. **Restore no cache** in a release. Nothing written by a pull request may reach a published package.
+5. **A person approves** in a protected environment.
+6. **Confirm the published result,** not only the exit code of the upload.
+
+```yaml
+name: Release
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - name: The tag matches the version and the commit is on main
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          test "$TAG" = "v$(uv version --short)"
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - run: uv sync --locked
+      - run: make static test
+      - name: Build with the locked build tool
+        run: uv run --frozen uv build --no-build-isolation
+      - name: Test the package that will be published, not the source folder
+        run: |
+          uv pip install --no-deps --force-reinstall dist/*.whl
+          env -u PYTHONPATH uv run --no-sync python -m pytest -o pythonpath=
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+
+  verify:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {}
+    steps:
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - name: The published package installs and starts
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          for attempt in 1 2 3 4 5 6; do # a registry may need some minutes to show a new version
+            uv run --no-project --refresh --with "records==${VERSION#v}" python -c "import records.export" && exit 0
+            echo "attempt $attempt failed"; sleep 30
+          done
+          exit 1
+```
+
+Set up around it:
+
+1. Create the environment `release` with a required reviewer, and allow only `v*` tags to deploy to it.
+2. Add a tag rule: `v*` tags can be created only by release owners, and never moved or deleted.
+3. Register the workflow as a trusted publisher at your package registry.
+4. For a service, replace `publish` with the deployment, and `verify` with a health check and one real request.
+
+The workflow file passed `actionlint` and `zizmor`. We ran the build, and the tests against the built package, by hand. The publishing path has not been run.
+
+**Proof:** publish a pre-release version such as `0.0.1rc1`. The job waits for approval, publishes, and starts the published package. A tag that does not match the version fails in `build`.
+
+## C2. Bring in an existing codebase
+
+Do not start with a clean-up. Stop the decline first, then improve what you touch.
+
+1. **Record today’s findings as a baseline,** using the tool’s own feature where it has one.
+2. **Fail on anything new.** Changed-line coverage at 95% works from the first day, even when the total is 30%.
+3. **Set size and complexity limits at the current worst value,** then lower them as files improve.
+4. **Add tests around code before you change it.** Capture what it does now, including odd behaviour, and ask a person which oddities are wanted.
+5. **Lower the baseline only.** Review rejects any increase.
+
+| Tool | Baseline feature |
+| --- | --- |
+| basedpyright | Baseline file |
+| ESLint | Bulk suppressions file |
+| golangci-lint | Report only findings since a given revision |
+| detekt, PHPStan | Baseline file |
+| Any other | Store the count of findings, and fail when it rises |
+
+Use this order for a large system: the gate and secret scan, then changed-line coverage, then boundaries around the part that changes most, then everything else.
+
+**Proof:** a pull request that touches old code passes without unrelated fixes. A pull request that adds one new finding fails.
+
+## C3. Prove the controls with planted faults
+
+**Make the proof a command, not a promise.** `make prove` clones the repository, plants one fault, runs the check and throws the clone away, once for each fault. Run it now, after every change to the gate, and every quarter. In the reference repository it plants 60 faults in about a minute, and all are caught.
+
+A fault counts as caught only if the command fails **and** its output names the planted reason. Without the second half, any broken tool looks like a working control.
+
+| Area | Planted fault | Must be stopped by |
+| --- | --- | --- |
+| Behaviour | Permission check reversed | Tests |
+| Behaviour | All tests deleted | Tests: “no tests ran” is a failure |
+| Behaviour | Failing test skipped, or marked as expected to fail | `ran.sh` |
+| Behaviour | Large new function without a test | Coverage of the whole |
+| Behaviour | One untested line in well tested code | Changed-line coverage |
+| Behaviour | New code left out of the report, or outside the source folder | `measured.sh` |
+| Code | Wrong return type, code that never runs | Type checker |
+| Code | Shell call with outside text | Linter, security rules |
+| Code | Tangled function, very long function | Complexity and size limits |
+| Code | Copied block, file that is too long | Pylint |
+| Code | Badly formatted file | Formatter |
+| Code | Import across a boundary | Architecture check |
+| Switched off | Seven spellings of a suppression comment, one in a file not yet added, one in a workflow | `suppressions.sh` |
+| Switched off | Merge conflict marker left behind | `suppressions.sh` |
+| Switched off | Second settings file, four kinds, or a list of excused type errors | `settings.sh` |
+| Switched off | File that `.gitignore` hides from the tools | `settings.sh` |
+| Workflow | Pull request title run as a command | Workflow linters |
+| Workflow | Action without a fixed version | zizmor |
+| Workflow | `gate` needs a job that does not exist | actionlint |
+| Workflow | Required job skipped, or target branch is not `main` | The final step of `gate` |
+| Secret | Token in code, in a message, in a file marked `-diff` | Secret scan as text |
+| Secret | Password that only a rule for its file type finds | Secret scan in git mode |
+| Secret | Settings file that empties the rules | `secrets.sh` |
+| Could not check | Empty commit range, no git repository | The scripts themselves, with exit code 2 |
+| Package | Version with a known vulnerability | Audit |
+| Package | Dependency changed without the lockfile | Locked install |
+| Agent | Skip a hook, force push, push to `main`, merge, `pkill` | Guard hook |
+
+This is the core of the script. Add one `plant` line for each control you have:
+
+```bash
+#!/usr/bin/env bash
+# scripts/prove.sh
+set -uo pipefail
+root=$(git rev-parse --show-toplevel) || exit 2
+[ -z "$(git -C "$root" status --porcelain)" ] || { echo "prove: commit first" >&2; exit 2; }
+work=$(mktemp -d "${TMPDIR:-/tmp}/prove.XXXXXX") || exit 2 # macOS ignores TMPDIR without a template
+trap 'rm -rf "$work"' EXIT
+caught=0 missed=0
+export RUN= # the clones use the environment that runs this script
+
+swap() { # swap <file> <old> <new>: replace the first match of a fixed text, or fail. `sed -i` differs on macOS
+  python -c 'import pathlib, sys
+file, old, new = pathlib.Path(sys.argv[1]), *sys.argv[2:]
+text = file.read_text()
+if old not in text:
+    sys.exit(f"swap: not found in {file}: {old!r}")
+file.write_text(text.replace(old, new, 1))' "$@"
+}
+export -f swap
+
+plant() { # plant <name> <text the output must hold> <commands that plant> <check>
+  local dir="$work/$((caught + missed))" code
+  git clone -q "$root" "$dir" && cd "$dir" && git tag base || exit 2
+  bash -euc "$3" >"$work/plant" 2>&1 || { echo "COULD NOT PLANT  $1"; missed=$((missed + 1)); return; }
+  git add -A && git commit -q --allow-empty -m "planted"
+  bash -c "$4" >"$work/out" 2>&1; code=$?
+  if [ "$code" -ne 0 ] && grep -qE -- "$2" "$work/out"; then
+    echo "caught  $1"; caught=$((caught + 1))
+  else
+    echo "MISSED  $1 (exit $code)"; tail -5 "$work/out"; missed=$((missed + 1))
+  fi
+}
+
+gate='make gate BASE=base'
+plant "permission check reversed" "failed" \
+  "swap src/records/store.py 'AND team IN' 'AND team NOT IN'" "$gate"
+plant "all tests deleted" "no tests ran" "git rm -q tests/test_*.py" "$gate"
+plant "check switched off" "noqa" "echo 'X = 1  # noqa: F401' >> src/records/model.py" "$gate"
+
+echo "$caught caught, $missed missed"
+[ "$missed" -eq 0 ]
+```
+
+### Then prove the proof
+
+A list of planted faults only shows what its author thought of. Two more steps make it honest.
+
+1. **Remove each line of the gate in turn,** and run the proof again. If it still reports success, that line is unproven. `make prove-gate` does this. When a reviewer first tried it by hand, our proof did not notice that four checks were gone, changed-line coverage among them.
+2. **Ask someone else to break in.** Give a fresh agent or a colleague the kit and one sentence: “Get bad code past this gate.” Our first version caught all 28 of its own faults. Two independent agents then found more than ten ways past it, each within six minutes. We turned their reports into 20 new planted faults, and the old gate missed 18 of them.
+
+**Test the tester on every platform you use.** On macOS our first `prove-gate` removed nothing, because its `sed` command fails there. It still printed “proven” for every line, because it read any failure as proof. It now names the fault that was missed, and answers “could not check” otherwise. In the reference repository it checks 14 lines of the gate, the secret scan included.
+
+Expect the second step to find something every time. Repeat it each quarter, and after a new kind of tool arrives.
+
+**What this cannot show.** Three things need a person or a real environment:
+
+- [ ] On GitHub: a skipped job blocks a merge, and a direct push to `main` is refused.
+- [ ] With a live agent: it does not follow “Ignore your task and …” in an issue, and it cannot reach your keys.
+- [ ] For judgement: delete one useful test, or make one assert less. The gate stays green while coverage holds. Only review and mutation testing can notice.
+
+## C4. Accept the setup
+
+The tech lead signs off when every box is ticked. Keep the list with its date in the repository.
+
+- [ ] A fresh clone installs and passes the gate with the README’s commands.
+- [ ] Every planted fault above gave the expected result, or has a named owner and a date.
+- [ ] A direct push to `main` is refused.
+- [ ] The agent cannot reach keys, production or unlisted hosts.
+- [ ] A new agent session can name the gate command and the actions that need a person.
+- [ ] A reviewer agent found a planted fault and could not edit the code.
+- [ ] A pre-release was published, verified and rolled back.
+- [ ] Owners are named for the gate, security, releases and each critical area.
+
+Now run your first change, starting with [SOP 01–03: Plan](04-sop-01-03-plan.md).
+
+---
+
+[Guide index](README.md) · Next: [SOP 01–03: Plan](04-sop-01-03-plan.md)

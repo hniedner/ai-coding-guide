@@ -1,0 +1,137 @@
+# Evidence
+
+**AI assistance now raises output in most measurements. Whether the software also gets better depends on checking, and checking has become the bottleneck.** This tab holds the published measurements, the lessons from five real projects, and the limits of both.
+
+## What the published studies show
+
+### Passing tests is not the same as ready to merge
+
+![Every agent lost more than half of its working fixes before they were ready to merge](img/merge-ready.png)
+
+*MergeReady-Bench, December 2026 preprint · 6 agents, 50 tasks, 3 runs each · share of attempts*
+
+Test quality and fit with the existing codebase were the weakest areas ([MergeReady-Bench](https://arxiv.org/pdf/2612.02506)). An earlier study with human judges points the same way. Four maintainers accepted test-passing AI patches about 24 percentage points less often than the automated grader did, after adjusting for how often they rejected human patches ([METR, March 2026](https://metr.org/notes/2026-03-10-many-swe-bench-passing-prs-would-not-be-merged-into-main/)).
+
+### Eight questions, eight measurements
+
+| Question | Measured result | Consequence |
+| --- | --- | --- |
+| Does it save time? | Task time fell 18% for returning developers (95% interval: 38% faster to 9% slower) and 4% for new recruits. METR calls its own data very weak evidence ([METR, February 2026](https://metr.org/blog/2026-02-24-uplift-update/)) | Measure your own delivery. Do not trust the feeling of speed |
+| What happens to review at scale? | In one company, pull requests per developer doubled. The share with any human review fell from 89% to 68%, while reverts did not rise ([802 developers, 2024 to 2026](https://arxiv.org/pdf/2607.01904)) | Decide which changes need people before volume decides for you |
+| Can AI review stand alone? | Pull requests with only AI review comments merged 45% of the time, against 68% with only human ones. For 12 of 13 review tools, under 60% of comments were useful on average ([MSR 2026](https://arxiv.org/html/2604.03196v1)) | Demand evidence for each finding, and drop the noise |
+| Is AI review faster or better? | Agent-led review was often faster. Most AI-involved patterns also showed more signs of weak review than human-only review ([1.02 million pull requests](https://arxiv.org/html/2607.13196v1)) | Use speed to add checks, not to remove judgement |
+| Does a better setup help? | A bug-fix workflow plus a read-only reviewer agent lifted merge-ready results from 23% to 49%, and trustworthy runs from 77% to 96% ([MergeReady-Bench](https://arxiv.org/pdf/2612.02506), one repository) | Process design pays off. More reasoning effort alone did not help significantly |
+| Do long instruction files help? | Generated context files gave no gain and cost 20% to 23% more. Files written by developers gained 2.4%, which was not significant ([AGENTS.md study](https://arxiv.org/html/2602.11988)) | Keep instructions short and specific |
+| Is generated code secure? | 56% of security-relevant tasks came out clean. Models did well on SQL injection (83%) and badly on cross-site scripting (15%) and log injection (12%) ([Veracode, July 2026](https://www.veracode.com/blog/2026-genai-code-security-report-ai-risk/)) | Secure code needs explicit requirements, scanners and review |
+| What happens to delivery? | Higher AI adoption goes with higher throughput and higher instability ([DORA](https://dora.dev/insights/balancing-ai-tensions/)) | Track failures and rework alongside speed |
+
+**Evidence that points the other way.** One study compared 2,275 merged agent changes with as many human ones and reports [comparable or lower defect rates](https://arxiv.org/html/2607.21832v1), mostly without significant differences. Those changes had already been accepted by each project, so the result says little about code that nobody has filtered.
+
+- How far to trust these studies
+  - Several are preprints, and most show association rather than cause.
+  - The review studies cover mainly open-source projects. The enterprise study covers a single company with generous tool budgets.
+  - In MergeReady-Bench the reviewer and the judge were the same model, which may flatter the improved setup. Its judges were not checked against human maintainers.
+  - Veracode sells security testing. Trade press reported a rise to 62% in October 2026, which could not be confirmed at the source.
+  - Models change quickly. Expect the numbers to age faster than the pattern.
+
+## Lessons from five real projects
+
+The products held up well. Most of the waste came from tooling and process that agents built around them.
+
+| Project | What it is | History read | Commits |
+| --- | --- | --- | --- |
+| [SvelteDT](https://github.com/hniedner/sveltedt) | Data table component, at 1.0 | 17 Nov to 21 Dec 2026 | 4,960 |
+| [datatables-backend](https://github.com/hniedner/datatables-backend) | Server-side table library, at 2.3.1 | 19 Nov to 21 Dec 2026 | 2,096 |
+| [NCI SIP MCP](https://github.com/CBIIT/nci-sip-mcp) | Terminology and metadata server | 10 Jul to 21 Dec 2026 | 1,049 |
+| [OncoSpec](https://github.com/hniedner/oncospec) | Terminology and registry API | 19 to 20 Dec 2026 | 145 |
+| [SvelteKG](https://github.com/hniedner/sveltekg) | Graph view component, early | 20 to 21 Dec 2026 | 29 |
+
+OncoSpec and SvelteKG are days old. They show which practices were carried forward, not yet how well those practices last.
+
+### What worked
+
+- **Tests seen failing first.** All five projects require a new test to fail without the change it covers. Reviews then found and removed tests [that could not fail](https://github.com/hniedner/sveltedt/commit/84379e97).
+- **“Could not check” is never a pass.** SvelteDT and SvelteKG state this rule. OncoSpec and the MCP server likewise refuse to read a timed-out or incomplete mutation run as clean.
+- **Experiments that could say no.** OncoSpec fixed its queries and time limits before testing its database, and [recorded the slow cases too](https://github.com/hniedner/oncospec/blob/main/docs/DECISIONS.md).
+- **A short human question at the right moment.** The owner asked about cost, and the review that followed removed a whole system from the design.
+- **Decision records.** Each one names who decided, what was measured, what is inferred and what would reopen it.
+- **Real dependencies in tests.** datatables-backend runs against nine kinds of database and search server, where engines disagree about case, dates and numbers.
+- **Standard tools called directly.** SvelteKG started with SvelteDT’s final, slim set of checks instead of its first one.
+- **Fresh eyes from another project.** SvelteKG sessions [found a hole](https://github.com/hniedner/sveltedt/commit/ebf9ec35) in the secret scan that SvelteDT had been trusting.
+
+### What did not work
+
+![Only 5% of the tooling lines written for SvelteDT survived](img/line-survival.png)
+
+*git history to 21 December 2026, merge commits excluded · tooling = scripts and workflow code, without its tests and YAML*
+
+| What happened | Cost | Lesson |
+| --- | --- | --- |
+| SvelteDT built its own runner for its checks | About 19,300 lines written and almost all [removed within a month](https://github.com/hniedner/sveltedt/commit/96b2c2fa) | Call standard tools from a plain script |
+| datatables-backend built a scanner for private words | About 2,760 lines and at least 11 review rounds, [deleted after 9 days](https://github.com/hniedner/datatables-backend/commit/3c294d6) | Endless review rounds mean the idea is wrong, not the code |
+| The MCP server made mutation testing a merge gate with custom tooling | Sharded gate on 7 Dec, advisory on 11 Dec, [12,043 lines removed](https://github.com/CBIIT/nci-sip-mcp/commit/4c73543) on 20 Dec | Use mutation testing to find weak tests, not to block every merge |
+| SvelteDT split work across planner, pre-reviewer, test and frontend agents | Four agent roles [retired after 12 days](https://github.com/hniedner/sveltedt/commit/bd269129) | One author with full context, plus independent reviewers |
+| SvelteDT and datatables-backend kept numbered specifications beside issues and tests | Both retired them in mid-December | Keep one binding source for each behaviour |
+| A deployment job was [silently skipped](https://github.com/CBIIT/nci-sip-mcp/commit/9476f6b) because an earlier job was skipped | Nothing was published, and nothing failed | Confirm the result, not the absence of an error |
+| Secret scanning passed over files marked as binary | A token in such a file would have gone unseen until the fix on 21 Dec | Test each gate with a planted fault |
+| datatables-backend 1.0 shipped with strong tests | [Two security advisories](https://github.com/hniedner/datatables-backend/blob/main/CHANGELOG.md) were fixed two days later: unbounded memory use, and a cache shared between data sources | Behaviour tests do not find such faults unless someone asks |
+
+The owner’s correction of 29 November sums up the pattern: remove everything that does not directly improve the code, the tests or how easily others can maintain and adopt the software.
+
+- Limits of this review
+  - It covers git history and files, not issue or pull request discussions.
+  - Agents commit under the owner’s name, so human and agent work cannot be separated reliably.
+  - There was no comparison group, and one owner led most of the work. The lessons are observations, not proof.
+  - Line counts include renames and rewrites.
+  - Versions read: SvelteDT `fb2a888c`, datatables-backend `c42fde3`, NCI SIP MCP `62f8d08`, OncoSpec `a75d731`, SvelteKG `5830d4b`.
+
+## What is evidence and what is advice
+
+- **Supported by measurements and by the projects:** independent review with a clear workflow, and project checks beyond tests.
+- **Observed in the projects only:** standard tools over home-made ones, planted faults, the size limits, and fewer agent roles.
+- **Proposed by this guide and not yet tested as a whole:** the risk levels, the three stages of autonomy, the three-round rule, the twelve SOPs as a set, the 90-day plan, the 15-minute review and the pass marks. The pilot is designed to test them.
+
+## How this guide was reviewed
+
+On 22 December 2026, agents that had not written the guide tested it. All were Claude models, like the author, so they may share its blind spots. No person outside the project has reviewed it yet.
+
+| Test | Result | What changed |
+| --- | --- | --- |
+| 16 fresh reviewers, one change each: 12 with a planted fault, 4 clean, all green in the gate | 12 of 12 found, 0 false alarms on the clean ones | Method and limits are in [Roles and reliance](10-roles-and-reliance.md) |
+| A security reviewer tried to get bad code past the gate | Succeeded in several ways: skipped tests, other spellings of suppressions, a second settings file, emptied secret rules, code outside the source folder | Three new scripts, a wider search, 25 more planted faults |
+| A tech lead reviewer read everything and ran the kit | “Do not adopt it as the team standard yet” | Stage 1 made explicit, two gate owners, full settings printed, package waiting time, shorter path, duplicates removed |
+| First use on macOS, and review of the pull request with the kit | The proof could not plant 9 faults, and the test of the proof passed without removing a line. Review found two more false passes in the gate and two defects in the export | Planting without sed, a stated reason for every proven line, 4 more planted faults, 10 more tests |
+
+## Sources
+
+Opened and read in December 2026, in some cases through a stored copy or without the final pages:
+
+- [MergeReady-Bench: evaluating and improving coding agents beyond test passing](https://arxiv.org/pdf/2612.02506), preprint, 2026
+- [Many SWE-bench-passing PRs would not be merged into main](https://metr.org/notes/2026-03-10-many-swe-bench-passing-prs-would-not-be-merged-into-main/), METR, March 2026
+- [Update on the developer productivity experiment](https://metr.org/blog/2026-02-24-uplift-update/), METR, February 2026
+- [AI writes faster than humans can review](https://arxiv.org/pdf/2607.01904), preprint, 2026
+- [An empirical study of code review agents in pull requests](https://arxiv.org/html/2604.03196v1), MSR 2026
+- [From human-centric to agentic code review](https://arxiv.org/html/2607.13196v1), preprint, 2026
+- [How do AI coding agents contribute to software development?](https://arxiv.org/html/2607.21832v1), preprint, 2026
+- [Evaluating AGENTS.md](https://arxiv.org/html/2602.11988), preprint, 2026
+- [2026 GenAI code security report](https://www.veracode.com/blog/2026-genai-code-security-report-ai-risk/), Veracode, July 2026
+- [Balancing AI tensions](https://dora.dev/insights/balancing-ai-tensions/), DORA, March 2026
+
+Product documentation, opened in December 2026:
+
+- [Troubleshooting required status checks](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks), GitHub
+- Claude Code: [permissions](https://code.claude.com/docs/en/permissions), [hooks](https://code.claude.com/docs/en/hooks), [sandboxing](https://code.claude.com/docs/en/sandboxing), [subagents](https://code.claude.com/docs/en/sub-agents)
+- [Sandbox modes and approval policies](https://learn.chatgpt.com/docs/sandboxing.md), Codex
+
+Read only as a search extract:
+
+- [OWASP Top 10 for agentic applications 2026](https://genai.owasp.org/top-10-for-agentic-applications-2026/)
+- [Package hallucinations by code generating LLMs](https://www.usenix.org/conference/usenixsecurity25/presentation/spracklen), USENIX Security 2025
+- [What to look for in a code review](https://google.github.io/eng-practices/review/reviewer/looking-for.html), Google
+- [Using artifact attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations), GitHub
+
+Tool names in Setup A for languages other than Python and TypeScript, and the branch rule in A7, come from general knowledge. They were not looked up or tested for this guide.
+
+---
+
+[Guide index](README.md) · Next: [Executive summary](13-executive-summary.md)
