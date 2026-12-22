@@ -4,6 +4,8 @@ A small, working example of the setup guide: one gate command, CI with an aggreg
 briefs, templates, and the CSV export from the worked example. Python and SQLite stand in for your stack.
 
 You need `uv`, `make`, `git`, `jq` and [gitleaks](https://github.com/gitleaks/gitleaks).
+`uv` must be 0.11.32 or a later 0.11 release: `pyproject.toml` refuses any other. If yours is newer, run
+`uv tool install 'uv>=0.11.32,<0.12'` and put the folder that `uv tool dir --bin` prints first on your `PATH`.
 
 1. `uv sync --locked && make static test` proves that the starting point is green.
 2. Commit a change, then `make gate BASE=<commit to compare with>` runs every check. With nothing to compare, the
