@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(make gate)",
+      "Bash(make static)",
+      "Bash(make test)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(gh *)",
+      "Edit(./.github/**)",
+      "Edit(./scripts/**)",
+      "Edit(./.claude/**)",
+      "Edit(./Makefile)",
+      "Edit(./pyproject.toml)",
+      "Edit(./AGENTS.md)"
+    ],
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Bash(git push --force *)",
+      "Bash(git commit --no-verify *)"
+    ]
+  },
+  "sandbox": { "enabled": true },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.sh", "args": [] }
+        ]
+      }
+    ]
+  }
+}

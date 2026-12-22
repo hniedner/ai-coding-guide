@@ -1,0 +1,86 @@
+[project]
+name = "records"
+version = "0.1.0"
+requires-python = ">=3.12"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv]
+required-version = ">=0.11.32,<0.12"
+exclude-newer = "7 days" # no package release younger than this, for `uv add` too
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "UP", "B", "SIM", "S", "C90", "PL", "T20", "ARG"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 5
+
+[tool.ruff.lint.pylint]
+max-statements = 30
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra --strict-markers --strict-config"
+xfail_strict = true
+
+[tool.coverage.run]
+branch = true
+source = ["records"]
+
+[tool.coverage.report]
+fail_under = 95
+show_missing = true
+
+[tool.importlinter]
+root_package = "records"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "The core imports no storage"
+type = "forbidden"
+source_modules = ["records.model"]
+forbidden_modules = ["records.store", "sqlite3"]
+
+[tool.basedpyright]
+include = ["src"]
+typeCheckingMode = "strict"
+reportUnreachable = "error"
+
+[tool.pylint.main]
+disable = ["all"]
+enable = ["too-many-lines", "duplicate-code"]
+
+[tool.pylint.format]
+max-module-lines = 300
+
+[tool.pylint.similarities]
+min-similarity-lines = 8
+
+[tool.mutmut]
+source_paths = ["src/records/"]
+pytest_add_cli_args_test_selection = ["tests/"]
+
+[dependency-groups]
+dev = [
+    "actionlint-py>=1",
+    "basedpyright>=1",
+    "diff-cover>=9",
+    "hatchling",
+    "import-linter>=2",
+    "mutmut>=3",
+    "pip-audit>=2",
+    "pylint>=4",
+    "pytest>=8",
+    "pytest-cov>=6",
+    "ruff>=0",
+    "zizmor>=1",
+]
