@@ -65,23 +65,38 @@ The hook explains the refusal to the agent. Exit code 2 blocks the call. Most ot
 #!/usr/bin/env bash
 # .claude/hooks/guard.sh: a guard against mistakes, not a security boundary
 set -uo pipefail
-command=$(jq -er '.tool_input.command // ""') || { echo "guard: cannot read hook input" >&2; exit 2; }
+# A command wrapped over several lines with a backslash is read as one line, with single spaces
+command=$(jq -er '.tool_input.command // "" | gsub("(\\\\\n|[ \t])+"; " ")') || { echo "guard: cannot read hook input" >&2; exit 2; }
+# The same without quoted text, so that a commit message is not read as a flag
+bare=$(jq -nr --arg c "$command" '$c | gsub("\"(\\\\[\\s\\S]|[^\"\\\\])*\"|\u0027[^\u0027]*\u0027"; "_")') || exit 2
 block() { echo "Blocked: $1 Ask a person." >&2; exit 2; }
+
+# A flag or branch counts only inside its own git command, which ends at ; & | or a new line
+git='git( -[Cc] ("[^"]*"|[^ ]+)| --[^ ]+)*' rest='[^;&|[:cntrl:]]*' end='([]["'\'' ;&|<>)[:cntrl:]]|$)'
+no_verify="$git commit$rest -[aeiopqsvz]*n[a-zA-Z]*$end"
+force="$git push$rest( --force| -[dnquv]*f[dnquv]*$end| [\"']?[+])"
+to_main="$git push$rest( |:|[\"'])(refs/heads/)?main$end"
+
 case "$command" in
-  *"--no-verify"* | *"commit -n"* | *"SKIP="*) block "a hook may not be skipped." ;;
-  *"push "*"--force"* | *"push --force"* | *"push -f"* | *"--force-with-lease"* | *"push "*" +"*) block "shared history may not be rewritten." ;;
+  *"--no-verify"* | *"SKIP="*) block "a hook may not be skipped." ;;
   *"pkill"* | *"killall"*) block "stop only a process you started, by its process id." ;;
-  *"gh pr merge"* | *"push "*" main"* | *"push "*":main"* | *"push "*"refs/heads/main"*) block "merging is a person's decision (SOP-07)." ;;
+  *"gh pr merge"*) block "merging is a person's decision (SOP-07)." ;;
 esac
-# The short flags, alone or bundled, anywhere in the same command
-no_verify='git commit[^;&|[:cntrl:]]* -[aeiopqsvz]*n[aeiopqsvz]*( |$)'
-force='git push[^;&|[:cntrl:]]* -[dnquv]*f[dnquv]*( |$)'
-[[ $command =~ $no_verify ]] && block "a hook may not be skipped."
+[[ $bare =~ $no_verify ]] && block "a hook may not be skipped."
 [[ $command =~ $force ]] && block "shared history may not be rewritten."
+[[ $command =~ $to_main ]] && block "merging is a person's decision (SOP-07)."
 exit 0
 ```
 
-Our first version stopped `git push origin main` but let `git push origin HEAD:main` through, which does the same thing. There will always be another spelling. Two review rounds found more: a short flag in a bundle, a flag after a line break, and a flag hidden behind a quoted commit message. The file in the starter kit handles these, so copy it from there and treat the code above as its core. It is also tested with ordinary commands that it must let through, because a guard that stops normal work gets switched off. That is why the branch rule (A7) and the agent’s own identity (B1) carry the weight, and this hook only saves time.
+**Why it is this long.** Our first version was a list of forbidden phrases. It stopped `git push origin main` but let `git push origin HEAD:main` through, which does the same thing. Three review rounds found more ways past it:
+
+- a short flag inside a bundle, such as `git commit -anm x`
+- a flag after a line break, or after a quoted commit message
+- the opposite fault: it stopped ordinary work, such as opening a pull request against `main`
+
+So the guard now reads flags and branch names only inside their own git command and outside quoted text. It is tested both ways: with forbidden commands that it must block, and with ordinary commands that it must let through. A guard that stops normal work gets switched off.
+
+There will still be another spelling. That is why the branch rule (A7) and the agent’s own identity (B1) carry the weight, and this hook only saves time.
 
 **Codex,** `.codex/config.toml`. The project file is read only once you trust the project.
 
