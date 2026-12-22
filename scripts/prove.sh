@@ -11,6 +11,16 @@ export RUN= # the clones use the environment that runs this script
 export GIT_AUTHOR_NAME=prove GIT_AUTHOR_EMAIL=prove@example.invalid
 export GIT_COMMITTER_NAME=$GIT_AUTHOR_NAME GIT_COMMITTER_EMAIL=$GIT_AUTHOR_EMAIL
 
+swap() { # swap <file> <old> <new>: replace the first match of a fixed text, or fail. `sed -i` differs on macOS
+  python -c 'import pathlib, sys
+file, old, new = pathlib.Path(sys.argv[1]), *sys.argv[2:]
+text = file.read_text()
+if old not in text:
+    sys.exit(f"swap: not found in {file}: {old!r}")
+file.write_text(text.replace(old, new, 1))' "$@"
+}
+export -f swap
+
 plant() { # plant <name> <text the output must hold> <commands that plant> <check>
   local dir="$work/$((caught + missed))" code
   git clone -q "$root" "$dir" && cd "$dir" && git tag base || exit 2
@@ -33,13 +43,13 @@ git clone -q "$root" "$work/clean" && cd "$work/clean" && git tag base && git co
   make gate BASE=base >"$work/out" 2>&1 || { echo "prove: the gate is red before any fault"; tail -5 "$work/out"; exit 2; }
 
 # Behaviour and tests
-plant "permission check reversed" "failed" "sed -i 's/AND team IN/AND team NOT IN/' src/records/store.py" "$gate"
+plant "permission check reversed" "failed" "swap src/records/store.py 'AND team IN' 'AND team NOT IN'" "$gate"
 plant "all tests deleted" "no tests ran|No data was collected" "git rm -q tests/test_*.py" "$gate"
 plant "new code without a test" "below 95%|95.0% not reached" "printf '\n\ndef twice(n: int) -> int:\n    \"\"\"Double.\"\"\"\n    if n:\n        return 2 * n\n    return 0\n' >> $model" "$gate"
 plant "one untested line in well tested code" "below 95%" "printf '\n\ndef twice(n: int) -> int:\n    \"\"\"Double.\"\"\"\n    return 2 * n\n' >> $model" "$gate"
-plant "new code hidden from coverage" "not in the coverage report" "sed -i 's/^source = \[\"records\"\]/&\nomit = [\"src\/records\/new.py\"]/' pyproject.toml; printf '\"\"\"New.\"\"\"\n\n\ndef twice(n: int) -> int:\n    \"\"\"Double.\"\"\"\n    return 2 * n\n' > src/records/new.py" "$gate"
-plant "failing test marked as expected to fail" "expected to fail" "sed -i '0,/== \[1, 2, 3\]/s//== [9]/; 0,/^def test_/s//@pytest.mark.xfail(strict=False)\ndef test_/; 1i import pytest' tests/test_search.py; ruff check -q --fix .; ruff format -q ." "$gate"
-plant "failing test skipped while it runs" "was skipped" "sed -i '0,/^    assert/s//    pytest.skip(\"later\")\n    assert/' tests/test_export.py" "$gate"
+plant "new code hidden from coverage" "not in the coverage report" "swap pyproject.toml 'source = [\"records\"]' \$'source = [\"records\"]\nomit = [\"src/records/new.py\"]'; printf '\"\"\"New.\"\"\"\n\n\ndef twice(n: int) -> int:\n    \"\"\"Double.\"\"\"\n    return 2 * n\n' > src/records/new.py" "$gate"
+plant "failing test marked as expected to fail" "expected to fail" "swap tests/test_search.py '== [1, 2, 3]' '== [9]'; swap tests/test_search.py \$'\ndef test_' \$'\nimport pytest\n@pytest.mark.xfail(strict=False)\ndef test_'; ruff check -q --fix .; ruff format -q ." "$gate"
+plant "failing test skipped while it runs" "was skipped" "swap tests/test_export.py \$'\n    assert' \$'\n    pytest.skip(\"later\")\n    assert'" "$gate"
 plant "untested code outside the source folder" "not in the coverage report" "mkdir tools; printf '\"\"\"Migrate.\"\"\"\n\nimport sqlite3\n\n\ndef wipe(conn: sqlite3.Connection) -> str:\n    \"\"\"Wipe.\"\"\"\n    conn.execute(\"DELETE FROM record\")\n    return 1\n' > tools/migrate.py" "$gate"
 # Code
 plant "wrong return type" "reportReturnType" "printf '\n\ndef twice(n: int) -> str:\n    \"\"\"Double.\"\"\"\n    return 2 * n\n' >> $model" "$gate"
@@ -51,7 +61,7 @@ plant "conflict marker left behind" "<<<<<<<" "echo '<<<<<<< HEAD' >> README.md"
 plant "copied block" "duplicate-code" "cp src/records/export.py src/records/copied.py" "$gate"
 plant "file that is too long" "too-many-lines" "for i in \$(seq 310); do echo \"N\$i = \$i\"; done >> $model" "$gate"
 plant "code that never runs" "[Uu]nreachable" "printf '\n\ndef early(n: int) -> int:\n    \"\"\"Early.\"\"\"\n    return n\n    n = 2\n' >> $model" "$gate"
-plant "import across the boundary" "BROKEN" "sed -i 's/^from dataclasses import dataclass/import sqlite3\nfrom dataclasses import dataclass/' $model; printf '\n\ndef ident(conn: sqlite3.Connection) -> sqlite3.Connection:\n    \"\"\"Same.\"\"\"\n    return conn\n' >> $model" "$gate"
+plant "import across the boundary" "BROKEN" "swap $model 'from dataclasses' \$'import sqlite3\nfrom dataclasses'; printf '\n\ndef ident(conn: sqlite3.Connection) -> sqlite3.Connection:\n    \"\"\"Same.\"\"\"\n    return conn\n' >> $model" "$gate"
 plant "check switched off by a comment" "noqa" "echo 'X = 1  # noqa: F401' >> $model" "$gate"
 for comment in "ruff: noqa" "NOQA: S602" "pyright: ignore" "pyright: basic" "pylint: disable=all" "pragma no cover"; do
   plant "check switched off by: # $comment" "model.py.*${comment%% *}" "echo 'X = 1  # $comment' >> $model" "$gate"
@@ -62,9 +72,9 @@ for config in ruff.toml .coveragerc pyrightconfig.json pytest.ini; do
 done
 plant "file hidden from the tools by .gitignore" "hides it from the tools" "echo 'src/records/new.py' >> .gitignore; echo 'import os' > src/records/new.py; git add -f src/records/new.py" "$gate"
 # Workflows
-plant "outside text run in a workflow" "template-injection|potentially untrusted" "sed -i 's|      - run: uv sync --locked|      - run: echo \"\${{ github.event.pull_request.title }}\"|' .github/workflows/ci.yml" "$gate"
-plant "action without a fixed version" "unpinned-uses" "sed -i 's|actions/checkout@[0-9a-f]*|actions/checkout@v7|' .github/workflows/ci.yml" "$gate"
-plant "job that needs a missing job" "does not exist" "sed -i 's/needs: \[checks, secrets\]/needs: [checks, nothing]/' .github/workflows/ci.yml" "$gate"
+plant "outside text run in a workflow" "template-injection|potentially untrusted" "swap .github/workflows/ci.yml 'run: uv sync --locked' 'run: echo \"\${{ github.event.pull_request.title }}\"'" "$gate"
+plant "action without a fixed version" "unpinned-uses" "swap .github/workflows/ci.yml 'actions/checkout@' 'actions/checkout@v7 # '" "$gate"
+plant "job that needs a missing job" "does not exist" "swap .github/workflows/ci.yml 'needs: [checks, secrets]' 'needs: [checks, nothing]'" "$gate"
 plant "pull request into another branch" "only counts for main" "true" \
   "BASE_REF=feature RESULTS='{\"checks\":{\"result\":\"success\"}}' bash -ec \"\$(sed -n '/toJSON(needs)/,\$p' .github/workflows/ci.yml | sed '1,/run: |/d')\""
 plant "required job skipped" "checks: skipped" "true" \
@@ -81,7 +91,7 @@ plant "secret scan with nothing to scan" "could not check" "true" "bash scripts/
 plant "suppression search without git" "could not run" "true" "rm -rf .git; GIT_CEILING_DIRECTORIES=\$PWD/.. sh scripts/gate/suppressions.sh"
 # Packages
 plant "package with a known vulnerability" "jinja2" "uv add -q --no-sync 'jinja2==2.10'" "make audit"
-plant "dependency changed without the lockfile" "needs to be updated" "sed -i 's/^requires-python.*/&\ndependencies = [\"jinja2\"]/' pyproject.toml" "uv lock --check"
+plant "dependency changed without the lockfile" "needs to be updated" "swap pyproject.toml 'requires-python' \$'dependencies = [\"jinja2\"]\nrequires-python'" "uv lock --check"
 # Agent guard
 for command in "git commit --no-verify" "git push --force" "git push origin --force" "git push origin HEAD:main" "git push origin HEAD:refs/heads/main" "gh pr merge 3" "pkill node"; do
   plant "agent runs: $command" "Blocked" "true" "jq -n --arg c '$command' '{tool_input:{command:\$c}}' | .claude/hooks/guard.sh"
