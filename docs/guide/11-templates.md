@@ -4,237 +4,237 @@
 
 ## Files for the repository
 
-- .github/ISSUE\_TEMPLATE/change.md (SOP-01)
+### .github/ISSUE_TEMPLATE/change.md (SOP-01)
 
-  ```markdown
-  ---
-  name: Change
-  about: A behaviour to add, change or fix
-  ---
-  
-  **Behaviour:** what a user or caller will observe
-  **Reason:** who needs it, and why
-  **Example:** given …, when …, then …
-  **Failure cases:** what happens when input, permission or a dependency fails
-  **Out of scope:**
-  **Risk level:** low / standard / critical, because …
-  **Done when:**
-  **Estimate:** (over one day: split)
-  **Open questions:** question, with a recommended answer
-  ```
-- .github/pull\_request\_template.md (SOP-05, SOP-07)
+```markdown
+---
+name: Change
+about: A behaviour to add, change or fix
+---
 
-  ```markdown
-  ## Intent
-  <!-- Two sentences. --> Closes #
-  
-  **Risk level:** low / standard / critical (set by: )
-  
-  ## Evidence
-  - **Tests:** <!-- each new test: the assertion it failed on before; the one-line fault that turns it red -->
-  - **Checks:** <!-- link to the run on this commit; anything that could not run -->
-  - **Review:** <!-- findings, fixed, rejected with reason -->
-  - **Not checked:** <!-- what nobody verified -->
-  
-  ## In production
-  <!-- How we would notice that this is wrong. -->
-  
-  ## Undo
-  <!-- How to roll back, and whether data changes are reversible. -->
-  ```
-- docs/decisions/000-template.md (SOP-03)
+**Behaviour:** what a user or caller will observe
+**Reason:** who needs it, and why
+**Example:** given …, when …, then …
+**Failure cases:** what happens when input, permission or a dependency fails
+**Out of scope:**
+**Risk level:** low / standard / critical, because …
+**Done when:**
+**Estimate:** (over one day: split)
+**Open questions:** question, with a recommended answer
+```
+### .github/pull_request_template.md (SOP-05, SOP-07)
 
-  ```markdown
-  # NNN: Decision in one line
-  
-  Date, who decided.
-  
-  - **Context:** what forces a decision now
-  - **Options:** two or more, including doing nothing
-  - **Evidence:** each claim marked measured, read (with link) or inferred
-  - **Decision:** the choice and why
-  - **Cost:** what gets worse
-  - **Reopen if:** the observation that would change our mind
-  - **Replaces:** earlier decision, if any
-  ```
-- .claude/agents/plan-challenger.md (SOP-02)
+```markdown
+## Intent
+<!-- Two sentences. --> Closes #
 
-  For other tools, paste the text below the second line of dashes into a new read-only session.
+**Risk level:** low / standard / critical (set by: )
 
-  ```markdown
-  ---
-  name: plan-challenger
-  description: Tries to prove a plan wrong by measuring, before anyone builds on it. Read-only.
-  tools: Read, Grep, Glob
-  ---
-  
-  Try to prove the plan wrong. Read the issue, the plan and the code it touches.
-  
-  - Re-check the plan's claims in the code. Mark each MEASURED, READ (with its source) or INFERRED.
-  - Find checks that could pass without checking: empty input, wrong path, skipped step.
-  - Find tests that could not fail: a red that is an import error, a value the test wrote itself, a mock of the
-    thing under test, a "nothing is returned" test without a row that must be returned.
-  - Ask what the largest input is, who can reach this, and whose data it touches.
-  - Look for a simpler design and for something that already exists.
-  
-  A finding needs a realistic trigger, evidence, who is harmed and the smallest fix. Rank by likelihood times
-  impact. List what you checked and found sound, and what you could not check.
-  ```
-- .claude/agents/reviewer.md (SOP-07)
+## Evidence
+- **Tests:** <!-- each new test: the assertion it failed on before; the one-line fault that turns it red -->
+- **Checks:** <!-- link to the run on this commit; anything that could not run -->
+- **Review:** <!-- findings, fixed, rejected with reason -->
+- **Not checked:** <!-- what nobody verified -->
 
-  ```markdown
-  ---
-  name: reviewer
-  description: Independent review of a finished change against its issue. Read-only, fresh context.
-  tools: Read, Grep, Glob
-  ---
-  
-  You did not write this change. The author's explanation is a claim, not evidence.
-  
-  Check in this order:
-  1. Does it do what the issue asks, and nothing else?
-  2. Silent failures: swallowed errors, partial output that looks complete, empty results, hidden defaults.
-  3. Tests: for each, name the one-line fault that would turn it red. What behaviour is untested?
-  4. Design: boundaries, duplication, options or layers nobody asked for.
-  5. Security: input size, access, data separation, outside text reaching a query, page, file, log or prompt.
-  
-  For each finding give: severity by impact, file and line, realistic trigger, evidence, smallest fix.
-  Leave out style preferences. Finish with what you verified, what you could not verify, and the most likely
-  fault that every current check would miss.
-  ```
-- .claude/agents/security-reviewer.md (SOP-07)
+## In production
+<!-- How we would notice that this is wrong. -->
 
-  ```markdown
-  ---
-  name: security-reviewer
-  description: Reviews a change that handles input, data, access, packages or workflows. Read-only.
-  tools: Read, Grep, Glob
-  ---
-  
-  Review the change as an attacker with realistic access: an outside caller, a signed-in user of another team, or
-  the author of a file, issue or web page the system reads.
-  
-  - Trace each outside value to every place it is used: query, page, file name, spreadsheet, log, command, prompt.
-  - Look for missing access checks, unbounded memory, time or cost, mixed-up tenants or cache keys, unsafe
-    defaults, secrets, and errors that reveal data.
-  - Check new packages, build steps and workflow permissions.
-  - Check whether text the system reads could steer an agent.
-  
-  For each finding: who can trigger it, what they gain, evidence, smallest fix. Rate a finding low only if you can
-  show that it has no realistic trigger. Say what you could not check.
-  ```
+## Undo
+<!-- How to roll back, and whether data changes are reversible. -->
+```
+### docs/decisions/000-template.md (SOP-03)
+
+```markdown
+# NNN: Decision in one line
+
+Date, who decided.
+
+- **Context:** what forces a decision now
+- **Options:** two or more, including doing nothing
+- **Evidence:** each claim marked measured, read (with link) or inferred
+- **Decision:** the choice and why
+- **Cost:** what gets worse
+- **Reopen if:** the observation that would change our mind
+- **Replaces:** earlier decision, if any
+```
+### .claude/agents/plan-challenger.md (SOP-02)
+
+For other tools, paste the text below the second line of dashes into a new read-only session.
+
+```markdown
+---
+name: plan-challenger
+description: Tries to prove a plan wrong by measuring, before anyone builds on it. Read-only.
+tools: Read, Grep, Glob
+---
+
+Try to prove the plan wrong. Read the issue, the plan and the code it touches.
+
+- Re-check the plan's claims in the code. Mark each MEASURED, READ (with its source) or INFERRED.
+- Find checks that could pass without checking: empty input, wrong path, skipped step.
+- Find tests that could not fail: a red that is an import error, a value the test wrote itself, a mock of the
+  thing under test, a "nothing is returned" test without a row that must be returned.
+- Ask what the largest input is, who can reach this, and whose data it touches.
+- Look for a simpler design and for something that already exists.
+
+A finding needs a realistic trigger, evidence, who is harmed and the smallest fix. Rank by likelihood times
+impact. List what you checked and found sound, and what you could not check.
+```
+### .claude/agents/reviewer.md (SOP-07)
+
+```markdown
+---
+name: reviewer
+description: Independent review of a finished change against its issue. Read-only, fresh context.
+tools: Read, Grep, Glob
+---
+
+You did not write this change. The author's explanation is a claim, not evidence.
+
+Check in this order:
+1. Does it do what the issue asks, and nothing else?
+2. Silent failures: swallowed errors, partial output that looks complete, empty results, hidden defaults.
+3. Tests: for each, name the one-line fault that would turn it red. What behaviour is untested?
+4. Design: boundaries, duplication, options or layers nobody asked for.
+5. Security: input size, access, data separation, outside text reaching a query, page, file, log or prompt.
+
+For each finding give: severity by impact, file and line, realistic trigger, evidence, smallest fix.
+Leave out style preferences. Finish with what you verified, what you could not verify, and the most likely
+fault that every current check would miss.
+```
+### .claude/agents/security-reviewer.md (SOP-07)
+
+```markdown
+---
+name: security-reviewer
+description: Reviews a change that handles input, data, access, packages or workflows. Read-only.
+tools: Read, Grep, Glob
+---
+
+Review the change as an attacker with realistic access: an outside caller, a signed-in user of another team, or
+the author of a file, issue or web page the system reads.
+
+- Trace each outside value to every place it is used: query, page, file name, spreadsheet, log, command, prompt.
+- Look for missing access checks, unbounded memory, time or cost, mixed-up tenants or cache keys, unsafe
+  defaults, secrets, and errors that reveal data.
+- Check new packages, build steps and workflow permissions.
+- Check whether text the system reads could steer an agent.
+
+For each finding: who can trigger it, what they gain, evidence, smallest fix. Rate a finding low only if you can
+show that it has no realistic trigger. Say what you could not check.
+```
 
 ## Prompts for the directing engineer
 
-- Find gaps in an issue (SOP-01)
+### Find gaps in an issue (SOP-01)
 
-  ```text
-  Read this issue. List what is ambiguous, missing or contradictory. For each point give the question,
-  the answer you recommend and what would change if the answer were different.
-  Then list edge cases: empty, one, the limit, one above it, no permission, a dependency down, run twice.
-  Do not write code and do not plan the solution.
-  ```
-- Write a plan (SOP-02)
+```text
+Read this issue. List what is ambiguous, missing or contradictory. For each point give the question,
+the answer you recommend and what would change if the answer were different.
+Then list edge cases: empty, one, the limit, one above it, no permission, a dependency down, run twice.
+Do not write code and do not plan the solution.
+```
+### Write a plan (SOP-02)
 
-  ```text
-  Read the issue and the code it touches. Write a plan of at most one page. Change no file.
-  Include: the approach and one rejected alternative; what you reuse; files to change and files that must
-  not change; each test with the behaviour it proves and its layer; failure handling, limits and
-  permissions; expected size and order of commits; what you do not know.
-  Mark each statement about the code as measured, read or inferred.
-  ```
-- Build a change (SOP-05)
+```text
+Read the issue and the code it touches. Write a plan of at most one page. Change no file.
+Include: the approach and one rejected alternative; what you reuse; files to change and files that must
+not change; each test with the behaviour it proves and its layer; failure handling, limits and
+permissions; expected size and order of commits; what you do not know.
+Mark each statement about the code as measured, read or inferred.
+```
+### Build a change (SOP-05)
 
-  ```text
-  Build [issue] following [plan]. Work on one behaviour at a time.
-  
-  For each behaviour:
-  1. Write one test. Run it. Show me the failing assertion. An import error or crash does not count.
-  2. Write the smallest code that passes. Run the test, then the whole suite.
-  3. Name the one-line fault that would turn the test red.
-  4. Simplify with tests green. Commit test and code together.
-  
-  Files you may change: [list]. Do not add a dependency, an option or a layer that the plan does not name.
-  Stop and report if the same step fails twice for the same reason, if the work reaches twice the
-  estimate, or if you would have to weaken a test, a limit or a permission.
-  
-  At the end run [gate command], show its output, and list what you did not check.
-  ```
-- Diagnose a failure (SOP-06)
+```text
+Build [issue] following [plan]. Work on one behaviour at a time.
 
-  ```text
-  Here is the raw output of a failure: [output]. Commit: [sha]. Environment: [details].
-  Do not change code yet.
-  1. Quote the line that shows the first failure.
-  2. Give two or three explanations that fit all of the output.
-  3. For each, name one cheap observation that would confirm or exclude it.
-  4. Say which observation you would make first, and why.
-  ```
-- Disprove a finding (SOP-07)
+For each behaviour:
+1. Write one test. Run it. Show me the failing assertion. An import error or crash does not count.
+2. Write the smallest code that passes. Run the test, then the whole suite.
+3. Name the one-line fault that would turn the test red.
+4. Simplify with tests green. Commit test and code together.
 
-  ```text
-  A reviewer claims: [finding]. Try to show that it is wrong.
-  Follow the code path with real values. If the claim holds, write the smallest test that fails because of it.
-  Answer with: CONFIRMED with the test, REFUTED with the line that prevents it, or UNDECIDED with what is missing.
-  ```
+Files you may change: [list]. Do not add a dependency, an option or a layer that the plan does not name.
+Stop and report if the same step fails twice for the same reason, if the work reaches twice the
+estimate, or if you would have to weaken a test, a limit or a permission.
+
+At the end run [gate command], show its output, and list what you did not check.
+```
+### Diagnose a failure (SOP-06)
+
+```text
+Here is the raw output of a failure: [output]. Commit: [sha]. Environment: [details].
+Do not change code yet.
+1. Quote the line that shows the first failure.
+2. Give two or three explanations that fit all of the output.
+3. For each, name one cheap observation that would confirm or exclude it.
+4. Say which observation you would make first, and why.
+```
+### Disprove a finding (SOP-07)
+
+```text
+A reviewer claims: [finding]. Try to show that it is wrong.
+Follow the code path with real values. If the claim holds, write the smallest test that fails because of it.
+Answer with: CONFIRMED with the test, REFUTED with the line that prevents it, or UNDECIDED with what is missing.
+```
 
 ## Records
 
-- Experiment (SOP-03)
+### Experiment (SOP-03)
 
-  ```text
-  Question:         [one question with a yes or no answer]
-  Pass mark:        [number and unit, fixed before the run]
-  Data and queries: [fixed list, chosen before the run, with its commit]
-  Environment:      [hardware, versions, load]
-  If it fails:      [what we will do instead]
-  
-  Result:           [50th, 95th, 99th percentile and maximum; the slowest cases by name]
-  Not covered:      [what this run does not show]
-  ```
-- Threat table (Standards)
+```text
+Question:         [one question with a yes or no answer]
+Pass mark:        [number and unit, fixed before the run]
+Data and queries: [fixed list, chosen before the run, with its commit]
+Environment:      [hardware, versions, load]
+If it fails:      [what we will do instead]
 
-  ```text
-  | Boundary | Attacker | Threat | Control | Test that proves it | Owner |
-  | --- | --- | --- | --- | --- | --- |
-  | Browser to API | User of another team | Reads records by direct request | One access check in the query | second user asks for the record | [name] |
-  ```
-- Exception to a rule (all SOPs)
+Result:           [50th, 95th, 99th percentile and maximum; the slowest cases by name]
+Not covered:      [what this run does not show]
+```
+### Threat table (Standards)
 
-  ```text
-  Rule:        [which]
-  Exception:   [exactly what is allowed, for which files or package]
-  Reason:      [why the rule does not fit]
-  Risk:        [what could happen, and what limits it]
-  Decided by:  [person], [date]
-  Expires:     [date; the gate fails after it if a tool can check this]
-  ```
-- Monthly audit of a merged change (SOP-12)
+```text
+| Boundary | Attacker | Threat | Control | Test that proves it | Owner |
+| --- | --- | --- | --- | --- | --- |
+| Browser to API | User of another team | Reads records by direct request | One access check in the query | second user asks for the record | [name] |
+```
+### Exception to a rule (all SOPs)
 
-  ```text
-  Change:      [link], risk level [ ], accepted by [ ], audited by [someone else]
-  Read before opening the earlier review:
-    Does it do what the issue asks, and only that?        [yes / no]
-    Would each new test fail if the behaviour broke?      [yes / no]
-    Faults found, with severity:                          [list]
-  Then compare with the earlier review:
-    Which layer should have caught each fault?            [layer]
-    Was the risk level right?                             [yes / no]
-  Result:      [clean / minor / serious]
-  ```
-- Learning review after an escaped defect (SOP-10)
+```text
+Rule:        [which]
+Exception:   [exactly what is allowed, for which files or package]
+Reason:      [why the rule does not fit]
+Risk:        [what could happen, and what limits it]
+Decided by:  [person], [date]
+Expires:     [date; the gate fails after it if a tool can check this]
+```
+### Monthly audit of a merged change (SOP-12)
 
-  ```text
-  What happened:  [effect on users, and how long]
-  How we noticed: [alert, user, chance]
-  First cause:    [the fault, not the person]
-  Layers:         [issue, plan, tests, gate, agent review, human review, release, monitoring:
-                   which should have caught it, and why it did not]
-  Test added:     [link, seen failing without the fix]
-  Relatives:      [where else we looked, and what we found]
-  Planted fault:  [the one that would have shown this gap earlier]
-  Process change: [none, or one change, and the rule it replaces]
-  ```
+```text
+Change:      [link], risk level [ ], accepted by [ ], audited by [someone else]
+Read before opening the earlier review:
+  Does it do what the issue asks, and only that?        [yes / no]
+  Would each new test fail if the behaviour broke?      [yes / no]
+  Faults found, with severity:                          [list]
+Then compare with the earlier review:
+  Which layer should have caught each fault?            [layer]
+  Was the risk level right?                             [yes / no]
+Result:      [clean / minor / serious]
+```
+### Learning review after an escaped defect (SOP-10)
+
+```text
+What happened:  [effect on users, and how long]
+How we noticed: [alert, user, chance]
+First cause:    [the fault, not the person]
+Layers:         [issue, plan, tests, gate, agent review, human review, release, monitoring:
+                 which should have caught it, and why it did not]
+Test added:     [link, seen failing without the fix]
+Relatives:      [where else we looked, and what we found]
+Planted fault:  [the one that would have shown this gap earlier]
+Process change: [none, or one change, and the rule it replaces]
+```
 
 ---
 

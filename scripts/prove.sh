@@ -94,7 +94,8 @@ plant "secret scan with nothing to scan" "could not check" "true" "bash scripts/
 # Could not check
 plant "suppression search without git" "could not run" "true" "rm -rf .git; GIT_CEILING_DIRECTORIES=\$PWD/.. sh scripts/gate/suppressions.sh"
 # Packages
-plant "package with a known vulnerability" "^jinja2 +2\.10 " "uv add -q --no-sync 'jinja2==2.10'" "make audit"
+# A package that nothing here depends on: an old version of a dependency cannot be added, so it could not be planted
+plant "package with a known vulnerability" "^sqlparse +0\.4\.3 " "uv add -q --no-sync 'sqlparse==0.4.3'" "make audit"
 plant "dependency changed without the lockfile" "needs to be updated" "swap pyproject.toml 'requires-python' \$'dependencies = [\"jinja2\"]\nrequires-python'" "uv lock --check"
 # Agent guard. The command travels in the environment, so that no shell reads its quotes and line ends
 export command

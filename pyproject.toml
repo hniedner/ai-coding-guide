@@ -84,3 +84,6 @@ dev = [
     "ruff>=0",
     "zizmor>=1",
 ]
+docs = [
+    "zensical>=0.1.6",
+]
