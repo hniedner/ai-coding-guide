@@ -30,4 +30,6 @@ If it answers that the executable already exists, `--force` replaces that one.
 `ci.yml` and `audit.yml` have run on GitHub. A skipped job, a reversed permission check and a pull request into
 another branch each turned `gate` red. `release.yml` has not run.
 
-Not controlled here: build scripts of packages, licences, and a second reader for critical changes. Do these by hand.
+Not controlled here: build scripts and licences of packages, and a second reader for critical changes. Do these by hand.
+
+The starter kit and the guide are under the [MIT licence](LICENSE).
