@@ -3,7 +3,7 @@ BASE ?= origin/main
 RUN ?= uv run --frozen
 export PYTHONPATH := src
 
-.PHONY: gate static test changed secrets audit prove prove-gate
+.PHONY: gate static test changed secrets audit prove prove-gate site
 gate: static test changed secrets
 
 static:
@@ -39,3 +39,7 @@ prove:
 # Remove each line of the gate in turn, and require `prove` to notice. Slow: run it after changing prove.sh
 prove-gate:
 	$(RUN) bash scripts/prove-gate.sh
+
+# The website of the guide, from docs/guide into site/. A warning is an error
+site:
+	uv run --frozen --group docs zensical build --clean --strict
