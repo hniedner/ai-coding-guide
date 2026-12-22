@@ -1,0 +1,41 @@
+# One command for people, agents and CI. Each line is one check; make stops at the first failure.
+BASE ?= origin/main
+RUN ?= uv run --frozen
+export PYTHONPATH := src
+
+.PHONY: gate static test changed secrets audit prove prove-gate
+gate: static test changed secrets
+
+static:
+	sh scripts/gate/settings.sh
+	$(RUN) ruff format --check .
+	$(RUN) ruff check .
+	sh scripts/gate/suppressions.sh
+	$(RUN) lint-imports
+	$(RUN) basedpyright
+	$(RUN) pylint src tests
+	$(RUN) actionlint
+	$(RUN) zizmor --offline --quiet .github
+
+test:
+	$(RUN) python -m pytest --cov --cov-report=term --cov-report=xml --junitxml=tests.xml
+	sh scripts/gate/ran.sh
+
+changed:
+	sh scripts/gate/measured.sh $(BASE)
+	$(RUN) diff-cover coverage.xml --compare-branch=$(BASE) --fail-under=95
+
+secrets:
+	bash scripts/gate/secrets.sh $(BASE) HEAD
+
+audit:
+	uv export --locked --no-emit-project --quiet --output-file requirements.audit.txt
+	$(RUN) pip-audit --requirement requirements.audit.txt --require-hashes --disable-pip
+
+# Plant faults, and require the right check to catch each one
+prove:
+	$(RUN) bash scripts/prove.sh
+
+# Remove each line of the gate in turn, and require `prove` to notice. Slow: run it after changing prove.sh
+prove-gate:
+	$(RUN) bash scripts/prove-gate.sh

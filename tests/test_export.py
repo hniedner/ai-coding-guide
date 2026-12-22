@@ -1,0 +1,66 @@
+"""Export of a filtered search as CSV (issue #12)."""
+
+import csv
+import io
+import sqlite3
+
+import pytest
+
+from records.export import export_csv, save_csv
+from records.model import Filter
+
+
+def exported(conn, user, wanted, **options):
+    out = io.StringIO()
+    result = export_csv(conn, user, wanted, out, **options)
+    return result, list(csv.reader(io.StringIO(out.getvalue())))
+
+
+def test_the_file_holds_the_filtered_rows_in_page_order(conn, ana):
+    _, lines = exported(conn, ana, Filter("Alpha", "open"))
+    assert lines == [
+        ["id", "title", "status", "amount"],
+        ["1", "Alpha pump", "open", "10"],
+        ["2", "Alpha valve", "open", "-5"],
+    ]
+
+
+def test_a_record_of_another_team_is_never_exported(conn, ana):
+    _, lines = exported(conn, ana, Filter("Alpha"))
+    assert [line[0] for line in lines[1:]] == ["1", "2", "3"]  # 4 matches too, but is blue's
+
+
+@pytest.mark.parametrize("start", ["=", "+", "-", "@", "\t", "\r"])
+def test_text_that_a_spreadsheet_would_run_arrives_as_text(conn, ana, start):
+    conn.execute("INSERT INTO record VALUES (9, ?, 'open', 1, 'red')", (f"{start}1+1 zz",))
+    _, lines = exported(conn, ana, Filter("zz"))
+    assert [line[1] for line in lines[1:]] == [f"'{start}1+1 zz"]
+
+
+@pytest.mark.parametrize(("cap", "rows", "truncated"), [(4, 4, False), (3, 3, True)])
+def test_the_cap_limits_the_rows_and_says_so(conn, ana, cap, rows, truncated):
+    result, lines = exported(conn, ana, Filter(), cap=cap)
+    assert (len(lines) - 1, result.rows, result.truncated) == (rows, rows, truncated)
+
+
+def test_a_saved_export_holds_the_rows(conn, ana, tmp_path):
+    path = tmp_path / "records.csv"
+    assert save_csv(conn, ana, Filter("Alpha"), path).rows == 3
+    assert path.read_text(encoding="utf-8").count("\n") == 4
+
+
+def test_a_database_error_leaves_no_file_that_looks_complete(conn, ana, tmp_path):
+    def fail_on_third(number):
+        if number == 3:
+            raise ValueError
+        return number
+
+    conn.create_function("checked", 1, fail_on_third)
+    conn.execute("ALTER TABLE record RENAME TO stored")
+    conn.execute(
+        "CREATE TEMP VIEW record AS "
+        "SELECT checked(id) AS id, title, status, amount, team FROM stored"
+    )
+    with pytest.raises(sqlite3.OperationalError):
+        save_csv(conn, ana, Filter("Alpha"), tmp_path / "records.csv")
+    assert list(tmp_path.iterdir()) == []

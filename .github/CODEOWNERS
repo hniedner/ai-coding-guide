@@ -1,0 +1,14 @@
+*                @hniedner
+# The gate: its commands, its limits, its workflows, and the rules agents follow
+/.github/        @hniedner
+/scripts/        @hniedner
+/Makefile        @hniedner
+/pyproject.toml  @hniedner
+/uv.lock         @hniedner
+/.python-version @hniedner
+/.gitignore      @hniedner
+/ruleset-main.json @hniedner
+/.claude/        @hniedner
+/.codex/         @hniedner
+AGENTS.md        @hniedner
+CLAUDE.md        @hniedner

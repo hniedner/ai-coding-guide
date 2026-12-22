@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# scripts/prove.sh: plant one fault at a time in a throwaway clone, and require the right check to catch it.
+# A fault counts as caught only if the command fails AND its output names the planted reason.
+# Run it after every change to the gate, and every quarter:  uv run --frozen make prove
+set -uo pipefail
+root=$(git rev-parse --show-toplevel) || exit 2
+[ -z "$(git -C "$root" status --porcelain)" ] || { echo "prove: commit first, because clones see only commits" >&2; exit 2; }
+work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
+caught=0 missed=0
+export RUN= # the clones use the environment that runs this script
+export GIT_AUTHOR_NAME=prove GIT_AUTHOR_EMAIL=prove@example.invalid
+export GIT_COMMITTER_NAME=$GIT_AUTHOR_NAME GIT_COMMITTER_EMAIL=$GIT_AUTHOR_EMAIL
+
+plant() { # plant <name> <text the output must hold> <commands that plant> <check>
+  local dir="$work/$((caught + missed))" code
+  git clone -q "$root" "$dir" && cd "$dir" && git tag base || exit 2
+  bash -euc "$3" >"$work/plant" 2>&1 || { echo "COULD NOT PLANT  $1"; tail -3 "$work/plant"; missed=$((missed + 1)); return; }
+  git add -A && git commit -q --allow-empty -m "planted" 2>/dev/null
+  bash -c "$4" >"$work/out" 2>&1; code=$?
+  if [ "$code" -ne 0 ] && grep -qE -- "$2" "$work/out"; then
+    echo "caught  $1"; caught=$((caught + 1))
+  else
+    echo "MISSED  $1 (exit $code)"; tail -5 "$work/out"; missed=$((missed + 1))
+    [ -z "${STOP_AT_FIRST_MISS:-}" ] || exit 1
+  fi
+}
+
+gate='make gate BASE=base' secrets='bash scripts/gate/secrets.sh base HEAD'
+token='ghp_'$(printf 'aB3dE6gH9jK2mN5pQ8sT1vW4yZ7cF0iL3oR6' | head -c 36)
+model=src/records/model.py
+
+git clone -q "$root" "$work/clean" && cd "$work/clean" && git tag base && git commit -q --allow-empty -m "clean" &&
+  make gate BASE=base >"$work/out" 2>&1 || { echo "prove: the gate is red before any fault"; tail -5 "$work/out"; exit 2; }
+
+# Behaviour and tests
+plant "permission check reversed" "failed" "sed -i 's/AND team IN/AND team NOT IN/' src/records/store.py" "$gate"
+plant "all tests deleted" "no tests ran|No data was collected" "git rm -q tests/test_*.py" "$gate"
+plant "new code without a test" "below 95%|95.0% not reached" "printf '\n\ndef twice(n: int) -> int:\n    \"\"\"Double.\"\"\"\n    if n:\n        return 2 * n\n    return 0\n' >> $model" "$gate"
+plant "one untested line in well tested code" "below 95%" "printf '\n\ndef twice(n: int) -> int:\n    \"\"\"Double.\"\"\"\n    return 2 * n\n' >> $model" "$gate"
+plant "new code hidden from coverage" "not in the coverage report" "sed -i 's/^source = \[\"records\"\]/&\nomit = [\"src\/records\/new.py\"]/' pyproject.toml; printf '\"\"\"New.\"\"\"\n\n\ndef twice(n: int) -> int:\n    \"\"\"Double.\"\"\"\n    return 2 * n\n' > src/records/new.py" "$gate"
+plant "failing test marked as expected to fail" "expected to fail" "sed -i '0,/== \[1, 2, 3\]/s//== [9]/; 0,/^def test_/s//@pytest.mark.xfail(strict=False)\ndef test_/; 1i import pytest' tests/test_search.py; ruff check -q --fix .; ruff format -q ." "$gate"
+plant "failing test skipped while it runs" "was skipped" "sed -i '0,/^    assert/s//    pytest.skip(\"later\")\n    assert/' tests/test_export.py" "$gate"
+plant "untested code outside the source folder" "not in the coverage report" "mkdir tools; printf '\"\"\"Migrate.\"\"\"\n\nimport sqlite3\n\n\ndef wipe(conn: sqlite3.Connection) -> str:\n    \"\"\"Wipe.\"\"\"\n    conn.execute(\"DELETE FROM record\")\n    return 1\n' > tools/migrate.py" "$gate"
+# Code
+plant "wrong return type" "reportReturnType" "printf '\n\ndef twice(n: int) -> str:\n    \"\"\"Double.\"\"\"\n    return 2 * n\n' >> $model" "$gate"
+plant "shell call with outside text" "S602" "printf '\"\"\"Run.\"\"\"\n\nimport subprocess\n\n\ndef run(cmd: str) -> int:\n    \"\"\"Run.\"\"\"\n    return subprocess.call(cmd, shell=True)\n' > src/records/new.py" "$gate"
+plant "tangled function" "C901" "printf '\n\ndef knot(n: int) -> int:\n    \"\"\"Knot.\"\"\"\n    for i in range(n):\n        if i > 1:\n            if i > 2:\n                if i > 3:\n                    if i > 4:\n                        n += i\n    return n\n' >> $model" "$gate"
+plant "function that is too long" "PLR0915" "{ printf '\n\ndef steps(n: int) -> int:\n    \"\"\"Count.\"\"\"\n'; for i in \$(seq 31); do echo '    n += 1'; done; echo '    return n'; } >> $model" "$gate"
+plant "badly formatted file" "would be reformatted" "echo 'X  =  1' >> $model" "$gate"
+plant "conflict marker left behind" "<<<<<<<" "echo '<<<<<<< HEAD' >> README.md" "$gate"
+plant "copied block" "duplicate-code" "cp src/records/export.py src/records/copied.py" "$gate"
+plant "file that is too long" "too-many-lines" "for i in \$(seq 310); do echo \"N\$i = \$i\"; done >> $model" "$gate"
+plant "code that never runs" "[Uu]nreachable" "printf '\n\ndef early(n: int) -> int:\n    \"\"\"Early.\"\"\"\n    return n\n    n = 2\n' >> $model" "$gate"
+plant "import across the boundary" "BROKEN" "sed -i 's/^from dataclasses import dataclass/import sqlite3\nfrom dataclasses import dataclass/' $model; printf '\n\ndef ident(conn: sqlite3.Connection) -> sqlite3.Connection:\n    \"\"\"Same.\"\"\"\n    return conn\n' >> $model" "$gate"
+plant "check switched off by a comment" "noqa" "echo 'X = 1  # noqa: F401' >> $model" "$gate"
+for comment in "ruff: noqa" "NOQA: S602" "pyright: ignore" "pyright: basic" "pylint: disable=all" "pragma no cover"; do
+  plant "check switched off by: # $comment" "model.py.*${comment%% *}" "echo 'X = 1  # $comment' >> $model" "$gate"
+done
+plant "check switched off in a file not yet added" "new.py" "true" "echo 'X = 1  # noqa' > src/records/new.py; sh scripts/gate/suppressions.sh"
+for config in ruff.toml .coveragerc pyrightconfig.json pytest.ini; do
+  plant "second settings file: $config" "$config" "touch $config; mkdir -p src/deep; echo > src/deep/$config" "$gate"
+done
+plant "file hidden from the tools by .gitignore" "hides it from the tools" "echo 'src/records/new.py' >> .gitignore; echo 'import os' > src/records/new.py; git add -f src/records/new.py" "$gate"
+# Workflows
+plant "outside text run in a workflow" "template-injection|potentially untrusted" "sed -i 's|      - run: uv sync --locked|      - run: echo \"\${{ github.event.pull_request.title }}\"|' .github/workflows/ci.yml" "$gate"
+plant "action without a fixed version" "unpinned-uses" "sed -i 's|actions/checkout@[0-9a-f]*|actions/checkout@v7|' .github/workflows/ci.yml" "$gate"
+plant "job that needs a missing job" "does not exist" "sed -i 's/needs: \[checks, secrets\]/needs: [checks, nothing]/' .github/workflows/ci.yml" "$gate"
+plant "pull request into another branch" "only counts for main" "true" \
+  "BASE_REF=feature RESULTS='{\"checks\":{\"result\":\"success\"}}' bash -ec \"\$(sed -n '/toJSON(needs)/,\$p' .github/workflows/ci.yml | sed '1,/run: |/d')\""
+plant "required job skipped" "checks: skipped" "true" \
+  "BASE_REF=main RESULTS='{\"checks\":{\"result\":\"skipped\"},\"secrets\":{\"result\":\"success\"}}' bash -ec \"\$(sed -n '/toJSON(needs)/,\$p' .github/workflows/ci.yml | sed '1,/run: |/d')\""
+# Secrets
+plant "token in code" "leaks found" "echo 'TOKEN = \"$token\"' >> $model" "$secrets"
+plant "token in a commit message" "leaks found" "git commit -q --allow-empty -m 'use $token'" "$secrets"
+plant "token in a file marked -diff" "leaks found" "echo 'data.txt -diff' > .gitattributes; echo '$token' > data.txt" "$secrets"
+plant "secret rules emptied by a settings file" "not allowed" "printf 'title = \"none\"\n' > .gitleaks.toml; echo '$token' >> README.md" "$secrets"
+plant "secret that only a rule for its file type finds" "leaks found" "printf 'administrator_login_password = \"Xk29dkQz8Lw0pT\"\n' > main.tf" "$secrets"
+plant "secret found by the local gate too" "leaks found" "echo '$token' >> README.md" "$gate"
+plant "secret scan with nothing to scan" "could not check" "true" "bash scripts/gate/secrets.sh HEAD HEAD"
+# Could not check
+plant "suppression search without git" "could not run" "true" "rm -rf .git; GIT_CEILING_DIRECTORIES=\$PWD/.. sh scripts/gate/suppressions.sh"
+# Packages
+plant "package with a known vulnerability" "jinja2" "uv add -q --no-sync 'jinja2==2.10'" "make audit"
+plant "dependency changed without the lockfile" "needs to be updated" "sed -i 's/^requires-python.*/&\ndependencies = [\"jinja2\"]/' pyproject.toml" "uv lock --check"
+# Agent guard
+for command in "git commit --no-verify" "git push --force" "git push origin --force" "git push origin HEAD:main" "git push origin HEAD:refs/heads/main" "gh pr merge 3" "pkill node"; do
+  plant "agent runs: $command" "Blocked" "true" "jq -n --arg c '$command' '{tool_input:{command:\$c}}' | .claude/hooks/guard.sh"
+done
+
+echo "$caught caught, $missed missed"
+[ "$missed" -eq 0 ]
