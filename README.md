@@ -20,3 +20,5 @@ You need `uv`, `make`, `git`, `jq` and [gitleaks](https://github.com/gitleaks/gi
 The workflows pass actionlint and zizmor but have not run on GitHub.
 
 Not controlled here: build scripts of packages, licences, and a second reader for critical changes. Do these by hand.
+
+<!-- throwaway change to test the workflow -->
