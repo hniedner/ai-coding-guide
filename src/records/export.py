@@ -1,16 +1,19 @@
 """Writes a filtered search as CSV."""
 
 import csv
+import re
 import sqlite3
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TextIO
+from uuid import uuid4
 
 from records.model import COLUMNS, Filter, User
 from records.store import visible
 
 CAP = 50_000
-FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
+# A spreadsheet that splits on semicolons or tabs, not commas, also starts a cell inside the text
+FORMULA_START = re.compile(r"(^|[;\t\r\n])(?=[=+\-@\t\r])")
 
 
 @dataclass(frozen=True)
@@ -23,9 +26,7 @@ class Exported:
 
 def _cell(value: object) -> object:
     """Keep a spreadsheet from running text as a formula. A number stays a number."""
-    if isinstance(value, str) and value.startswith(FORMULA_STARTS):
-        return f"'{value}"
-    return value
+    return FORMULA_START.sub(r"\1'", value) if isinstance(value, str) else value
 
 
 def export_csv(
@@ -45,9 +46,9 @@ def export_csv(
 
 def save_csv(conn: sqlite3.Connection, user: User, wanted: Filter, path: Path) -> Exported:
     """Write the export to ``path``. The file appears only once it is complete."""
-    part = path.with_name(f"{path.name}.part")
+    part = path.with_name(f"{path.name}.{uuid4().hex}.part")  # two exports may run at once
     try:
-        with part.open("w", newline="", encoding="utf-8") as out:
+        with part.open("x", newline="", encoding="utf-8") as out:
             result = export_csv(conn, user, wanted, out)
         part.replace(path)
     finally:

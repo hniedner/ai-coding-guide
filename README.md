@@ -6,11 +6,12 @@ briefs, templates, and the CSV export from the worked example. Python and SQLite
 You need `uv`, `make`, `git`, `jq` and [gitleaks](https://github.com/gitleaks/gitleaks).
 `uv` must be 0.11.32 or a later 0.11 release: `pyproject.toml` refuses any other. If yours is newer, run
 `uv tool install 'uv>=0.11.32,<0.12'` and put the folder that `uv tool dir --bin` prints first on your `PATH`.
+If it answers that the executable already exists, `--force` replaces that one.
 
 1. `uv sync --locked && make static test` proves that the starting point is green.
 2. Commit a change, then `make gate BASE=<commit to compare with>` runs every check. With nothing to compare, the
    secret scan answers "could not check" and fails: that is intended. `make audit` checks the packages.
-3. `make prove` plants 53 faults in throwaway clones, and requires the right check to catch each one (about a minute).
+3. `make prove` plants 57 faults in throwaway clones, and requires the right check to catch each one (about a minute).
    `make prove-gate` removes each line of the gate in turn, and requires `make prove` to notice (some minutes).
 4. Replace the tools in `Makefile`, `pyproject.toml`, `scripts/gate/` and the workflows with your language's. Keep the
    planted faults, and change how each one is planted.
@@ -18,7 +19,8 @@ You need `uv`, `make`, `git`, `jq` and [gitleaks](https://github.com/gitleaks/gi
    One owner alone cannot merge their own change to it.
 6. Apply the branch rule: `gh api -X POST repos/OWNER/REPO/rulesets --input ruleset-main.json`.
    If you and your agent share one account, use `ruleset-solo.json`: nobody can approve their own pull request.
-7. `release.yml` publishes to PyPI. Set up its `release` environment and trusted publisher first, or delete it.
+7. `release.yml` publishes to PyPI. `records` is taken there, so rename the package first.
+   Then set up its `release` environment and trusted publisher. Or delete the workflow.
 
 `ci.yml` and `audit.yml` have run on GitHub. A skipped job, a reversed permission check and a pull request into
 another branch each turned `gate` red. `release.yml` has not run.

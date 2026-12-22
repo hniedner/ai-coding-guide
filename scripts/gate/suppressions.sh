@@ -11,5 +11,6 @@ refuse() {
   esac
 }
 refuse -niE '#.*(noqa|(type|mypy|pyright|basedpyright|pylint|ruff|fmt|isort):|pragma|nosec)' -- '*.py' '*.pyi'
+refuse -niE '#.*(zizmor:|shellcheck +disable)' -- .github
 refuse -nIE '^(<{7}|>{7})( |$)'
 exit "$status"

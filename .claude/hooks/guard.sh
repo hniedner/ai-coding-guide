@@ -10,4 +10,9 @@ case "$command" in
   *"pkill"* | *"killall"*) block "stop only a process you started, by its process id." ;;
   *"gh pr merge"* | *"push "*" main"* | *"push "*":main"* | *"push "*"refs/heads/main"*) block "merging is a person's decision (SOP-07)." ;;
 esac
+# The short flags, alone or bundled, anywhere in the same command
+no_verify='git commit[^;&|[:cntrl:]]* -[aeiopqsvz]*n[aeiopqsvz]*( |$)'
+force='git push[^;&|[:cntrl:]]* -[dnquv]*f[dnquv]*( |$)'
+[[ $command =~ $no_verify ]] && block "a hook may not be skipped."
+[[ $command =~ $force ]] && block "shared history may not be rewritten."
 exit 0

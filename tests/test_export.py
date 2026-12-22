@@ -7,7 +7,7 @@ import sqlite3
 import pytest
 
 from records.export import export_csv, save_csv
-from records.model import Filter
+from records.model import Filter, User
 
 
 def exported(conn, user, wanted, **options):
@@ -37,6 +37,16 @@ def test_text_that_a_spreadsheet_would_run_arrives_as_text(conn, ana, start):
     assert [line[1] for line in lines[1:]] == [f"'{start}1+1 zz"]
 
 
+@pytest.mark.parametrize("title", ["zz;=1+1;y", "zz\t=1+1", "zz\n=1+1"])
+@pytest.mark.parametrize("separator", [",", ";", "\t"])
+def test_no_cell_is_a_formula_whatever_separator_the_spreadsheet_uses(conn, ana, title, separator):
+    conn.execute("INSERT INTO record VALUES (9, ?, 'open', 1, 'red')", (title,))
+    out = io.StringIO()
+    export_csv(conn, ana, Filter("zz"), out)
+    lines = csv.reader(io.StringIO(out.getvalue(), newline=""), delimiter=separator)
+    assert [cell for line in lines for cell in line if cell.startswith("=")] == []
+
+
 @pytest.mark.parametrize(("cap", "rows", "truncated"), [(4, 4, False), (3, 3, True)])
 def test_the_cap_limits_the_rows_and_says_so(conn, ana, cap, rows, truncated):
     result, lines = exported(conn, ana, Filter(), cap=cap)
@@ -64,3 +74,31 @@ def test_a_database_error_leaves_no_file_that_looks_complete(conn, ana, tmp_path
     with pytest.raises(sqlite3.OperationalError):
         save_csv(conn, ana, Filter("Alpha"), tmp_path / "records.csv")
     assert list(tmp_path.iterdir()) == []
+
+
+def test_two_exports_to_one_path_at_once_do_not_mix(conn, ana, tmp_path):
+    path = tmp_path / "records.csv"
+    other = sqlite3.connect(":memory:")
+    conn.commit()
+    conn.backup(other)
+
+    def export_meanwhile(number):
+        if number == 2:
+            save_csv(other, User("bo", ("blue",)), Filter("Alpha"), path)
+        return number
+
+    conn.create_function("checked", 1, export_meanwhile)
+    conn.execute("ALTER TABLE record RENAME TO stored")
+    conn.execute(
+        "CREATE TEMP VIEW record AS "
+        "SELECT checked(id) AS id, title, status, amount, team FROM stored"
+    )
+    try:
+        save_csv(conn, ana, Filter("Alpha"), path)
+    except FileNotFoundError:
+        pytest.fail("the other export took this one's file")
+    finally:
+        other.close()
+    lines = path.read_text(encoding="utf-8").splitlines()
+    assert [line.split(",")[0] for line in lines] == ["id", "1", "2", "3"]
+    assert list(tmp_path.iterdir()) == [path]

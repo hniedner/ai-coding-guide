@@ -5,7 +5,8 @@
 set -uo pipefail
 root=$(git rev-parse --show-toplevel) || exit 2
 [ -z "$(git -C "$root" status --porcelain)" ] || { echo "prove: commit first, because clones see only commits" >&2; exit 2; }
-work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
+work=$(mktemp -d "${TMPDIR:-/tmp}/prove.XXXXXX") || exit 2 # macOS ignores TMPDIR without a template
+trap 'rm -rf "$work"' EXIT
 caught=0 missed=0
 export RUN= # the clones use the environment that runs this script
 export GIT_AUTHOR_NAME=prove GIT_AUTHOR_EMAIL=prove@example.invalid
@@ -39,8 +40,9 @@ gate='make gate BASE=base' secrets='bash scripts/gate/secrets.sh base HEAD'
 token='ghp_'$(printf 'aB3dE6gH9jK2mN5pQ8sT1vW4yZ7cF0iL3oR6' | head -c 36)
 model=src/records/model.py
 
-git clone -q "$root" "$work/clean" && cd "$work/clean" && git tag base && git commit -q --allow-empty -m "clean" &&
-  make gate BASE=base >"$work/out" 2>&1 || { echo "prove: the gate is red before any fault"; tail -5 "$work/out"; exit 2; }
+git clone -q "$root" "$work/clean" && cd "$work/clean" && git tag base && git commit -q --allow-empty -m "clean" ||
+  { echo "prove: could not make a clone" >&2; exit 2; }
+make gate BASE=base >"$work/out" 2>&1 || { echo "prove: the gate is red before any fault"; tail -5 "$work/out"; exit 2; }
 
 # Behaviour and tests
 plant "permission check reversed" "failed" "swap src/records/store.py 'AND team IN' 'AND team NOT IN'" "$gate"
@@ -70,10 +72,12 @@ plant "check switched off in a file not yet added" "new.py" "true" "echo 'X = 1 
 for config in ruff.toml .coveragerc pyrightconfig.json pytest.ini; do
   plant "second settings file: $config" "$config" "touch $config; mkdir -p src/deep; echo > src/deep/$config" "$gate"
 done
+plant "type errors excused by a baseline" "baseline.json" "printf '\n\ndef twice(n: int) -> str:\n    \"\"\"Double.\"\"\"\n    return 2 * n\n' >> $model; basedpyright --writebaseline || true; test -s .basedpyright/baseline.json" "$gate"
 plant "file hidden from the tools by .gitignore" "hides it from the tools" "echo 'src/records/new.py' >> .gitignore; echo 'import os' > src/records/new.py; git add -f src/records/new.py" "$gate"
 # Workflows
 plant "outside text run in a workflow" "template-injection|potentially untrusted" "swap .github/workflows/ci.yml 'run: uv sync --locked' 'run: echo \"\${{ github.event.pull_request.title }}\"'" "$gate"
 plant "action without a fixed version" "unpinned-uses" "swap .github/workflows/ci.yml 'actions/checkout@' 'actions/checkout@v7 # '" "$gate"
+plant "workflow check switched off by a comment" "ci.yml.*zizmor" "swap .github/workflows/ci.yml 'actions/checkout@' 'actions/checkout@v7 # zizmor: ignore[unpinned-uses] '" "$gate"
 plant "job that needs a missing job" "does not exist" "swap .github/workflows/ci.yml 'needs: [checks, secrets]' 'needs: [checks, nothing]'" "$gate"
 plant "pull request into another branch" "only counts for main" "true" \
   "BASE_REF=feature RESULTS='{\"checks\":{\"result\":\"success\"}}' bash -ec \"\$(sed -n '/toJSON(needs)/,\$p' .github/workflows/ci.yml | sed '1,/run: |/d')\""
@@ -90,10 +94,10 @@ plant "secret scan with nothing to scan" "could not check" "true" "bash scripts/
 # Could not check
 plant "suppression search without git" "could not run" "true" "rm -rf .git; GIT_CEILING_DIRECTORIES=\$PWD/.. sh scripts/gate/suppressions.sh"
 # Packages
-plant "package with a known vulnerability" "jinja2" "uv add -q --no-sync 'jinja2==2.10'" "make audit"
+plant "package with a known vulnerability" "^jinja2 +2\.10 " "uv add -q --no-sync 'jinja2==2.10'" "make audit"
 plant "dependency changed without the lockfile" "needs to be updated" "swap pyproject.toml 'requires-python' \$'dependencies = [\"jinja2\"]\nrequires-python'" "uv lock --check"
 # Agent guard
-for command in "git commit --no-verify" "git push --force" "git push origin --force" "git push origin HEAD:main" "git push origin HEAD:refs/heads/main" "gh pr merge 3" "pkill node"; do
+for command in "git commit --no-verify" "git commit -am x -n" "git push --force" "git push origin --force" "git push origin -f" "git push origin HEAD:main" "git push origin HEAD:refs/heads/main" "gh pr merge 3" "pkill node"; do
   plant "agent runs: $command" "Blocked" "true" "jq -n --arg c '$command' '{tool_input:{command:\$c}}' | .claude/hooks/guard.sh"
 done
 
