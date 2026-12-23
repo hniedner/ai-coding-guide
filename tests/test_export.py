@@ -4,6 +4,7 @@ import csv
 import io
 import locale
 import sqlite3
+import sys
 
 import pytest
 
@@ -62,6 +63,7 @@ def test_a_saved_export_holds_the_rows(conn, ana, tmp_path):
 
 @pytest.fixture
 def ascii_locale():
+    assert not sys.flags.utf8_mode, "could not check: UTF-8 mode hides the locale. Set PYTHONUTF8=0"
     before = locale.setlocale(locale.LC_CTYPE)
     locale.setlocale(locale.LC_CTYPE, "C")
     yield
