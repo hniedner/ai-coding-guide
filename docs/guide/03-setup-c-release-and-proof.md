@@ -153,7 +153,7 @@ A fault counts as caught only if the command fails **and** its output names the 
 | Code | Badly formatted file | Formatter |
 | Code | Import across a boundary | Architecture check |
 | Switched off | Seven spellings of a suppression comment, one in a file not yet added, one in a workflow | `suppressions.sh` |
-| Switched off | Deprecation errors switched off in a test, in seven ways | `suppressions.sh` |
+| Switched off | Deprecation errors switched off in a test or in the code, in eight ways | `suppressions.sh` |
 | Switched off | Merge conflict marker left behind | `suppressions.sh` |
 | Switched off | Second settings file, four kinds, or a list of excused type errors | `settings.sh` |
 | Switched off | File that `.gitignore` hides from the tools | `settings.sh` |

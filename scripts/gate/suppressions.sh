@@ -12,6 +12,6 @@ refuse() {
 }
 refuse -niE '#.*(noqa|(type|mypy|pyright|basedpyright|pylint|ruff|fmt|isort):|pragma|nosec)' -- '*.py' '*.pyi'
 refuse -niE '#.*(zizmor:|shellcheck +disable)' -- .github
-refuse -nE 'filterwarnings|simplefilter|resetwarnings|catch_warnings|warnings\.filters' -- '*.py' '*.pyi'
+refuse -nE 'filterwarnings|simplefilter|resetwarnings|catch_warnings|warnings\.filters|recwarn' -- '*.py' '*.pyi'
 refuse -nIE '^(<{7}|>{7})( |$)'
 exit "$status"
