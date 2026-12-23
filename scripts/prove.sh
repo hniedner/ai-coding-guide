@@ -225,7 +225,8 @@ for where in check publish; do
   plant "first release, in $where" "a first release passed" ": > released" "export TAG=v0.1.0; $newer && { echo a first release passed; exit 1; }"
   plant "release older than the last one, in $where" "v0\.9\.1 is not newer" "printf 'v0.9.0\nv0.10.0\n' > released" "export TAG=v0.9.1; $newer"
   plant "release of a version that is released, in $where" "v0\.10\.0 is not newer" "printf 'v0.9.0\nv0.10.0\n' > released" "export TAG=v0.10.0; $newer"
-  plant "release 0.10 after 0.9, in $where" "0.10 passed" "printf 'v0.9.0\nv0.2.0\n' > released" "export TAG=v0.10.0; $newer && { echo 0.10 passed; exit 1; }"
+  plant "release 0.10 after 0.9, and January after December, in $where" "both passed" "printf 'v0.9.0\nv0.2.0\n' > released" \
+    "export TAG=v0.10.0; { $newer; } && echo v2026.12.0 >> released && export TAG=v2027.1.0 && { $newer; } && { echo both passed; exit 1; }"
   plant "release beside one that is not a version, in $where" "a version passed" "printf 'website-v9.0.0\nv0.2.0rc1\nv0.1.0\n' > released" "export TAG=v0.2.0; $newer && { echo a version passed; exit 1; }"
 done
 plant "releases that cannot be read, in check" "could not check" "true" "bash scripts/release/newer.sh v0.1.0 released; [ \$? -ne 2 ] || exit 1"
