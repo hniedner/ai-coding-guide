@@ -6,7 +6,7 @@
 
 ## Before you start a new project
 
-Settle these before the first issue. Agents continue the code they find, so the first choices become the pattern for everything after them. This table holds no new advice. It says where each part is explained.
+Settle these before the first issue. Agents tend to continue the code they find ([Standards](09-standards.md)), so the first choices matter most. This table holds no new advice. It says where each part is explained.
 
 | Decide | Where it is explained |
 | --- | --- |
@@ -14,9 +14,9 @@ Settle these before the first issue. Agents continue the code they find, so the 
 | Architecture: the parts, and what may import what | [Standards](09-standards.md), “Design a component, step by step”, done once for the whole project. Each boundary becomes a check when its first module exists |
 | Packages: where they come from | A8, the first table |
 | Limits: complexity, size, coverage | A2. Write down where you deviate, and why |
-| Names, errors, comments | [Standards](09-standards.md). The formatter and the linter of A2 settle the rest |
+| Style: layout, names, errors, comments | The formatter and the linter of A2 settle the layout. Names follow the usual style of the language. Many linters have rules for that, which the kit does not switch on. Errors and comments: [Standards](09-standards.md) |
 
-Write the result as **one** decision record (SOP-03). A part gets a record of its own when it is reopened. The kit has one for its sample, in `docs/decisions/001-foundations.md`.
+Write the result as **one** decision record (SOP-03), with a table that has a row for each part. A part gets a record of its own when it is reopened. The kit has such a record for its sample, in `docs/decisions/001-foundations.md`.
 
 **Proof:** from the record alone, a second person can say which language, data store, boundaries and source of packages the project uses, and what would reopen each.
 
@@ -494,9 +494,9 @@ The number 15368 in the rule stands for GitHub Actions, so that no other program
 | --- | --- | --- |
 | Only the standard library, for the code you ship | Small services and libraries. Not for cryptography: use a maintained library there | You write and maintain what a package would do |
 | The public registry, with the controls of this step | Most projects | Each package is code by strangers, so every point above applies |
-| A private registry or mirror as the only source | A rule or a customer demands it, or you have internal packages | Somebody has to run it. Allow no fallback to the public registry: a stranger could register the name of an internal package there. Installing needs a credential. Keep it out of jobs that run the code of a pull request (A6) and out of the agent’s environment (B1) |
+| A private registry or mirror as the only source | A rule or a customer demands it, or you have internal packages | Somebody has to run it. Allow no fallback to the public registry: a stranger could register the name of an internal package there. Installing needs a credential. Keep it out of jobs that run the code of a pull request (A6) and out of the agent’s environment (B1). Both still have to install, so they need a mirror that can be read without a credential, or packages that a separate job has fetched |
 
-You can combine them. The sample uses the first for its own code and the second for its tools. We have not run the third.
+The first can be combined with either of the others. The sample uses the first for its own code and the second for its Python tools. We have not run the third.
 
 | Stack | Report on outdated packages |
 | --- | --- |

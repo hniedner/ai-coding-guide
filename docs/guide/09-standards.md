@@ -13,7 +13,7 @@
 7. **Make failure visible.** Never turn an error into an empty result, or a missing value into a default.
 8. **Delay the abstraction.** Wait for the second real caller, and ask which requirement needs each option.
 
-**Agents continue the pattern they find,** so a person reads the first module line by line. When a pattern has to change, name the new one in `AGENTS.md` until the old one is gone. Otherwise its rule to use the patterns of the code keeps the old one alive. We infer this from one study ([Evidence](12-evidence.md)).
+**Agents mostly continue the pattern they find,** so a person reads the first module line by line. When a pattern has to change, name the new one in `AGENTS.md`, and say that it goes before the old one, until the old one is gone. Otherwise the rule there to use the patterns of the code keeps the old one alive. Do this at once, as an exception to Setup B3, which waits until an agent got something wrong twice. We infer this from one study ([Evidence](12-evidence.md)).
 
 - Example: a question about cost that removed a system
 
