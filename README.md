@@ -4,12 +4,15 @@ A small, working example of the setup guide: one gate command, CI with an aggreg
 briefs, templates, and the CSV export from the worked example. Python and SQLite stand in for your stack.
 
 The guide that explains every file here is in [docs/guide](docs/guide/README.md), and as a website at
-<https://hniedner.github.io/ai-coding-guide/>. `make site` builds that website into `site/`.
+<https://hniedner.github.io/ai-coding-guide/>. The website shows the latest release, not `main`: its version is in
+[version.txt](https://hniedner.github.io/ai-coding-guide/version.txt). `make site` builds it into `site/`.
 
-**Use this template** on GitHub gives you your own copy. A first CI run without an earlier commit is red, because there
-is nothing to compare with. If you keep the guide, choose GitHub Actions as the source under Settings, Pages, and change
-the addresses in `zensical.toml`. If you do not, delete `docs/guide`, `zensical.toml`, `pages.yml`, the `docs` group in
-`pyproject.toml` (then run `uv lock`), and `make site` in the `Makefile` and in `release.yml`.
+**Use this template** on GitHub gives you your own copy, or clone the repository. The source archives on a release
+page have no git history, and the checks refuse to run without it. A first CI run without an earlier commit is red,
+because there is nothing to compare with. If you keep the guide, choose GitHub Actions as the source under Settings,
+Pages, and change the addresses in `zensical.toml`. If you do not, delete `docs/guide`, `zensical.toml`, `pages.yml`,
+the `docs` group in `pyproject.toml` (then run `uv lock`) and `make site` in the `Makefile`. In `release.yml` delete
+the jobs `publish` and `verify` and the last two steps of `check`; `release` then needs only `check`.
 
 You need `uv`, `make`, `git`, `jq` and [gitleaks](https://github.com/gitleaks/gitleaks).
 The code needs Python 3.12 or later. `uv` uses 3.13 (`.python-version`) and downloads it if it is missing.
@@ -20,7 +23,7 @@ If it answers that the executable already exists, `--force` replaces that one.
 1. `uv sync --locked && make static test` proves that the starting point is green.
 2. Commit a change, then `make gate BASE=<commit to compare with>` runs every check. With nothing to compare, the
    secret scan answers "could not check" and fails: that is intended. `make audit` checks the packages.
-3. `make prove` plants 60 faults in throwaway clones, and requires the right check to catch each one (about a minute).
+3. `make prove` plants 68 faults in throwaway clones, and requires the right check to catch each one (about a minute).
    Four more cases require the agent guard to let ordinary commands run.
    `make prove-gate` removes each line of the gate in turn, and requires `make prove` to notice (some minutes).
 4. Replace the tools in `Makefile`, `pyproject.toml`, `scripts/gate/` and the workflows with your language's. Keep the
@@ -29,16 +32,23 @@ If it answers that the executable already exists, `--force` replaces that one.
    One owner alone cannot merge their own change to it.
 6. Apply the branch rule: `gh api -X POST repos/OWNER/REPO/rulesets --input ruleset-main.json`.
    If you and your agent share one account, use `ruleset-solo.json`: nobody can approve their own pull request.
-7. Release: push a tag such as `v1.2.3` on `main`. `release.yml` checks that commit and prepares a draft GitHub
-   Release. Read it, then publish it. To redo a tag, delete its draft first. If you ship a package, use the workflow in
+7. Set up the release, once. In the environment `github-pages` (Settings, Environments) add a required reviewer, and
+   under deployment branches and tags allow the tag pattern `v*` in place of `main`. Then apply the tag rule, so that
+   a version tag can never be moved or deleted: `gh api -X POST repos/OWNER/REPO/rulesets --input ruleset-tags.json`.
+8. Release: in one pull request, set the version in `pyproject.toml` (then run `uv lock`) and write its section
+   `## X.Y.Z` in `CHANGELOG.md`. After the merge, push the tag `vX.Y.Z` on `main`. `release.yml` checks that commit and
+   builds the website, then waits. Read the notes in the summary of the run and approve. It publishes the website,
+   requires the live site to show the version, and creates the GitHub Release with those notes. A tag that fails needs
+   a new version number. If you ship a package, use the workflow in
    [Setup C](https://hniedner.github.io/ai-coding-guide/03-setup-c-release-and-proof/) instead.
 
 `ci.yml` and `audit.yml` have run on GitHub. A skipped job, a reversed permission check and a pull request into
-another branch each turned `gate` red. The checks of `release.yml` have run on a pull request.
-Its check of the tag and its draft job have not run on GitHub.
+another branch each turned `gate` red. The job `check` of `release.yml` has run on a pull request, as a rehearsal.
+Its jobs `publish`, `verify` and `release` have not run on GitHub, and the tag rule has not been applied: the first
+version tag is their first run.
 
-The guide and the kit share one version. A new major version means that you must change your setup, a minor one adds
-content, and a patch corrects it. They stay below 1.0 until a team has piloted them.
+The guide and the kit share one version. [CHANGELOG.md](CHANGELOG.md) says what a version means, and what each one
+changed.
 
 Not controlled here: build scripts and licences of packages, and a second reader for critical changes. Do these by hand.
 

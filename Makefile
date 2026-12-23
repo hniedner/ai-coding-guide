@@ -40,6 +40,8 @@ prove:
 prove-gate:
 	$(RUN) bash scripts/prove-gate.sh
 
-# The website of the guide, from docs/guide into site/. A warning is an error
+# The website of the guide, from docs/guide into site/. A warning is an error.
+# version.txt is what a release compares the published website with
 site:
 	uv run --frozen --group docs zensical build --clean --strict
+	printf 'v%s\n' "$$(uv version --short)" > site/version.txt

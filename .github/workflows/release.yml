@@ -1,12 +1,17 @@
 name: Release
 
-# A version tag gets a draft GitHub Release, which a person reads and publishes. Nothing goes to a package registry:
-# this kit is a guide, not a package. The job that can write to the repository runs no project code.
+# A version tag publishes the website of the guide, after a person has approved it. Then the live site must show that
+# version, and the GitHub Release gets the notes from CHANGELOG.md. Nothing goes to a package registry: this kit is a
+# guide, not a package. The jobs that can publish or write run no project code.
 on:
   push:
     tags: ["v*"]
-  pull_request: # a rehearsal of the checks, without a draft
-    paths: [.github/workflows/release.yml]
+  pull_request: # a rehearsal of the checks and of the build, without publishing
+    paths:
+      - .github/workflows/release.yml
+      - scripts/release/**
+      - CHANGELOG.md
+      - pyproject.toml
 
 permissions: {}
 
@@ -14,8 +19,9 @@ defaults:
   run:
     shell: bash
 
+# One release at a time: two tags must not deploy at once. A rehearsal does not wait behind a release
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ github.event.pull_request.number || 'tag' }}
   cancel-in-progress: false
 
 jobs:
@@ -25,25 +31,39 @@ jobs:
     permissions:
       contents: read
     outputs:
-      commit: ${{ steps.tag.outputs.commit }}
+      commit: ${{ steps.release.outputs.commit }}
+      notes: ${{ steps.release.outputs.notes }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # the tag check and the secret scan need the history
           persist-credentials: false
-      - name: The tag is a version and names a state of main
-        id: tag
+      - name: The tag has no release yet
         if: github.ref_type == 'tag'
         env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
-        run: | # first-parent: a commit of a merged branch was never a state of main
-          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "$TAG is not vX.Y.Z"; exit 1; }
-          commit=$(git rev-parse HEAD)
-          git rev-list --first-parent origin/main | grep -x "$commit" > /dev/null || { echo "$TAG is not a state of main"; exit 1; }
-          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+        run: | # a second run of a released tag stops here, before it can deploy again
+          found=$(gh release list --limit 1000 --json tagName --jq '.[] | select(.tagName == env.TAG) | .tagName')
+          [ -z "$found" ] || { echo "$TAG already has a release"; exit 1; }
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false # nothing a pull request wrote may reach a release
+      - name: The tag is this version, names a state of main and has notes
+        id: release
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: | # a pull request rehearses with the version of the file, and cannot be a state of main yet
+          if [ -n "$TAG" ]; then
+            bash scripts/release/check.sh "$TAG" "$RUNNER_TEMP/notes.md"
+          else
+            TAG="v$(uv version --short)"
+            MAIN=HEAD bash scripts/release/check.sh "$TAG" "$RUNNER_TEMP/notes.md"
+          fi
+          end=$(openssl rand -hex 16)
+          { echo "commit=$(git rev-parse HEAD)"; echo "notes<<$end"; cat "$RUNNER_TEMP/notes.md"; echo "$end"; } >> "$GITHUB_OUTPUT"
+          { echo "# $TAG"; echo; cat "$RUNNER_TEMP/notes.md"; } >> "$GITHUB_STEP_SUMMARY" # what the approver reads
       - name: Install the pinned scanner
         env:
           VERSION: 8.30.1
@@ -61,25 +81,64 @@ jobs:
         run: make secrets BASE="$(git rev-list --max-parents=0 HEAD | tail -1)"
       - run: make audit
       - run: make prove
-      - run: make site
+      - run: make site # built once: what was checked is what is published
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: github.ref_type == 'tag'
+        with:
+          path: site
+          retention-days: 7 # the time a person has to approve. The default is one day
 
-  draft:
+  publish:
     if: github.ref_type == 'tag'
     needs: check
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write # publishes the website
+      id-token: write # proves to Pages that this workflow built it: no token is stored
+    environment: # a person approves here, and only version tags may deploy
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    outputs:
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        id: deploy
+
+  verify:
+    needs: [check, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.check.outputs.commit }} # the commit that was checked, even if the tag has moved
+          persist-credentials: false
+      - name: The live website shows this version
+        env:
+          URL: ${{ needs.publish.outputs.url }}
+          TAG: ${{ github.ref_name }}
+        run: bash scripts/release/live.sh "$URL" "$TAG"
+
+  release:
+    needs: [check, verify]
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      contents: write # creates the draft release
+      contents: write # creates the release
     steps:
-      - name: Prepare a draft for a person to read and publish
+      - name: Create the GitHub Release with the notes that were checked
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
           CHECKED: ${{ needs.check.outputs.commit }}
-        run: | # a tag can move while the checks run, and gh does not look for an earlier draft
+          NOTES: ${{ needs.check.outputs.notes }}
+        run: | # a tag can move while the run waits for approval, and gh does not look for an earlier release
           now=$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)
           [ "$now" = "$CHECKED" ] || { echo "$TAG points to $now, but ${CHECKED:-nothing} was checked"; exit 1; }
           found=$(gh release list --limit 1000 --json tagName --jq '.[] | select(.tagName == env.TAG) | .tagName')
-          [ -z "$found" ] || { echo "$TAG already has a release or a draft. Delete a draft before you run this again"; exit 1; }
-          gh release create "$TAG" --draft --verify-tag --generate-notes
+          [ -z "$found" ] || { echo "$TAG already has a release"; exit 1; }
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes "$NOTES"

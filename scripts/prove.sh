@@ -43,6 +43,12 @@ model=src/records/model.py
 git clone -q "$root" "$work/clean" && cd "$work/clean" && git tag base && git commit -q --allow-empty -m "clean" ||
   { echo "prove: could not make a clone" >&2; exit 2; }
 make gate BASE=base >"$work/out" 2>&1 || { echo "prove: the gate is red before any fault"; tail -5 "$work/out"; exit 2; }
+# The release checks must also let a good release pass, or their refusals below prove nothing
+tag=v$(uv version --short) && mkdir "$work/web" && echo "$tag" >"$work/web/version.txt" && echo ok >"$work/web/index.html" ||
+  { echo "prove: could not make a website folder" >&2; exit 2; }
+{ MAIN=HEAD bash scripts/release/check.sh "$tag" "$work/notes" && [ -s "$work/notes" ] && ! grep '^## ' "$work/notes" &&
+  bash scripts/release/live.sh "file://$work/web" "$tag" 1 0; } >"$work/out" 2>&1 ||
+  { echo "prove: the release check is red before any fault"; tail -5 "$work/out"; exit 2; }
 
 # Behaviour and tests
 plant "permission check reversed" "failed" "swap src/records/store.py 'AND team IN' 'AND team NOT IN'" "$gate"
@@ -105,6 +111,18 @@ done
 # A guard that stops ordinary work gets switched off
 for command in "git commit -m 'explain head -n usage; then more'" "git push -u origin x && gh pr create --base main" "git push origin main-menu" "git push && date +%s"; do
   plant "guard lets the agent run: $command" "let through" "true" "jq -n '{tool_input:{command:env.command}}' | .claude/hooks/guard.sh && { echo let through; exit 1; }"
+done
+# Release
+check="bash scripts/release/check.sh v\$(uv version --short)" live="bash scripts/release/live.sh file://\$PWD/web v\$(uv version --short) 1 0"
+site="mkdir web; echo v\$(uv version --short) > web/version.txt; echo ok > web/index.html"
+plant "release tag that is not vX.Y.Z" "is not vX\.Y\.Z" "true" "MAIN=HEAD ${check}rc1"
+plant "release tag that is not the project version" "is not the version in pyproject.toml" "true" "MAIN=HEAD bash scripts/release/check.sh v999.0.0"
+plant "release from a commit that main only merged" "is not a state of" "true" "side=\$(git rev-parse HEAD); git checkout -q -B line base && git merge -q --no-ff --no-edit \$side && git checkout -q \$side && MAIN=line $check"
+plant "release without its changelog section" "no section for" "v=\$(uv version --short); swap CHANGELOG.md \"## \$v\" \"## \${v}rc1\"" "MAIN=HEAD $check"
+plant "release with an empty changelog section" "is empty" "printf '# Changes\n\n## %s\n\n## 0.0.0\n\nOlder.\n' \$(uv version --short) > CHANGELOG.md" "MAIN=HEAD $check"
+plant "website that shows another version" "shows v[^ ]*rc1, not v" "$site; echo v\$(uv version --short)rc1 > web/version.txt" "$live; [ \$? -ne 1 ] || exit 1"
+for page in version.txt index.html; do
+  plant "website that cannot be read: $page" "could not check" "$site; rm web/$page" "$live; [ \$? -ne 2 ] || exit 1"
 done
 
 echo "$caught caught, $missed missed"
