@@ -9,3 +9,4 @@ Date, who decided.
 - **Cost:** what gets worse
 - **Reopen if:** the observation that would change our mind
 - **Replaces:** earlier decision, if any
+- **Looked at again:** dates on which nothing had changed (SOP-12)

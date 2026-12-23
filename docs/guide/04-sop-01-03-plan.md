@@ -112,7 +112,7 @@ Each part must be useful or safe on its own. Do not cut by layer, such as “dat
 6. **Decide.** One named person decides, and writes one reason and the main cost.
 7. **Write what would reopen it.** For example: “more than 5 million rows, or a second consumer”.
 8. **Turn the decision into a check** where you can, such as an import rule or a size limit.
-9. **Never edit an old record.** Add a new one that names what it replaces.
+9. **Never edit an old record.** Add a new one that names what it replaces. The one exception is the line “Looked at again”, where SOP-12 adds dates.
 
 ### Run an experiment that can fail
 
@@ -127,13 +127,14 @@ Each part must be useful or safe on its own. Do not cut by layer, such as “dat
 
 ### Choose a dependency
 
-Answer these on one page before adding a package. An agent can collect the facts. A person decides.
+Answer these on one page before adding a package. An agent can collect the facts. A person decides. What an agent proposes can be as old as its training, so it looks at the package registry and at the project’s own pages before it proposes anything.
 
 | Topic | Look at |
 | --- | --- |
 | Need | Which requirement asks for it. What the standard library or an existing package already does |
 | Identity | Official source repository, publisher, spelling of the name, age |
 | Health | Last release, number of maintainers, response to security reports |
+| Currency | What the project says about itself today: maintenance mode, an end date, a successor. Note the link and the date |
 | Security | Past advisories and time to fix, install scripts, permissions |
 | Licence | Compatible with yours, including indirect packages |
 | Weight | Number of indirect packages, size, start-up time |

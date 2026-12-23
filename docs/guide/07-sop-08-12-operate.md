@@ -158,6 +158,7 @@ Each step is one release and can be rolled back alone. Never combine a schema ch
 3. **Review access:** tokens, connected tools, exceptions, allow-lists. Remove what is unused.
 4. **Run mutation testing** on critical modules, and read the survivors.
 5. **Look at the trend** of the measures below.
+6. **List the outdated packages** (Setup A8). For each one that is a major version behind: update it (SOP-09), replace it (SOP-03), or write in an issue why it stays and when you look again.
 
 ### Each quarter
 
@@ -166,7 +167,8 @@ Each step is one release and can be rolled back alone. Never combine a schema ch
 3. Restore a backup and roll back a release, as an exercise.
 4. Reconsider the risk levels and stages in [Roles and reliance](10-roles-and-reliance.md).
 5. Delete at least one rule, check or document that found nothing.
-6. When you change the agent model or its major version, repeat steps 1 and 2 at once. Results with the old model do not carry over.
+6. For the runtime and the main packages, read again what each project says about itself: maintenance mode, an end date, a successor. Main are those whose replacement would be a project of its own. If nothing changed, add the date to the package’s decision record. If something did, or there is no record, write a new one (SOP-03).
+7. When you change the agent model or its major version, repeat steps 1 and 2 at once. Results with the old model do not carry over.
 
 ### Measures, and how to get them
 
