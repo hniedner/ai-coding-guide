@@ -105,7 +105,7 @@ Set up around it:
 
 The workflow file passed `actionlint` and `zizmor`. We ran the build, and the tests against the built package, by hand. The publishing path has not been run.
 
-**If you do not ship a package,** publish what you do ship by the same six principles. The starter kit is a guide, so its own `release.yml` publishes the website: a version tag runs the checks and the planted faults and builds the site once. A person approves in the environment. A job without project code and without a stored token hands the site to GitHub Pages. Then the live site must show the version, and only after that does the GitHub Release get its notes from `CHANGELOG.md`. The kit’s tag rule, `ruleset-tags.json`, forbids moving and deleting a version tag. It leaves out who may create one, because the kit’s owner and agents share an account. The workflow above is the example for a package, and is not a file in the kit.
+**If you do not ship a package,** publish what you do ship by the same six principles. The starter kit is a guide, so its own `release.yml` publishes the website: a version tag runs the checks and the planted faults and builds the site once. A person approves in the environment, and the workflow refuses a tag while the environment asks nobody. A job without project code and without a stored token hands the site to GitHub Pages. Then the live site must show the version, and only after that does the GitHub Release get its notes from `CHANGELOG.md`. The kit’s tag rule, `ruleset-tags.json`, forbids moving and deleting a version tag. It leaves out who may create one, because the kit’s owner and agents share an account. The workflow above is the example for a package, and is not a file in the kit.
 
 **Proof:** publish a pre-release version such as `0.0.1rc1`. The job waits for approval, publishes, and starts the published package. A tag that does not match the version fails in `build`.
 
@@ -133,7 +133,7 @@ Use this order for a large system: the gate and secret scan, then changed-line c
 
 ## C3. Prove the controls with planted faults
 
-**Make the proof a command, not a promise.** `make prove` clones the repository, plants one fault, runs the check and throws the clone away, once for each fault. Run it now, after every change to the gate, and every quarter. In the reference repository it plants 68 faults in about a minute, and all are caught.
+**Make the proof a command, not a promise.** `make prove` clones the repository, plants one fault, runs the check and throws the clone away, once for each fault. Run it now, after every change to the gate, and every quarter. In the reference repository it plants 72 faults in about a minute, and all are caught.
 
 A fault counts as caught only if the command fails **and** its output names the planted reason. Without the second half, any broken tool looks like a working control.
 
@@ -166,6 +166,7 @@ A fault counts as caught only if the command fails **and** its output names the 
 | Package | Version with a known vulnerability | Audit |
 | Package | Dependency changed without the lockfile | Locked install |
 | Release | Tag that is not the version, commit that `main` only merged, missing or empty notes | `release/check.sh` |
+| Release | Environment in which nobody has to approve, or that cannot be read | `release/approval.sh` |
 | Release | Published website that shows another version, or cannot be read | `release/live.sh` |
 | Agent | Skip a hook, force push, push to `main`, merge, `pkill` | Guard hook |
 

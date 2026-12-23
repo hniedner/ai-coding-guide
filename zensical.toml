@@ -1,4 +1,4 @@
-# The website of the guide, built from docs/guide by `make site` and published by .github/workflows/pages.yml
+# The website of the guide, built from docs/guide by `make site` and published by .github/workflows/release.yml
 [project]
 site_name = "Building software with AI coding agents"
 site_description = "A setup guide and twelve standard operating procedures, with a tested starter kit"

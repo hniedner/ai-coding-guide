@@ -33,6 +33,7 @@ jobs:
     outputs:
       commit: ${{ steps.release.outputs.commit }}
       notes: ${{ steps.release.outputs.notes }}
+      site: github-pages-${{ github.run_attempt }} # a new name for each attempt: a name cannot be used twice in a run
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -44,9 +45,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
-        run: | # a second run of a released tag stops here, before it can deploy again
+        run: | # a second run of every job stops here, early. `publish` looks again, because it can be rerun alone
           found=$(gh release list --limit 1000 --json tagName --jq '.[] | select(.tagName == env.TAG) | .tagName')
           [ -z "$found" ] || { echo "$TAG already has a release"; exit 1; }
+      - name: A person has to approve the publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+        run: | # without a required reviewer, the environment lets a tag publish at once
+          gh api "repos/$GH_REPO/environments/github-pages" > "$RUNNER_TEMP/environment.json" || true # judged below
+          code=0; bash scripts/release/approval.sh "$RUNNER_TEMP/environment.json" || code=$?
+          if [ "$code" -eq 1 ] && [ "$EVENT" = pull_request ]; then # the environment is set up once, before the first tag
+            echo "::warning::The environment github-pages has no required reviewer. A tag would fail here"
+          else
+            exit "$code"
+          fi
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false # nothing a pull request wrote may reach a release
@@ -63,7 +77,8 @@ jobs:
           fi
           end=$(openssl rand -hex 16)
           { echo "commit=$(git rev-parse HEAD)"; echo "notes<<$end"; cat "$RUNNER_TEMP/notes.md"; echo "$end"; } >> "$GITHUB_OUTPUT"
-          { echo "# $TAG"; echo; cat "$RUNNER_TEMP/notes.md"; } >> "$GITHUB_STEP_SUMMARY" # what the approver reads
+          # what the approver reads. The checks come from this commit itself: look at it before you approve
+          { echo "# $TAG"; echo; echo "Commit $(git rev-parse HEAD)"; echo; cat "$RUNNER_TEMP/notes.md"; } >> "$GITHUB_STEP_SUMMARY"
       - name: Install the pinned scanner
         env:
           VERSION: 8.30.1
@@ -85,6 +100,7 @@ jobs:
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         if: github.ref_type == 'tag'
         with:
+          name: github-pages-${{ github.run_attempt }}
           path: site
           retention-days: 7 # the time a person has to approve. The default is one day
 
@@ -94,6 +110,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
+      contents: read # reads the list of releases
       pages: write # publishes the website
       id-token: write # proves to Pages that this workflow built it: no token is stored
     environment: # a person approves here, and only version tags may deploy
@@ -102,8 +119,21 @@ jobs:
     outputs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
+      - name: The tag is newer than every release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: | # an old tag, or an old run that somebody starts again, must not put an older website over a newer one
+          released=$(gh release list --limit 1000 --json tagName --jq '.[].tagName')
+          newest=$(printf '%s\n' "$released" "$TAG" | sort -V | tail -1)
+          if [ "$newest" != "$TAG" ] || grep -qxF -- "$TAG" <<<"$released"; then
+            echo "$TAG is not newer than every release"; exit 1
+          fi
       - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         id: deploy
+        with:
+          artifact_name: ${{ needs.check.outputs.site }}
 
   verify:
     needs: [check, publish]
@@ -123,6 +153,7 @@ jobs:
         run: bash scripts/release/live.sh "$URL" "$TAG"
 
   release:
+    if: github.ref_type == 'tag' # its own condition: it must not run on a pull request when `verify` is taken out
     needs: [check, verify]
     runs-on: ubuntu-latest
     timeout-minutes: 5
