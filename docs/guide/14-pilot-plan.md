@@ -100,7 +100,7 @@ A 90-day pilot with one team can show that the process works in practice and exp
 
 - "Reviewing this much code will slow us down."
 
-  It will, if people read everything. That is why risk levels come first, and why agents and checks remove ordinary faults before a person looks. In one company, pull requests per developer doubled while the share of changes with any human review fell from 89% to 68%. The choice is between deciding what deserves attention and letting volume decide.
+  It will, if people read everything. That is why risk levels come first, and why agents and checks remove ordinary faults before a person looks. In one company, pull requests per developer roughly doubled while the share of changes with any human review fell from 89% to 68%. The choice is between deciding what deserves attention and letting volume decide.
 - "The next model will be good enough not to need this."
 
   Better models help. They do not settle what should be built, who accepts the risk, or whether the evidence is independent. In the MergeReady study every agent lost more than half of its working fixes at the project’s own checks or review. In one repository, a better process around the same agent doubled its merge-ready rate, while more reasoning effort alone did not help significantly.

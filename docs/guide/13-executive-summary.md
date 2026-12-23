@@ -1,6 +1,6 @@
 # Executive summary
 
-Dec 21, 2026 · @R. Hannes Niedner
+Dec 21, 2026 · R. Hannes Niedner
 
 **AI agents can now write most of your code. What is scarce is justified confidence in it.** This guide shows how to produce that confidence deliberately, at a pace people can sustain, and how to know when it is missing.
 
@@ -33,7 +33,7 @@ When confidence depends on a person reading every line, it cannot keep up with a
 - **It learned from its mistakes.** The approach draws on five real projects, including about 34,000 lines of home-made checks and tooling that were built and then deleted.
 - **Someone is always accountable.** Every merge has a named person and a record of what they knew.
 
-**What it does not promise.** No process makes software free of faults, and this one has not yet been tested as a whole at company scale. Its value in a given organisation can only be shown by that organisation’s own results.
+**What it does not promise.** No process makes software free of faults, and no team has piloted this one as a whole yet. Its value in a given organisation can only be shown by that organisation’s own results.
 
 The full setup guide and procedures begin at [Start here](00-start-here.md). An optional [Pilot plan](14-pilot-plan.md) describes how a team can introduce them within 90 days and measure the effect.
 
