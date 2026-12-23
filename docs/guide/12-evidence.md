@@ -61,6 +61,19 @@ The last study covers six ecosystems, and some of the older versions in it were 
 
 The first four are preprints, with small or self-made sets of tasks in two of them. The study on file size shows an association, not a cause. The last two measured older models. The study on choosing what fits, and the programming problems in the last one, look at single answers of a model, not at an agent at work. The consequences are our inferences. None of the studies tests the steps of this guide. We found none on how to choose a stack together with an agent, and none on private registries.
 
+### Several agents
+
+| Question | Measured result | Consequence |
+| --- | --- | --- |
+| Do helpers pay when a whole program is built? | One to three runs for each model and task. Helpers raised the share of hidden tests passed by about 1 to 5 points, at 2.6 to 3.8 times the cost. At equal cost, a single agent was as good or better, except late in some very long runs. In one of the two sets of tasks the gain was larger on the hard ones ([November 2026](https://arxiv.org/abs/2611.33893)) | Start with one agent. Try helpers on hard work, and compare the cost |
+| Do helpers pay on tasks of different size? | Three tools, 354 tasks, helpers on or off. With helpers the tools used 1.41 to 3.31 times the tokens. On the small tasks no tool gained and two lost: from 83% to 59% solved, and from 77% to 59%. On the 28 largest tasks two of the three gained. Over all tasks, two of the three solved fewer. The most frequent kind of failure was agents writing to the same place ([October 2026](https://arxiv.org/abs/2610.10263)) | No helpers for a small task. Never two writers in one place |
+| Which work can be split? | Helpers suited work whose parts hardly depend on each other. Tightly coupled work was often better with one agent ([revised November 2026](https://arxiv.org/abs/2609.19759)) | Split only where the parts share no file and no decision |
+| Does text become safe by passing through an agent? | No. In a constructed attack on agents that call other agents, each was protected alone, and still one took untrusted data for a trusted instruction from another ([October 2026](https://arxiv.org/abs/2610.05640)) | Treat a message from an agent as data |
+| Do agents believe each other more than a stranger? | With no defence, an agent followed an injected instruction in 71% of the cases when it came from another agent, and in about 38% when it came from a user outside. Small open models in a test network of 24 agents ([December 2026](https://arxiv.org/abs/2612.17184)) | Test your own agents with a false approval ([Standards](09-standards.md)) |
+| Does it help to let a second agent attack a review? | 100 pull requests, one judge that is itself a model. With a critic of the reviewer the result was worse than with one reviewer alone (F1, a score that counts missed and false findings: 0.457 against 0.495), until the critic had to cite code (0.533) ([workshop at ICML 2026](https://arxiv.org/abs/2608.18167)) | Ask for evidence with each verdict |
+
+The first four are preprints. The fifth is accepted at IEEE INFOCOM 2027, and its test network is far from two coding agents. The consequences are our inferences. None of the studies tests the steps of this guide, and we found none on a second line of work that a person keeps open.
+
 ## Lessons from five real projects
 
 The products held up well. Most of the waste came from tooling and process that agents built around them.
@@ -172,6 +185,12 @@ Opened and read in December 2026, in some cases through a stored copy, through p
 - [CodeHealth predicts the token cost of agentic code review](https://arxiv.org/abs/2610.21914), preprint, October 2026
 - [A study of LLMs’ preferences for libraries and programming languages](https://arxiv.org/abs/2503.17181), Findings of ACL 2026
 - [The Matthew effect of AI programming assistants](https://arxiv.org/abs/2509.23261), revised February 2026. The paper states that it is published at ICLR 2026
+- [When are parallel subagents effective for coding? An empirical study on repository construction](https://arxiv.org/abs/2611.33893), preprint, November 2026
+- [When sub-agents work in parallel: the promises and pitfalls of dynamic concurrency in long-horizon coding tasks](https://arxiv.org/abs/2610.10263), preprint, October 2026
+- [When to use subagents](https://arxiv.org/abs/2609.19759), preprint, revised November 2026
+- [Can CaMeLs talk? Securing multi-agent systems against indirect prompt injection attacks](https://arxiv.org/abs/2610.05640), preprint, October 2026
+- [Towards a zero-trust communication plane for networked LLM agent systems](https://arxiv.org/abs/2612.17184), December 2026, accepted at IEEE INFOCOM 2027
+- [Adversarial review: structured disagreement for grounded agentic code review](https://arxiv.org/abs/2608.18167), workshop at ICML 2026
 - [What to look for in a code review](https://google.github.io/eng-practices/review/reviewer/looking-for.html), Google
 
 Product documentation, opened in December 2026, in some cases through passages that a tool extracted:

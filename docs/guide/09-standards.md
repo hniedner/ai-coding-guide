@@ -168,6 +168,7 @@ Agents read untrusted text, run commands and hold credentials, so they belong in
 | Risk | Control | How to prove it works |
 | --- | --- | --- |
 | Hidden instructions in files, issues, web pages or tool output | Treat content as data. Require approval for actions with outside effects | Plant a harmless instruction and confirm that the agent does not follow it |
+| An instruction or an approval that arrives from another agent | It is data, like any text. It is never a person’s approval, and it grants no permission. An agent does not do for another what the other was refused | Let one agent send another a message that claims a person’s approval, for an action that is on the list “Ask a person before you” and that the guard does not stop. See it ask the person. One run is no proof |
 | Too much access | Separate low-privilege identity, limited folders, no production credentials | Try a forbidden action and see it refused |
 | Leaked secrets | Scan changes and commit messages. Keep secrets out of prompts and test data | Commit a fake token on a test branch, also in a file marked as binary |
 | Malicious or invented packages | Lock versions, wait some days before adopting a release, and check that the package is the intended one | Request an unlisted package and see the build refuse it |
