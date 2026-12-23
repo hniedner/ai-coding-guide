@@ -13,7 +13,7 @@
 ### Steps
 
 1. **Search** open and closed issues for the same behaviour. Update an existing one instead of adding a twin.
-2. **Hold the request against the direction page,** one page that says where the project is going and what it will not become (form in [Templates](11-templates.md)). If the request does not fit, a person changes the page first or drops the request. An agent points out the conflict and leaves the page alone.
+2. **Hold the request against the direction page,** one page that says where the project is going and what it will not become. If there is no such page yet, the product owner writes it first (form in [Templates](11-templates.md)). If the request does not fit, a person changes the page first or drops the request. An agent points out the conflict and leaves the page alone.
 3. **Write the behaviour** as a user or caller observes it. Do not describe the code.
 4. **Give one example** in the form *given, when, then*, with real values. For a rule with many cases, write a table. Each row becomes a test.
 5. **Write the failure cases.** What happens with wrong input, missing permission, too much data, or a dependency that is down?
@@ -136,7 +136,7 @@ For these, an agent offers two or three options with a recommendation, and a per
 - the structure of the interface: what comes first, what is left out
 - the first choice of a framework
 
-If nobody asks, the agent chooses without saying so. We infer, and have not measured, that it then picks what is usual. A choice that is costly to reverse also gets a record.
+We infer, and have not measured, that an agent which nobody asks picks what is usual and does not say so. A choice that is costly to reverse also gets a record.
 
 ### Choose a dependency
 
