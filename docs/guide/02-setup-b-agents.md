@@ -129,7 +129,7 @@ Records: teams search and export the records they may read. Python 3.12+, SQLite
 
 **Keep it honest:**
 
-- Add a rule only after an agent got something wrong twice, and only if a check cannot enforce it. The rule on the simplest change is there because agents built too much again and again in the projects described in [Evidence](12-evidence.md).
+- Add a rule only after an agent got something wrong twice, and only if a check cannot enforce it. One case does not wait: a pattern that has to change ([Standards](09-standards.md)). The rule on the simplest change is there because agents built too much again and again in the projects described in [Evidence](12-evidence.md).
 - Put rules for one area in an `AGENTS.md` inside that folder.
 - Review it monthly (SOP-12). Delete a line, run a typical task, and restore the line only if the result got worse.
 - Treat a change to it like a change to code. Anyone who can edit this file can steer your agents.

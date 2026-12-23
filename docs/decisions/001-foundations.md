@@ -11,6 +11,7 @@ is, and what it will not become, is on the [direction page](../direction.md).
 | Data store | SQLite, and no other | `docs/direction.md` | more than one program has to write at the same time |
 | Boundaries | The core, `records.model`, imports no storage. Every read goes through `records.store.visible` | First: import-linter, for `sqlite3` and `records.store`. Second: review, and tests for search and export | a second store is needed |
 | Packages | The shipped code uses only the standard library. The Python tools come from the public registry, locked and audited. The secret scanner comes from its release page, pinned in CI | the lockfile, `make audit`, and review, because no check stops the code from importing a tool | a requirement needs cryptography or a format that the standard library lacks |
+| Style | The layout of the formatter, lines of at most 100 characters, the usual Python names | the gate for the layout, review for the names | the same question of style comes up in review twice |
 | Limits | Complexity 5, 30 statements a function, 300 lines a file, 95% coverage | the gate | a limit forces worse code more than once |
 
 - **Options:** not recorded at the time, so none are listed here

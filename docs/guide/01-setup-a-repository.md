@@ -6,7 +6,7 @@
 
 ## Before you start a new project
 
-Settle these before the first issue. Agents tend to continue the code they find ([Standards](09-standards.md)), so the first choices matter most. This table holds no new advice. It says where each part is explained.
+Settle these before the first issue. Agents tend to continue the code they find ([Standards](09-standards.md)), so the first choices matter most. Except for names, this table only says where each part is explained.
 
 | Decide | Where it is explained |
 | --- | --- |
