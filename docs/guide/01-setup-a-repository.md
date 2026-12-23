@@ -22,7 +22,7 @@ Write the result as **one** decision record (SOP-03), with a table that has a ro
 
 ## A1. Pin the environment
 
-1. Commit the exact version of the language runtime and of the package manager. Take the newest stable release that your packages and your platform support, after the waiting period of A8. Test every older one that you promise to support.
+1. Commit the exact version of the language runtime and of the package manager. Take the newest stable release that your packages and your platform support, after the waiting period of A8. Test every older one that you promise to support. The starter kit does not do this yet: it runs on Python 3.13, and its gate does not test 3.12.
 2. Commit the lockfile, and install only in locked mode.
 3. Write the setup in the README as commands that work on a clean machine.
 

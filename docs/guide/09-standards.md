@@ -90,9 +90,11 @@ The limits and the tools that enforce them are in [Setup A: Repository](01-setup
 - **No silenced checks,** because silencing is the shortest way to green.
 - **Coverage** finds untested code. It does not prove that tests are good.
 
-**A limit is a strong default, not a law.** Keep to it until there is a good reason not to. An agent asks for an exception, a person decides, and it stands in the tool’s configuration file with its reason (Setup A4, form in [Templates](11-templates.md)). One good reason is code that belongs together: do not split a function only to meet a number, if the parts make sense only side by side. If the same limit needs exceptions again and again, change the limit (SOP-03).
+**A limit on complexity, size or style is a strong default, not a law.** Only a person makes an exception: the owner of the gate (Setup A7). An agent may ask for one. A good reason is code that belongs together: do not split a function only to meet a number, if the parts make sense only side by side. The exception stands in the tool’s configuration file with its reason (Setup A4, form in [Templates](11-templates.md)). If the same limit needs exceptions again and again, change the limit (SOP-03).
 
-This holds for limits and style. It does not hold for what protects people and data: permission checks, secrets, and the rule that a check that could not run is a failure.
+With the kit’s tools an exception covers a whole file and lifts the limit there. So give such a function a small file of its own. An exception for the length of a file also stops the search for copied blocks in it.
+
+**No other check bends for convenience:** not tests and their coverage, security rules, boundaries, permission checks or secrets, and not the rule that a check that could not run is a failure.
 
 ## Tests worth having
 
