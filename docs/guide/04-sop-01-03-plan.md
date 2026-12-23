@@ -66,15 +66,18 @@ Each part must be useful or safe on its own. Do not cut by layer, such as “dat
 ### Steps
 
 1. **Look up established practice** for anything not trivial, before there is a plan. Start a short read-only session for it. It reads the standard or the documentation of a leading library, and returns links with the passages that matter. Put them into the issue. Memory is not a source. We infer, and have not measured, that a plan written first decides what gets looked up.
-2. **Start the author agent read-only.** Prompt: “Read the issue, the code it touches and these sources: [links and passages]. Write a plan, and cite the source where the plan relies on it. Change nothing.”
-3. **Check the plan.** Have what is still unknown looked up as in step 1, and let the author correct the plan. It contains all of these:
-   - the approach in a few sentences, and one alternative with the reason it lost
-   - what already exists and will be reused
-   - files to change, and files that must not change
-   - the tests, each with the behaviour it proves and the layer it runs at
-   - failure handling, limits and permissions
-   - expected size in lines, and the order of commits
-   - what is still unknown
+2. **Start the author agent read-only.** Prompt: “Read the issue, the code it touches and these sources: [links and passages, or “none”]. Write a plan, and cite the source where the plan relies on it. Change nothing.”
+3. **Check that the plan contains** all of these:
+    - the approach in a few sentences, and one alternative with the reason it lost
+    - what already exists and will be reused
+    - files to change, and files that must not change
+    - the tests, each with the behaviour it proves and the layer it runs at
+    - failure handling, limits and permissions
+    - expected size in lines, and the order of commits
+    - what is still unknown
+
+    Then have what is unknown about established practice looked up as in step 1, ask the owner the rest, and let the author correct the plan.
+
 4. **Start the plan challenger** in a fresh session with the issue, the plan and the brief from Templates.
 5. **Read the objections yourself.** For each one decide: change the plan, reject with a reason, or ask the owner.
 6. **Look for a decision** that needs SOP-03: a new interface, dependency, data format, service or security boundary.

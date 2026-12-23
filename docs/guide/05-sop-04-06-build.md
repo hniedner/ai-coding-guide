@@ -42,7 +42,7 @@
 
 ### Hand over
 
-End every session with a note in the issue. The next session starts from the note, not from the old chat. Put a long result into a file that the next reader can open, and write its path into the note, without your home folder. A message to another agent also carries the path, not the text.
+End every session with a note in the issue. The next session starts from the note, not from the old chat. Commit a long result as a file to the branch, or attach it to the issue, so that the next reader can open it. The note carries its path in the repository or the link. So does a message to another agent.
 
 ```text
 State:      [branch, last commit, gate result on that commit]
