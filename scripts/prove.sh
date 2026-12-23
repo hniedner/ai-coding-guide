@@ -143,8 +143,8 @@ export command
 for command in "git commit --no-verify" "git commit -anm x" "git commit -m 'x; y' -n; ls" "git push --force" "git push origin --force" "git push origin x -f; ls" "git push origin HEAD:main" "git push origin HEAD:refs/heads/main" $'git push \\\n  --force origin x' $'git commit -m x \\\n  -n' "gh pr merge 3" "pkill node"; do
   plant "agent runs: $command" "Blocked" "true" "jq -n '{tool_input:{command:env.command}}' | .agents/guard.sh"
 done
-for input in 'not json' '{"tool_input":{"cmd":"ls"}}'; do # the second is another tool's form: the command would go unread
-  plant "agent guard with input it cannot read: $input" "cannot read hook input" "true" "echo '$input' | .agents/guard.sh; [ \$? -ne 2 ] || exit 1"
+for input in '' '{"tool_input":{"cmd":"ls"}}'; do # the second is another tool's form: the command would go unread
+  plant "agent guard with input it cannot read: ${input:-nothing}" "cannot read hook input" "true" "echo '$input' | .agents/guard.sh; [ \$? -ne 2 ] || exit 1"
 done
 # A guard that stops ordinary work gets switched off
 for command in "git commit -m 'explain head -n usage; then more'" "git push -u origin x && gh pr create --base main" "git push origin main-menu" "git push && date +%s"; do
@@ -164,8 +164,8 @@ plant "name in a file that shares its name with an exempt one" "docs/\.gitignore
 plant "name in a file beside an exempt one" "scripts/gate/settings\.sh:[0-9]+" "echo '# claude' >> scripts/gate/settings.sh" "$neutral"
 plant "name in the path of a file only" "docs/Claude-notes\.md" "echo 'Notes.' > docs/Claude-notes.md" "$neutral"
 # Folders and files of a tool whose path holds none of the names
-for folder in .cursor .pi; do
-  plant "tracked tool folder: $folder/" "\\$folder/rules\.md" "mkdir $folder; echo 'Rules.' > $folder/rules.md; git add -f $folder" "$neutral"
+for folder in .cursor docs/.pi; do
+  plant "tracked tool folder: $folder/" "${folder//./\\.}/rules\.md" "mkdir $folder; echo 'Rules.' > $folder/rules.md; git add -f $folder" "$neutral"
 done
 plant "tracked tool file: .cursorrules" "\.cursorrules" "echo 'Rules.' > .cursorrules; git add -f .cursorrules" "$neutral"
 plant "tool folder that is a link" "\.pi" "ln -s .agents .pi; git add -f .pi" "$neutral"
@@ -179,7 +179,7 @@ plant "tool folder added although .gitignore hides it" "\.claude/added\.json" \
   "echo '.claude/' >> .gitignore; mkdir -p .claude; echo '{}' > .claude/added.json; git add -f .claude/added.json" \
   "refused sh scripts/gate/neutral.sh; [ \$? -ne 1 ] || exit 1"
 plant "name search without git" "could not run" "true" "rm -rf .git; GIT_CEILING_DIRECTORIES=\$PWD/.. sh scripts/gate/neutral.sh; [ \$? -ne 2 ] || exit 1"
-plant "a text and a file with the ordinary word cursor" "an ordinary word passed" "echo 'The cursor moves to the next row.' > docs/cursor.md" \
+plant "a text and a file with the ordinary word cursor, in api/" "an ordinary word passed" "mkdir docs/api; echo 'The cursor moves to the next row.' > docs/api/cursor.md" \
   "$gate && { echo an ordinary word passed; exit 1; }"
 # Release
 check="bash scripts/release/check.sh v\$(uv version --short)" live="served web bash scripts/release/live.sh URL v\$(uv version --short)"

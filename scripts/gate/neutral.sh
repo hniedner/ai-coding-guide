@@ -8,9 +8,8 @@
 names='claude|anthropic|codex|openai|chatgpt|gemini|copilot|opencode'
 # Tools whose name is an ordinary word: only their files are refused. git prints a path with a letter like ü in quotes
 owned='(^"?|/)\.((cursor|pi)(/|"?$)|cursorrules"?$)'
-# These three must hold the names: what is ignored, what is looked for, and what is planted
-files=$(git ls-files --cached -- . ':!/.gitignore' ':!/scripts/gate/neutral.sh' ':!/scripts/prove.sh') ||
-  { echo "neutral: git could not run" >&2; exit 2; }
+files=$(git ls-files --cached) || { echo "neutral: git could not run" >&2; exit 2; }
+# Three files must hold the names: what is ignored, what is looked for, and what is planted
 search() { git grep "$@" -naiE "$names" -- . ':!/.gitignore' ':!/scripts/gate/neutral.sh' ':!/scripts/prove.sh'; [ $? -le 1 ]; }
 # In the working copy, and in what a commit would take: they can differ
 texts=$(search && search --cached) || { echo "neutral: git could not run" >&2; exit 2; }
