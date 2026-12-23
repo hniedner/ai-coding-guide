@@ -88,8 +88,9 @@ These steps are for a kit that kept the guide. Without it there is no website to
 only if `release` has an environment with a required reviewer.
 
 1. In one pull request, set the version in `pyproject.toml` (then run `uv lock`) and write its section `## X.Y.Z` in
-   `CHANGELOG.md`. In your own copy, first replace the text of its `## 0.1.0` section, which describes this kit. Do not
-   delete the section of the current version: `make prove` needs it.
+   `CHANGELOG.md`. In your own copy, first replace the section that is there, with its heading, and the paragraph about
+   dates: both describe this kit. Do not delete the section of the current version: `make prove` needs it. Your copy can
+   use any three numbers without leading zeros, as long as each release is higher than the last.
 2. After the merge, push the tag `vX.Y.Z` on `main`. `release.yml` checks that commit and builds the website, then waits.
 3. Read the notes in the summary of the run, look at the commit, and approve within 7 days: the built site is kept that
    long. The checks come from the tagged commit itself, so your approval is the control that this commit is the one you
@@ -106,7 +107,7 @@ passed, rerun all jobs: that builds the site again and asks you again. If you sh
 `ci.yml` and `audit.yml` have run on GitHub. A skipped job, a reversed permission check and a pull request into
 another branch each turned `gate` red. The job `check` of `release.yml` has run on a pull request, as a rehearsal:
 without its steps that need a tag, and with the pull request's own commit in place of `main`. Before the
-first version tag, those steps and the jobs `publish`, `verify` and `release` had not run on GitHub, and the tag rule
-had not been applied.
+first version tag, those steps and the jobs `publish`, `verify` and `release` had not run on GitHub. The tag rule was
+applied on 22 December 2026. That it refuses to move or delete a tag was not yet tried.
 
 Not controlled here: build scripts and licences of packages, and a second reader for critical changes. Do these by hand.
