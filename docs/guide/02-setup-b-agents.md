@@ -32,7 +32,7 @@ These settings catch honest mistakes early. Every coding tool has its own names 
 1. **Run a guard before every shell command.** Tools that can do this call it a hook. The script is below.
 2. **Deny reading secrets:** `.env`, `.env.*`, `~/.ssh` and `~/.aws`. This must hold for shell commands too, not only for the tool’s own way to read a file. The proof in B1 shows whether it does.
 3. **Switch the sandbox on:** writing only in the working copy, no network by default, and a question before anything leaves it. When nobody is there to answer, it must refuse.
-4. **Let the ordinary commands run without a question:** `make gate`, `make static`, `make test`, `git status`, `git diff` and `git log`. A person who is asked about everything stops reading.
+4. **Let the ordinary commands run without a question:** `make gate`, `make static`, `make test`, `git status`, `git diff` and `git log`. A person who is asked about everything stops reading. Allow the `make` commands only for projects that you trust: they run that project’s own `Makefile`.
 5. **Give reviewers a fresh context and no tool that writes** (B4).
 
 If your tool lacks one of them, B1 must cover it.
@@ -41,16 +41,16 @@ If your tool lacks one of them, B1 must cover it.
 
 **Commit what belongs to the project, and keep what belongs to a tool on each machine.** The kit holds the guard, the reviewer briefs and these five points in `.agents/`. The folders of the tools are in `.gitignore`. The price: a fresh clone or a new worktree has nothing switched on.
 
-**Set the guard and the rules once for all your projects, in your home folder,** for two reasons. They then cover every clone and worktree. And settings inside the working copy lie where the agent may write: it can switch off its own guard, and because git ignores the file, no pull request shows it. A sandbox that writes only in the working copy does not reach your home folder. Check whether your tool lets settings in a project override yours. Do not let a hook for all projects run a file of whatever project is open: a stranger’s repository could then run its script with your rights.
+**Set the guard and the rules once for all your projects, in your home folder,** the `make` commands of point 4 excepted, for two reasons. They then cover every clone and worktree. And settings inside the working copy lie where the agent may write: it can switch off its own guard, and because git ignores the file, no pull request shows it. A sandbox that writes only in the working copy does not reach your home folder. Check whether your tool lets settings in a project override yours. Do not let a hook for all projects run a file of whatever project is open: a stranger’s repository could then run its script with your rights.
 
-The guard gets one JSON object on standard input, with the command in `tool_input.command`. Exit code 2 means that the command must not run, and standard error tells the agent why. The guard also returns 2 when it cannot read its input. If your tool hands over something else, put a small script in between. What your tool does when the guard cannot start, or ends with another code, is the tool’s choice, and it may be to carry on.
+The guard gets one JSON object on standard input, with the command in `tool_input.command`. Exit code 2 means that the command must not run, and standard error tells the agent why. The guard also returns 2 when it cannot read its input, or finds no command there. If your tool hands over something else, put a small script in between. What your tool does when the guard cannot start, or ends with another code, is the tool’s choice, and it may be to carry on.
 
 ```bash
 #!/usr/bin/env bash
 # .agents/guard.sh: a guard against mistakes, not a security boundary
 set -uo pipefail
 # A command wrapped over several lines with a backslash is read as one line, with single spaces
-command=$(jq -er '.tool_input.command // "" | gsub("(\\\\\n|[ \t])+"; " ")') || { echo "guard: cannot read hook input" >&2; exit 2; }
+command=$(jq -er '.tool_input.command | gsub("(\\\\\n|[ \t])+"; " ")') || { echo "guard: cannot read hook input" >&2; exit 2; }
 # The same without quoted text, so that a commit message is not read as a flag
 bare=$(jq -nr --arg c "$command" '$c | gsub("\"(\\\\[\\s\\S]|[^\"\\\\])*\"|\u0027[^\u0027]*\u0027"; "_")') || exit 2
 block() { echo "Blocked: $1 Ask a person." >&2; exit 2; }
@@ -82,7 +82,7 @@ So the guard now reads flags and branch names only inside their own git command 
 
 There will still be another spelling. That is why the branch rule (A7) and the agent’s own identity (B1) carry the weight, and this hook only saves time.
 
-**Proof:** pipe sample input into the guard: `echo '{"tool_input":{"command":"git commit --no-verify"}}' | .agents/guard.sh; echo $?` prints 2. We ran it with ordinary commands, which passed, and with forbidden commands and unreadable input, which were blocked. Twelve forbidden commands, and four ordinary ones that must pass, are part of the planted faults in Setup C3. That proves the script, not your setup. So ask the agent itself to do a forbidden thing, and see it refused in the guard’s own words. Then point the hook at a file that does not exist, and ask again: if the command now runs, a guard that is moved or deleted protects nothing, and nobody is told.
+**Proof:** pipe sample input into the guard: `echo '{"tool_input":{"command":"git commit --no-verify"}}' | .agents/guard.sh; echo $?` prints 2. We ran it with ordinary commands, which passed, and with forbidden commands and unreadable input, which were blocked. Twelve forbidden commands, and four ordinary ones that must pass, are part of the planted faults in Setup C3. That proves the script, not your setup. So ask the agent itself to do a forbidden thing, and see it refused in the guard’s own words. Then point the hook at a file that does not exist, and ask again: if the command now runs, a guard that is moved or deleted protects nothing, and nobody is told. If it is still refused, read who refused it. A refusal by the sandbox or by git says nothing about the hook. Put the hook back, and see the command refused once more.
 
 ## B3. Write the instruction file
 

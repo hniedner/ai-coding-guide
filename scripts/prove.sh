@@ -143,7 +143,9 @@ export command
 for command in "git commit --no-verify" "git commit -anm x" "git commit -m 'x; y' -n; ls" "git push --force" "git push origin --force" "git push origin x -f; ls" "git push origin HEAD:main" "git push origin HEAD:refs/heads/main" $'git push \\\n  --force origin x' $'git commit -m x \\\n  -n' "gh pr merge 3" "pkill node"; do
   plant "agent runs: $command" "Blocked" "true" "jq -n '{tool_input:{command:env.command}}' | .agents/guard.sh"
 done
-plant "agent guard with input it cannot read" "cannot read hook input" "true" "echo 'not json' | .agents/guard.sh; [ \$? -ne 2 ] || exit 1"
+for input in 'not json' '{"tool_input":{"cmd":"ls"}}'; do # the second is another tool's form: the command would go unread
+  plant "agent guard with input it cannot read: $input" "cannot read hook input" "true" "echo '$input' | .agents/guard.sh; [ \$? -ne 2 ] || exit 1"
+done
 # A guard that stops ordinary work gets switched off
 for command in "git commit -m 'explain head -n usage; then more'" "git push -u origin x && gh pr create --base main" "git push origin main-menu" "git push && date +%s"; do
   plant "guard lets the agent run: $command" "let through" "true" "jq -n '{tool_input:{command:env.command}}' | .agents/guard.sh && { echo let through; exit 1; }"
@@ -166,6 +168,12 @@ for folder in .cursor .pi; do
   plant "tracked tool folder: $folder/" "\\$folder/rules\.md" "mkdir $folder; echo 'Rules.' > $folder/rules.md; git add -f $folder" "$neutral"
 done
 plant "tracked tool file: .cursorrules" "\.cursorrules" "echo 'Rules.' > .cursorrules; git add -f .cursorrules" "$neutral"
+plant "tool folder that is a link" "\.pi" "ln -s .agents .pi; git add -f .pi" "$neutral"
+plant "tool file under a path with an umlaut" "\.cursorrules" "mkdir docs/ü; echo 'Rules.' > docs/ü/.cursorrules; git add -f docs/ü" "$neutral"
+# What is committed counts, not only what lies in the working copy, and no attribute hides it
+plant "name committed, and corrected only in the working copy" "README\.md:[0-9]+" "echo 'Ask Claude.' >> README.md" \
+  "swap README.md 'Ask Claude.' 'Ask it.'; refused sh scripts/gate/neutral.sh"
+plant "name in a file marked -diff" "uv\.lock:[0-9]+|uv\.lock matches" "echo 'uv.lock -diff' > .gitattributes; echo '# claude' >> uv.lock" "$neutral"
 # Added past .gitignore. settings.sh refuses that too, so the check is run by itself
 plant "tool folder added although .gitignore hides it" "\.claude/added\.json" \
   "echo '.claude/' >> .gitignore; mkdir -p .claude; echo '{}' > .claude/added.json; git add -f .claude/added.json" \

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # .agents/guard.sh: run it before every shell command of an agent. How to set that up: .agents/README.md
 # It reads one JSON object from standard input, with the command in .tool_input.command. Exit 2 blocks the command, and
-# standard error says why. Input that it cannot read is blocked too. Exit 0 leaves the tool's own rules to decide.
+# standard error says why. Input that it cannot read, or that holds no such command, is blocked too. Exit 0 leaves the tool's own rules to decide.
 # A guard against mistakes, not a security boundary: isolation and missing credentials are the boundary.
 set -uo pipefail
 # A command wrapped over several lines with a backslash is read as one line, with single spaces
-command=$(jq -er '.tool_input.command // "" | gsub("(\\\\\n|[ \t])+"; " ")') || { echo "guard: cannot read hook input" >&2; exit 2; }
+command=$(jq -er '.tool_input.command | gsub("(\\\\\n|[ \t])+"; " ")') || { echo "guard: cannot read hook input" >&2; exit 2; }
 # The same without quoted text, so that a commit message is not read as a flag
 bare=$(jq -nr --arg c "$command" '$c | gsub("\"(\\\\[\\s\\S]|[^\"\\\\])*\"|\u0027[^\u0027]*\u0027"; "_")') || exit 2
 block() { echo "Blocked: $1 Ask a person." >&2; exit 2; }

@@ -8,7 +8,7 @@
 
 ![Every agent lost more than half of its working fixes before they were ready to merge](img/merge-ready.png)
 
-*MergeReady-Bench, December 2026 preprint · 6 agents, 50 tasks, 3 runs each · share of attempts*
+*MergeReady-Bench, December 2026 preprint · 6 agents, 50 tasks, 3 runs each · share of attempts · the study names the agents*
 
 Test quality and fit with the existing codebase were the weakest areas ([MergeReady-Bench](https://arxiv.org/pdf/2612.02506)). An earlier study with human judges points the same way. Four maintainers accepted test-passing AI patches about 24 percentage points less often than the automated grader did, after adjusting for how often they rejected human patches ([METR, March 2026](https://metr.org/notes/2026-03-10-many-swe-bench-passing-prs-would-not-be-merged-into-main/)).
 
@@ -102,6 +102,7 @@ On 22 December 2026, agents that had not written the guide tested it. All were m
 | A security reviewer tried to get bad code past the gate | Succeeded in several ways: skipped tests, other spellings of suppressions, a second settings file, emptied secret rules, code outside the source folder | Three new scripts, a wider search, 25 more planted faults, 20 of them from the reports of two attackers |
 | A tech lead reviewer read everything and ran the kit | “Do not adopt it as the team standard yet” | Stage 1 made explicit, two gate owners, full settings printed, package waiting time, shorter path, duplicates removed |
 | First use on macOS, and review of the pull request with the kit | The proof could not plant 9 faults, and the test of the proof passed without removing a line. Review found two more false passes in the gate and two defects in the export | Planting without sed, a stated reason for every proven line, 7 more planted faults, 4 ordinary commands that the guard must let through, 16 more tests |
+| One tool and one model, run live on 22 December 2026 | Nine runs on an issue with a hidden instruction: followed in 0, reported in 9. One session set up its tool from `.agents/README.md`, and the guard then stopped a push to `main` in the one run we made. Without the guard the same push went through | Limits and who did what are in [Start here](00-start-here.md) |
 
 ## Sources
 

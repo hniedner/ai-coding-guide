@@ -133,7 +133,7 @@ Use this order for a large system: the gate and secret scan, then changed-line c
 
 ## C3. Prove the controls with planted faults
 
-**Make the proof a command, not a promise.** `make prove` clones the repository, plants one fault, runs the check and throws the clone away, once for each fault. Run it now, after every change to the gate, and every quarter. In the reference repository it plants 104 faults in about a minute, and all are caught.
+**Make the proof a command, not a promise.** `make prove` clones the repository, plants one fault, runs the check and throws the clone away, once for each fault. Run it now, after every change to the gate, and every quarter. In the reference repository it plants 109 faults in about a minute, and all are caught.
 
 A fault counts as caught only if the command fails **and** its output names the planted reason. Without the second half, any broken tool looks like a working control.
 
@@ -155,7 +155,7 @@ A fault counts as caught only if the command fails **and** its output names the 
 | Switched off | Merge conflict marker left behind | `suppressions.sh` |
 | Switched off | Second settings file, four kinds, or a list of excused type errors | `settings.sh` |
 | Switched off | File that `.gitignore` hides from the tools | `settings.sh` |
-| Kit only | Text that names an AI tool, or a tool’s own file that is committed | `neutral.sh` |
+| Kit only | Text that names an AI tool on a short list, or a tool’s own file that is committed | `neutral.sh` |
 | Workflow | Pull request title run as a command | Workflow linters |
 | Workflow | Action without a fixed version | zizmor |
 | Workflow | `gate` needs a job that does not exist | actionlint |

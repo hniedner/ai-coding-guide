@@ -15,10 +15,10 @@ because there is nothing to compare with. If you keep the guide, choose GitHub A
 Pages, and change the addresses in `zensical.toml`. If you do not, delete `docs/guide`, `zensical.toml`, `pages.yml`,
 the `docs` group in `pyproject.toml` (then run `uv lock`) and `make site` in the `Makefile`. In `release.yml` delete
 the jobs `publish` and `verify`, and in `check` the step about the approval and the last two steps; `release` then
-needs only `check`. In `scripts/prove.sh` delete the cases "site built without its version" and "releases that cannot
-be read, in publish", and the loop with the case "refusal in publish that can be switched off". Change
-`for where in check publish` to `for where in check`. All of them test what you deleted. Nobody is asked before that
-release is created, unless you give `release` an environment with a required reviewer.
+needs only `check`. In `scripts/prove.sh` delete the cases "name in a chapter of the guide", "site built without its
+version" and "releases that cannot be read, in publish", and the loop with the case "refusal in publish that can be
+switched off". Change `for where in check publish` to `for where in check`. All of them test what you deleted. Nobody is
+asked before that release is created, unless you give `release` an environment with a required reviewer.
 
 You need `uv`, `make`, `git`, `jq` and [gitleaks](https://github.com/gitleaks/gitleaks).
 The code needs Python 3.12 or later. `uv` uses 3.13 (`.python-version`) and downloads it if it is missing.
@@ -29,15 +29,15 @@ If it answers that the executable already exists, `--force` replaces that one.
 1. `uv sync --locked && make static test` proves that the starting point is green.
 2. Commit a change, then `make gate BASE=<commit to compare with>` runs every check. With nothing to compare, the
    secret scan answers "could not check" and fails: that is intended. `make audit` checks the packages.
-3. `make prove` plants 104 faults in throwaway clones, and requires the right check to catch each one (about a minute).
+3. `make prove` plants 109 faults in throwaway clones, and requires the right check to catch each one (about a minute).
    Fourteen more cases must pass: four ordinary commands that the agent guard lets run, an ordinary word that is also
    the name of a tool, and nine good releases that must not be refused.
    `make prove-gate` removes each line of the gate in turn, and requires `make prove` to notice (some minutes).
 4. Replace the tools in `Makefile`, `pyproject.toml`, `scripts/gate/` and the workflows with your language's. Keep the
    planted faults, and change how each one is planted.
 5. Set up your coding tool as [.agents/README.md](.agents/README.md) says. Until then a fresh clone has no guard. The gate
-   line `neutral.sh` refuses the name of any AI tool. If your project may name its tools, delete that line, the script
-   and the cases for it in `scripts/prove.sh`.
+   line `neutral.sh` refuses the names of common AI tools, from a short list in the script. If your project may name its
+   tools, delete that line, the script and the cases for it in `scripts/prove.sh`.
 6. Replace `@hniedner` in `.github/CODEOWNERS` with at least two people who own the gate.
    One owner alone cannot merge their own change to it.
 7. Apply the branch rule: `gh api -X POST repos/OWNER/REPO/rulesets --input ruleset-main.json`.
