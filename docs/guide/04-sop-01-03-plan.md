@@ -76,7 +76,7 @@ Each part must be useful or safe on its own. Do not cut by layer, such as “dat
     - expected size in lines, and the order of commits
     - what is still unknown
 
-    Then have what is unknown about established practice looked up as in step 1, ask the owner the rest, and let the author correct the plan.
+    Then have what is unknown about established practice looked up as in step 1, and what is unknown about the code read or measured. Ask the product owner what only they can decide. Let the author correct the plan.
 
 4. **Start the plan challenger** in a fresh session with the issue, the plan and the brief from Templates.
 5. **Read the objections yourself.** For each one decide: change the plan, reject with a reason, or ask the owner.
