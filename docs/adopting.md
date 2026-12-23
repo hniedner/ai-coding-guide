@@ -25,7 +25,7 @@ If it answers that the executable already exists, `--force` replaces that one.
 1. `uv sync --locked && make static test` proves that the starting point is green.
 2. Commit a change, then `make gate BASE=<commit to compare with>` runs every check. With nothing to compare, the
    secret scan answers "could not check" and fails: that is intended. `make audit` checks the packages.
-3. `make prove` plants 109 faults in throwaway clones, and requires the right check to catch each one (about a minute).
+3. `make prove` plants 113 faults in throwaway clones, and requires the right check to catch each one (about a minute).
    Fourteen more cases must pass: four ordinary commands that the agent guard lets run, an ordinary word that is also
    the name of a tool, and nine good releases that must not be refused.
    `make prove-gate` removes each line of the gate in turn, and requires `make prove` to notice (some minutes).

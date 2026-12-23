@@ -94,6 +94,13 @@ plant "new code hidden from coverage" "not in the coverage report" "swap pyproje
 plant "failing test marked as expected to fail" "expected to fail" "swap tests/test_search.py '== [1, 2, 3]' '== [9]'; swap tests/test_search.py \$'\ndef test_' \$'\nimport pytest\n@pytest.mark.xfail(strict=False)\ndef test_'; ruff check -q --fix .; ruff format -q ." "$gate"
 plant "failing test skipped while it runs" "was skipped" "swap tests/test_export.py \$'\n    assert' \$'\n    pytest.skip(\"later\")\n    assert'" "$gate"
 plant "untested code outside the source folder" "not in the coverage report" "mkdir tools; printf '\"\"\"Migrate.\"\"\"\n\nimport sqlite3\n\n\ndef wipe(conn: sqlite3.Connection) -> str:\n    \"\"\"Wipe.\"\"\"\n    conn.execute(\"DELETE FROM record\")\n    return 1\n' > tools/migrate.py" "$gate"
+# It must warn in the pinned Python itself, not in a package. When Python removes this adapter, the case fails for another
+# reason: plant another call that warns then
+last='    return list(visible(conn, user, wanted, limit))'
+plant "call of a deprecated interface" "DeprecationWarning: The default date adapter" "swap src/records/store.py 'import json' \$'import datetime\nimport json'; swap src/records/store.py '$last' \$'    conn.execute(\"SELECT ?\", (datetime.date(2026, 1, 1),))\n$last'" "$gate"
+for kind in PendingDeprecationWarning FutureWarning; do # some libraries announce a removal with one of these
+  plant "call that raises a $kind" "$kind: on its way out" "swap src/records/store.py 'import sqlite3' \$'import sqlite3\nimport warnings'; swap src/records/store.py '$last' \$'    warnings.warn(\"on its way out\", $kind, stacklevel=2)\n$last'" "$gate"
+done
 # Code
 plant "wrong return type" "reportReturnType" "printf '\n\ndef twice(n: int) -> str:\n    \"\"\"Double.\"\"\"\n    return 2 * n\n' >> $model" "$gate"
 plant "shell call with outside text" "S602" "printf '\"\"\"Run.\"\"\"\n\nimport subprocess\n\n\ndef run(cmd: str) -> int:\n    \"\"\"Run.\"\"\"\n    return subprocess.call(cmd, shell=True)\n' > src/records/new.py" "$gate"
@@ -110,6 +117,10 @@ for comment in "ruff: noqa" "NOQA: S602" "pyright: ignore" "pyright: basic" "pyl
   plant "check switched off by: # $comment" "model.py.*${comment%% *}" "echo 'X = 1  # $comment' >> $model" "$gate"
 done
 plant "check switched off in a file not yet added" "new.py" "true" "echo 'X = 1  # noqa' > src/records/new.py; sh scripts/gate/suppressions.sh"
+# Eight ways that let a deprecated call pass its test, one of them in the code itself. Each must be found: one match
+# alone would already turn the check red
+plant "deprecation errors switched off, in eight ways" "all eight refused" "printf '%s\n' '@pytest.mark.filterwarnings(\"ignore\")' 'warnings.filterwarnings(\"ignore\")' 'warnings.simplefilter(\"ignore\")' 'warnings.resetwarnings()' 'warnings.filters.clear()' 'config.addinivalue_line(\"filterwarnings\", \"ignore\")' '@pytest.mark.usefixtures(\"recwarn\")' > tests/test_off.py; echo 'with warnings.catch_warnings(action=\"ignore\"):' > src/records/off.py" \
+  "found=\$(sh scripts/gate/suppressions.sh) || [ \$(grep -cE '^(tests/test_|src/records/)off.py:' <<<\"\$found\") -ne 8 ] || echo all eight refused; exit 1"
 for config in ruff.toml .coveragerc pyrightconfig.json pytest.ini; do
   plant "second settings file: $config" "$config" "touch $config; mkdir -p src/deep; echo > src/deep/$config" "$gate"
 done
@@ -218,7 +229,8 @@ for where in check publish; do
   plant "first release, in $where" "a first release passed" ": > released" "export TAG=v0.1.0; $newer && { echo a first release passed; exit 1; }"
   plant "release older than the last one, in $where" "v0\.9\.1 is not newer" "printf 'v0.9.0\nv0.10.0\n' > released" "export TAG=v0.9.1; $newer"
   plant "release of a version that is released, in $where" "v0\.10\.0 is not newer" "printf 'v0.9.0\nv0.10.0\n' > released" "export TAG=v0.10.0; $newer"
-  plant "release 0.10 after 0.9, in $where" "0.10 passed" "printf 'v0.9.0\nv0.2.0\n' > released" "export TAG=v0.10.0; $newer && { echo 0.10 passed; exit 1; }"
+  plant "release 0.10 after 0.9, and January after December, in $where" "both passed" "printf 'v0.9.0\nv0.2.0\n' > released" \
+    "export TAG=v0.10.0; { $newer; } && echo v2026.12.0 >> released && export TAG=v2027.1.0 && { $newer; } && { echo both passed; exit 1; }"
   plant "release beside one that is not a version, in $where" "a version passed" "printf 'website-v9.0.0\nv0.2.0rc1\nv0.1.0\n' > released" "export TAG=v0.2.0; $newer && { echo a version passed; exit 1; }"
 done
 plant "releases that cannot be read, in check" "could not check" "true" "bash scripts/release/newer.sh v0.1.0 released; [ \$? -ne 2 ] || exit 1"
