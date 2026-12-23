@@ -69,12 +69,13 @@ your own code. The full table is in [Roles and reliance](docs/guide/10-roles-and
   that nobody has thought of yet are not among the 109.
 - The guard stopped a live agent that was asked to push to `main`. Without the guard, the same push went through. That was
   one run each, with one tool and one model.
+- The first release, `v2026.12.0`, went through the release workflow: it waited for a person's approval, then the live
+  website showed the version, and the GitHub Release got its notes.
 
 **Not shown yet:**
 
 - No team has piloted the twelve procedures as a whole, and no person outside the project has reviewed the guide.
 - A copy made with "Use this template" has not been tried.
-- When this version was written, no release had been published with the workflow.
 - The kit has run with Python only, and not on Windows. The tools that the guide names for Java, Go, Rust and C# come
   from general knowledge.
 
