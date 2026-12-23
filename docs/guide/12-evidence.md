@@ -111,7 +111,7 @@ In each of these the owner decided, asked or chose, not an agent or a check.
 | Found the README inadequate before the first release. It now says for whom this is and why to trust it | [Issue 29](https://github.com/hniedner/ai-coding-guide/issues/29) |
 | Chose date versions instead of semantic versions | [Issue 33](https://github.com/hniedner/ai-coding-guide/issues/33) |
 
-Some began with a plain question. This is one project with one owner: it shows that such moments happen, not how often.
+At least one began with a plain question. This is one project with one owner: it shows that such moments happen, not how often.
 
 ## What is evidence and what is advice
 

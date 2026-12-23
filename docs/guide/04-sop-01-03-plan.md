@@ -136,7 +136,7 @@ For these, an agent offers two or three options with a recommendation, and a per
 - the structure of the interface: what comes first, what is left out
 - the first choice of a framework
 
-We infer, and have not measured, that an agent which nobody asks picks what is usual and does not say so. A choice that is costly to reverse also gets a record. [Evidence](12-evidence.md) shows six examples from this project.
+We infer, and have not measured, that an agent which nobody asks picks what is usual and does not say so. A choice that is costly to reverse also gets a record. [Evidence](12-evidence.md) lists six times that the owner of this project set its course.
 
 ### Choose a dependency
 
