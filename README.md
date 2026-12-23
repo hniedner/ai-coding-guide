@@ -57,7 +57,8 @@ your own code. The full table is in [Roles and reliance](docs/guide/10-roles-and
 - **Rules for the host:** who may merge into `main`, and that nobody moves a version tag, in the three `ruleset-*.json`
   files. A [daily audit](.github/workflows/audit.yml) looks for known faults in packages.
 - **Templates** for issues and pull requests in [.github](.github), and for decisions in
-  [docs/decisions](docs/decisions/000-template.md).
+  [docs/decisions](docs/decisions/000-template.md). [docs/direction.md](docs/direction.md) shows a direction page, filled
+  in for the sample.
 
 ## Why you can put weight on it, and where not yet
 

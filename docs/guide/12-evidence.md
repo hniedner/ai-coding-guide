@@ -98,6 +98,21 @@ The owner’s correction of 29 November sums up the pattern: remove everything t
   - Line counts include renames and rewrites.
   - Versions read: SvelteDT `fb2a888c`, datatables-backend `c42fde3`, NCI SIP MCP `62f8d08`, OncoSpec `a75d731`, SvelteKG `5830d4b`.
 
+## Where the owner set the course of this project
+
+Each of these came from the owner, not from an agent or a check.
+
+| What the owner did | Record |
+| --- | --- |
+| Decided on a GitHub Release instead of a package on PyPI | [Issue 14](https://github.com/hniedner/ai-coding-guide/issues/14) |
+| Asked for a website that a reader who is not a developer can use | [Issue 8](https://github.com/hniedner/ai-coding-guide/issues/8) |
+| Asked whether MkDocs, which an agent had proposed for that website, was the best option. The agent then researched it, found it outdated and proposed the generator in use now | By the owner’s account, [issue 38](https://github.com/hniedner/ai-coding-guide/issues/38) |
+| Decided that no text or file names an AI tool or model | [Issue 27](https://github.com/hniedner/ai-coding-guide/issues/27) |
+| Asked for a README that says for whom this is and why to trust it, before the first release | [Issue 29](https://github.com/hniedner/ai-coding-guide/issues/29) |
+| Chose date versions instead of semantic versions | [Issue 33](https://github.com/hniedner/ai-coding-guide/issues/33) |
+
+One of them took only a question. This is one project with one owner: it shows that such moments happen, not how often.
+
 ## What is evidence and what is advice
 
 - **Supported by measurements and by the projects:** independent review with a clear workflow, and project checks beyond tests.
