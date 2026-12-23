@@ -6,6 +6,9 @@ briefs, templates, and the CSV export from the worked example. Python and SQLite
 The guide that explains every file here is in [docs/guide](docs/guide/README.md), and as a website at
 <https://hniedner.github.io/ai-coding-guide/>. `make site` builds that website into `site/`.
 
+**Use this template** on GitHub gives you your own copy. If you do not want the guide in it, delete `docs/guide`,
+`zensical.toml`, `pages.yml`, and `make site` in the `Makefile` and in `release.yml`.
+
 You need `uv`, `make`, `git`, `jq` and [gitleaks](https://github.com/gitleaks/gitleaks).
 The code needs Python 3.12 or later. `uv` uses 3.13 (`.python-version`) and downloads it if it is missing.
 `uv` must be 0.11.32 or a later 0.11 release: `pyproject.toml` refuses any other. If yours is newer, run
@@ -24,11 +27,15 @@ If it answers that the executable already exists, `--force` replaces that one.
    One owner alone cannot merge their own change to it.
 6. Apply the branch rule: `gh api -X POST repos/OWNER/REPO/rulesets --input ruleset-main.json`.
    If you and your agent share one account, use `ruleset-solo.json`: nobody can approve their own pull request.
-7. `release.yml` publishes to PyPI. `records` is taken there, so rename the package first.
-   Then set up its `release` environment and trusted publisher. Or delete the workflow.
+7. Release: push a tag such as `v1.2.3` on `main`. `release.yml` checks that commit and prepares a draft GitHub
+   Release. Read it, then publish it. If you ship a package, use the workflow in
+   [Setup C](docs/guide/03-setup-c-release-and-proof.md) instead.
 
 `ci.yml` and `audit.yml` have run on GitHub. A skipped job, a reversed permission check and a pull request into
-another branch each turned `gate` red. `release.yml` has not run.
+another branch each turned `gate` red. The checks of `release.yml` have run on a pull request. Its draft job has not run.
+
+The guide and the kit share one version. A new major version means that you must change your setup, a minor one adds
+content, and a patch corrects it. They stay below 1.0 until a team has piloted them.
 
 Not controlled here: build scripts and licences of packages, and a second reader for critical changes. Do these by hand.
 

@@ -1,7 +1,7 @@
 # Building software with AI coding agents
 
 A setup guide and twelve standard operating procedures. The code in this repository is its starter kit:
-every script and workflow that the guide prints is a file here.
+every script and workflow that the guide prints is a file here, except the package release in Setup C.
 
 | Part | Content |
 | --- | --- |

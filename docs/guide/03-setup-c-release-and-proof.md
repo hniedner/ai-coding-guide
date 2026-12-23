@@ -105,6 +105,8 @@ Set up around it:
 
 The workflow file passed `actionlint` and `zizmor`. We ran the build, and the tests against the built package, by hand. The publishing path has not been run.
 
+**If you do not ship a package,** leave out the registry. The starter kit is a guide, so its own `release.yml` is shorter: a version tag runs the checks and the planted faults, then prepares a draft GitHub Release that a person reads and publishes. The workflow above is the example for a package, and is not a file in the kit.
+
 **Proof:** publish a pre-release version such as `0.0.1rc1`. The job waits for approval, publishes, and starts the published package. A tag that does not match the version fails in `build`.
 
 ## C2. Bring in an existing codebase
