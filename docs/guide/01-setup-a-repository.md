@@ -10,7 +10,7 @@ Settle these before the first issue. Agents tend to continue the code they find 
 
 | Decide | Where it is explained |
 | --- | --- |
-| Stack: language, runtime, data store, framework | [SOP-03](04-sop-01-03-plan.md), “Work out the stack: first open, then tight” |
+| Stack: language, runtime, data store, framework | [SOP 01–03: Plan](04-sop-01-03-plan.md), “Work out the stack: first open, then tight” |
 | Architecture: the parts, and what may import what | [Standards](09-standards.md), “Design a component, step by step”, done once for the whole project. Each boundary becomes a check when its first module exists |
 | Packages: where they come from | A8, the first table |
 | Limits: complexity, size, coverage | A2. Write down where you deviate, and why |
