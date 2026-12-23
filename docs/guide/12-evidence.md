@@ -17,7 +17,7 @@ Test quality and fit with the existing codebase were the weakest areas ([MergeRe
 | Question | Measured result | Consequence |
 | --- | --- | --- |
 | Does it save time? | Task time fell 18% for returning developers (95% interval: 38% faster to 9% slower) and 4% for new recruits. METR calls its own data very weak evidence ([METR, February 2026](https://metr.org/blog/2026-02-24-uplift-update/)) | Measure your own delivery. Do not trust the feeling of speed |
-| What happens to review at scale? | In one company, pull requests per developer roughly doubled. The study’s main estimate of what AI adoption adds is 1.46 times. The share with any human review fell from 89% to 68%, while the share of reverts did not rise ([802 developers, 2024 to 2026](https://arxiv.org/pdf/2607.01904)) | Decide which changes need people before volume decides for you |
+| What happens to review at scale? | In one company, pull requests per developer roughly doubled. The study’s main estimate credits AI adoption with a factor of 1.46, about 46% more. The share with any human review fell from 89% to 68%, while the share of reverts did not rise ([802 developers, 2024 to 2026](https://arxiv.org/pdf/2607.01904)) | Decide which changes need people before volume decides for you |
 | Can AI review stand alone? | Pull requests with only AI review comments merged 45% of the time, against 68% with only human ones. For 12 of 13 review tools, under 60% of comments were useful on average, measured on 98 pull requests that were closed without a merge ([MSR 2026](https://arxiv.org/html/2604.03196v1)) | Demand evidence for each finding, and drop the noise |
 | Is AI review faster or better? | Agent-led review was often faster. Most AI-involved patterns also showed more signs of weak review than human-only review ([1.02 million pull requests](https://arxiv.org/html/2607.13196v1)) | Use speed to add checks, not to remove judgement |
 | Does a better setup help? | A bug-fix workflow plus a read-only reviewer agent lifted merge-ready results from 23% to 49%, and trustworthy runs from 77% to 96% ([MergeReady-Bench](https://arxiv.org/pdf/2612.02506), one repository) | Process design pays off. More reasoning effort alone did not help significantly |
@@ -121,7 +121,7 @@ Opened and read in December 2026, in some cases through a stored copy, through p
 - [Package hallucinations by code generating LLMs](https://www.usenix.org/conference/usenixsecurity25/presentation/spracklen), USENIX Security 2025
 - [What to look for in a code review](https://google.github.io/eng-practices/review/reviewer/looking-for.html), Google
 
-Product documentation, opened in December 2026:
+Product documentation, opened in December 2026, in some cases through passages that a tool extracted:
 
 - [Troubleshooting required status checks](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks), GitHub
 - [Using artifact attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations), GitHub
