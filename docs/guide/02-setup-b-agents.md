@@ -59,6 +59,8 @@ These settings catch honest mistakes early. Commit them, so that everyone gets t
 }
 ```
 
+An `ask` rule also holds in Claude Code’s auto mode, where an automatic check decides on each call instead of a person: a call that matches the rule still goes to a person. A team that works in auto mode and wants that check to decide these calls leaves the `ask` list out. The settings file in the starter kit has no `ask` list for this reason. Its other rules, its sandbox setting and its hook are the ones above.
+
 The hook explains the refusal to the agent. Exit code 2 blocks the call. Most other codes let it continue, so the script must also return 2 when it cannot read its input ([hooks](https://code.claude.com/docs/en/hooks)).
 
 ```bash
