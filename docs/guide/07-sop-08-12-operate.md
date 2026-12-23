@@ -159,6 +159,7 @@ Each step is one release and can be rolled back alone. Never combine a schema ch
 4. **Run mutation testing** on critical modules, and read the survivors.
 5. **Look at the trend** of the measures below.
 6. **List the outdated packages** (Setup A8). For each one that is a major version behind: update it (SOP-09), replace it (SOP-03), or write in an issue why it stays and when you look again.
+7. **Compare what was merged with the direction page** (SOP-01). Name each change in behaviour that the page rules out, that serves somebody else, or that goes against a choice already made. A person then changes the page, or opens an issue to take that work back.
 
 ### Each quarter
 

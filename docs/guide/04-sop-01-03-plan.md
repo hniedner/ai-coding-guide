@@ -13,14 +13,15 @@
 ### Steps
 
 1. **Search** open and closed issues for the same behaviour. Update an existing one instead of adding a twin.
-2. **Write the behaviour** as a user or caller observes it. Do not describe the code.
-3. **Give one example** in the form *given, when, then*, with real values. For a rule with many cases, write a table. Each row becomes a test.
-4. **Write the failure cases.** What happens with wrong input, missing permission, too much data, or a dependency that is down?
-5. **Write what is out of scope.** Agents like to help. This line is what stops them.
-6. **Set the risk level** with the table in [Start here](00-start-here.md).
-7. **Ask an agent for gaps:** “List what is ambiguous or missing in this issue. Give each question with the answer you recommend. Do not write code.”
-8. **Answer the questions** in the issue itself, not in a chat.
-9. **Estimate and split.** Aim for less than one day of agent work.
+2. **Hold the request against the direction page,** one page that says where the project is going and what it will not become. If there is no such page yet, the product owner writes it first (form in [Templates](11-templates.md)). If the request does not fit, a person changes the page first or drops the request. An agent points out the conflict and leaves the page alone.
+3. **Write the behaviour** as a user or caller observes it. Do not describe the code.
+4. **Give one example** in the form *given, when, then*, with real values. For a rule with many cases, write a table. Each row becomes a test.
+5. **Write the failure cases.** What happens with wrong input, missing permission, too much data, or a dependency that is down?
+6. **Write what is out of scope.** Agents like to help. This line is what stops them.
+7. **Set the risk level** with the table in [Start here](00-start-here.md).
+8. **Ask an agent for gaps:** “List what is ambiguous or missing in this issue. Give each question with the answer you recommend. Do not write code.”
+9. **Answer the questions** in the issue itself, not in a chat.
+10. **Estimate and split.** Aim for less than one day of agent work.
 
 ### How to split a large issue
 
@@ -36,6 +37,7 @@ Each part must be useful or safe on its own. Do not cut by layer, such as “dat
 
 ### Exit check
 
+- [ ] The request fits the direction page.
 - [ ] The example could be proved false.
 - [ ] Failure cases and out of scope are filled in.
 - [ ] No open question would change the design.
@@ -124,6 +126,17 @@ Each part must be useful or safe on its own. Do not cut by layer, such as “dat
 6. Report the slowest cases by name, even when the pass mark is met.
 7. Say what the experiment does not show.
 8. Throw the experiment’s code away, or bring it in through SOP-05 like anything else.
+
+### Choices that a person makes
+
+For these, an agent offers two or three options with a recommendation, and a person picks:
+
+- names: the project, its commands, its public interface
+- look and tone: what users see and read
+- the structure of the interface: what comes first, what is left out
+- the first choice of a framework
+
+We infer, and have not measured, that an agent which nobody asks picks what is usual and does not say so. A choice that is costly to reverse also gets a record. [Evidence](12-evidence.md) lists six times that the owner of this project set its course.
 
 ### Choose a dependency
 

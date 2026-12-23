@@ -42,6 +42,21 @@ about: A behaviour to add, change or fix
 ## Undo
 <!-- How to roll back, and whether data changes are reversible. -->
 ```
+### docs/direction.md (SOP-01)
+
+One page, not more. The product owner decides what it says. The kit holds one that is filled in for its sample.
+
+```markdown
+# Direction
+
+[Date, who decided]
+
+- **For whom:** who uses this, and what for
+- **How it should feel:** what a user should notice, in one or two sentences
+- **What it will not become:** what we refuse, even if somebody asks for it
+- **Decided already:** choices that are made, with a link to the record if there is one
+- **What would change this page:** the observation that would make us think again
+```
 ### docs/decisions/000-template.md (SOP-03)
 
 ```markdown

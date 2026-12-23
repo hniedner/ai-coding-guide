@@ -15,6 +15,7 @@ No layer has to be perfect. The layers have to fail in different ways, and each 
 | Activity | People | Agents | Automated checks |
 | --- | --- | --- | --- |
 | Purpose, scope, priorities | **Decide** | Ask, list options |  |
+| Direction and taste | **Decide** | Offer options, point out conflicts |  |
 | Expected behaviour | **Approve** the examples | Draft examples and edge cases |  |
 | Architecture and interfaces | **Decide** | Compare options, run experiments | Enforce the boundaries |
 | Code and tests | Steer | **Produce** | Compile, lint, type-check, test |

@@ -10,7 +10,8 @@ page have no git history, and the checks refuse to run without it. A first CI ru
 because there is nothing to compare with.
 
 Replace `README.md` and `SECURITY.md` with your own. Their links and claims are about this project: its security policy
-says, for example, that a fault in `src/records` does not count.
+says, for example, that a fault in `src/records` does not count. Replace `docs/direction.md` too: it says where the sample
+is going, not your project.
 
 ## What you need
 

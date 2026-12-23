@@ -49,7 +49,7 @@ The full setup guide and procedures begin at [Start here](00-start-here.md). An 
 6. **Separate the author from the reviewer,** and demand evidence for every finding.
 7. **Treat green tests as necessary, not sufficient.** They do not measure design, fit or security.
 8. **Give agents the least access that works,** and treat everything they read as untrusted.
-9. **Reserve human attention** for intent, architecture, security, irreversible actions and releases.
+9. **Reserve human attention** for intent and direction, architecture, security, irreversible actions and releases.
 10. **Delete process that finds nothing.** Every rule must keep earning its place.
 
 ---
