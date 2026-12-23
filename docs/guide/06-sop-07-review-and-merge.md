@@ -25,7 +25,7 @@
    Harm:      who is affected, and how
    Fix:       the smallest change
    ```
-4. **Triage each finding yourself,** or have a second agent try to disprove it. That agent shows evidence for its verdict, whether it confirms or rejects. In one small study, in single cases, such an agent confirmed weak findings and gave in on a real one ([Evidence](12-evidence.md)).
+4. **Triage each finding yourself,** or have a second agent try to disprove it. That agent shows evidence for its verdict, whether it confirms or rejects. In one small study, in single cases, such an agent confirmed weak findings, and gave up a real objection when the reviewer argued back ([Evidence](12-evidence.md)).
 
 | Finding | Do this |
 | --- | --- |
