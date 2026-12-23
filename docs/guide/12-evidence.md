@@ -17,8 +17,8 @@ Test quality and fit with the existing codebase were the weakest areas ([MergeRe
 | Question | Measured result | Consequence |
 | --- | --- | --- |
 | Does it save time? | Task time fell 18% for returning developers (95% interval: 38% faster to 9% slower) and 4% for new recruits. METR calls its own data very weak evidence ([METR, February 2026](https://metr.org/blog/2026-02-24-uplift-update/)) | Measure your own delivery. Do not trust the feeling of speed |
-| What happens to review at scale? | In one company, pull requests per developer doubled. The share with any human review fell from 89% to 68%, while reverts did not rise ([802 developers, 2024 to 2026](https://arxiv.org/pdf/2607.01904)) | Decide which changes need people before volume decides for you |
-| Can AI review stand alone? | Pull requests with only AI review comments merged 45% of the time, against 68% with only human ones. For 12 of 13 review tools, under 60% of comments were useful on average ([MSR 2026](https://arxiv.org/html/2604.03196v1)) | Demand evidence for each finding, and drop the noise |
+| What happens to review at scale? | In one company, pull requests per developer roughly doubled. The study’s main estimate credits AI adoption with a factor of 1.46, about 46% more. The share with any human review fell from 89% to 68%, while the share of reverts did not rise ([802 developers, 2024 to 2026](https://arxiv.org/pdf/2607.01904)) | Decide which changes need people before volume decides for you |
+| Can AI review stand alone? | Pull requests with only AI review comments merged 45% of the time, against 68% with only human ones. For 12 of 13 review tools, under 60% of comments were useful on average, measured on 98 pull requests that were closed without a merge ([MSR 2026](https://arxiv.org/html/2604.03196v1)) | Demand evidence for each finding, and drop the noise |
 | Is AI review faster or better? | Agent-led review was often faster. Most AI-involved patterns also showed more signs of weak review than human-only review ([1.02 million pull requests](https://arxiv.org/html/2607.13196v1)) | Use speed to add checks, not to remove judgement |
 | Does a better setup help? | A bug-fix workflow plus a read-only reviewer agent lifted merge-ready results from 23% to 49%, and trustworthy runs from 77% to 96% ([MergeReady-Bench](https://arxiv.org/pdf/2612.02506), one repository) | Process design pays off. More reasoning effort alone did not help significantly |
 | Do long instruction files help? | Generated context files gave no gain and cost 20% to 23% more. Files written by developers gained 2.4%, which was not significant ([AGENTS.md study](https://arxiv.org/html/2602.11988)) | Keep instructions short and specific |
@@ -31,6 +31,7 @@ Test quality and fit with the existing codebase were the weakest areas ([MergeRe
   - Several are preprints, and most show association rather than cause.
   - The review studies cover mainly open-source projects. The enterprise study covers a single company with generous tool budgets.
   - In MergeReady-Bench the reviewer and the judge were the same model, which may flatter the improved setup. Its judges were not checked against human maintainers.
+  - The improved setup in MergeReady-Bench was developed and measured on the same seven tasks of one repository. Its authors say that a gain on other tasks is untested.
   - Veracode sells security testing. Trade press reported a rise to 62% in October 2026, which could not be confirmed at the source.
   - Models change quickly. Expect the numbers to age faster than the pattern.
 
@@ -104,11 +105,11 @@ On 22 December 2026, agents that had not written the guide tested it. All were C
 
 ## Sources
 
-Opened and read in December 2026, in some cases through a stored copy or without the final pages:
+Opened and read in December 2026, in some cases through a stored copy, through passages that a tool extracted, or without the final pages:
 
 - [MergeReady-Bench: evaluating and improving coding agents beyond test passing](https://arxiv.org/pdf/2612.02506), preprint, 2026
 - [Many SWE-bench-passing PRs would not be merged into main](https://metr.org/notes/2026-03-10-many-swe-bench-passing-prs-would-not-be-merged-into-main/), METR, March 2026
-- [Update on the developer productivity experiment](https://metr.org/blog/2026-02-24-uplift-update/), METR, February 2026
+- [We are changing our developer productivity experiment design](https://metr.org/blog/2026-02-24-uplift-update/), METR, February 2026
 - [AI writes faster than humans can review](https://arxiv.org/pdf/2607.01904), preprint, 2026
 - [An empirical study of code review agents in pull requests](https://arxiv.org/html/2604.03196v1), MSR 2026
 - [From human-centric to agentic code review](https://arxiv.org/html/2607.13196v1), preprint, 2026
@@ -116,19 +117,16 @@ Opened and read in December 2026, in some cases through a stored copy or without
 - [Evaluating AGENTS.md](https://arxiv.org/html/2602.11988), preprint, 2026
 - [2026 GenAI code security report](https://www.veracode.com/blog/2026-genai-code-security-report-ai-risk/), Veracode, July 2026
 - [Balancing AI tensions](https://dora.dev/insights/balancing-ai-tensions/), DORA, March 2026
-
-Product documentation, opened in December 2026:
-
-- [Troubleshooting required status checks](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks), GitHub
-- Claude Code: [permissions](https://code.claude.com/docs/en/permissions), [hooks](https://code.claude.com/docs/en/hooks), [sandboxing](https://code.claude.com/docs/en/sandboxing), [subagents](https://code.claude.com/docs/en/sub-agents)
-- [Sandbox modes and approval policies](https://learn.chatgpt.com/docs/sandboxing.md), Codex
-
-Read only as a search extract:
-
 - [OWASP Top 10 for agentic applications 2026](https://genai.owasp.org/top-10-for-agentic-applications-2026/)
 - [Package hallucinations by code generating LLMs](https://www.usenix.org/conference/usenixsecurity25/presentation/spracklen), USENIX Security 2025
 - [What to look for in a code review](https://google.github.io/eng-practices/review/reviewer/looking-for.html), Google
+
+Product documentation, opened in December 2026, in some cases through passages that a tool extracted:
+
+- [Troubleshooting required status checks](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks), GitHub
 - [Using artifact attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations), GitHub
+- Claude Code: [permissions](https://code.claude.com/docs/en/permissions), [hooks](https://code.claude.com/docs/en/hooks), [sandboxing](https://code.claude.com/docs/en/sandboxing), [subagents](https://code.claude.com/docs/en/sub-agents)
+- [Sandbox modes and approval policies](https://learn.chatgpt.com/docs/sandboxing.md), Codex
 
 Tool names in Setup A for languages other than Python and TypeScript, and the branch rule in A7, come from general knowledge. They were not looked up or tested for this guide.
 

@@ -19,3 +19,9 @@ def test_a_wildcard_sign_in_the_filter_is_ordinary_text(conn, ana):
     conn.execute("INSERT INTO record VALUES (7, '501 pumps', 'open', 1, 'red')")
     assert [row[0] for row in search(conn, ana, Filter("50%"), limit=10)] == [6]
     assert search(conn, ana, Filter("Alpha_pump"), limit=10) == []
+
+
+def test_a_backslash_in_the_filter_is_ordinary_text(conn, ana):
+    conn.execute(r"INSERT INTO record VALUES (6, 'a\b', 'open', 1, 'red')")
+    conn.execute("INSERT INTO record VALUES (7, 'ab', 'open', 1, 'red')")
+    assert [row[0] for row in search(conn, ana, Filter(r"a\b"), limit=10)] == [6]
