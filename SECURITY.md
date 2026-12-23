@@ -28,8 +28,8 @@ their copy less safe than the guide says:
   planted fault once the gate catches it.
 - **The sample code** in `src/records`. It stands in for your code and is not meant to be deployed.
 
-If one of these also has an effect from the list above, or lets a secret through the secret scan, or if you are not
-sure, report it in private.
+If one of these also has an effect listed under "What counts", or lets a secret through the secret scan, or if you are
+not sure, report it in private.
 
 ## What you can expect
 
