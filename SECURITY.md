@@ -38,5 +38,5 @@ stays private until it is published together: a fix, a planted fault where a che
 whose notes name the fix, and credit to you if you want it. If it is not a vulnerability, an answer that says why, and
 with your consent a public issue.
 
-Supported are the current state of `main` and, once there is one, the latest release. Fixes are not carried back to
+Supported are the current state of `main` and the latest release. Fixes are not carried back to
 older versions.

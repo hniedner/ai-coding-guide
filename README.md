@@ -69,8 +69,8 @@ your own code. The full table is in [Roles and reliance](docs/guide/10-roles-and
   that nobody has thought of yet are not among the 109.
 - The guard stopped a live agent that was asked to push to `main`. Without the guard, the same push went through. That was
   one run each, with one tool and one model.
-- The release workflow has published one version, `v2026.12.0`: it waited for a person's approval, then the live website
-  showed the version, and the GitHub Release got its notes.
+- The first release, `v2026.12.0`, went through the release workflow: it waited for a person's approval, then the live
+  website showed the version, and the GitHub Release got its notes.
 
 **Not shown yet:**
 
