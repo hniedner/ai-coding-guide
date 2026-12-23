@@ -9,7 +9,8 @@ the kit: <https://hniedner.github.io/ai-coding-guide/>.
 page have no git history, and the checks refuse to run without it. A first CI run without an earlier commit is red,
 because there is nothing to compare with.
 
-Replace `README.md` with your own. Its links, its picture and its claims are about this project.
+Replace `README.md` and `SECURITY.md` with your own. Their links and claims are about this project: its security policy
+says, for example, that a fault in `src/records` does not count.
 
 ## What you need
 
@@ -66,6 +67,10 @@ If you and your agent share one account, use `ruleset-solo.json`: nobody can app
 
 ## Set up the release, once
 
+**If you dropped the guide,** skip the next paragraph: no job uses the environment `github-pages` any more. Put the
+required reviewer on the environment that you give `release`. Without one, a tag creates the release at once, and
+nothing waits for you.
+
 In the environment `github-pages` (Settings, Environments) add a required reviewer, and under deployment branches and
 tags allow the tag pattern `v*` in place of `main`. `release.yml` refuses a tag while nobody has to approve.
 
@@ -73,10 +78,14 @@ Then apply the tag rule, so that a version tag can never be moved or deleted:
 `gh api -X POST repos/OWNER/REPO/rulesets --input ruleset-tags.json`.
 
 **In a private copy:** required reviewers exist for a private repository only on GitHub Enterprise. On another plan,
-`release.yml` refuses every tag until you delete that step, and then nobody is asked. Whether a private copy needs the
-permission `actions: read` to see its environment was not tried.
+`release.yml` refuses every tag until you delete the step "A person has to approve the publishing" in the job `check`,
+and then nobody is asked. Whether a private copy needs the permission `actions: read` to see its environment was not
+tried.
 
 ## Release
+
+These steps are for a kit that kept the guide. Without it there is no website to publish or to compare, and step 3 comes
+only if `release` has an environment with a required reviewer.
 
 1. In one pull request, set the version in `pyproject.toml` (then run `uv lock`) and write its section `## X.Y.Z` in
    `CHANGELOG.md`. In your own copy, first replace the text of its `## 0.1.0` section, which describes this kit. Do not

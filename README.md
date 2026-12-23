@@ -43,8 +43,9 @@ your own code. The full table is in [Roles and reliance](docs/guide/10-roles-and
 
 ## What is in the kit
 
-- **The gate:** one command, `make gate`, that runs every check a change must pass. It covers format, lint, types, imports
-  across module boundaries, tests, coverage of changed lines and secrets. It is in the [Makefile](Makefile).
+- **The gate:** one command, `make gate`, that runs the checks a change must pass. It covers format, lint, types, imports
+  across module boundaries, tests, coverage of changed lines and secrets. It is in the [Makefile](Makefile). CI also
+  audits the packages when the lockfile changes, with `make audit`.
 - **CI that cannot pass by skipping:** a skipped, cancelled or failed job turns the one required check red, in
   [ci.yml](.github/workflows/ci.yml).
 - **Planted faults:** [prove.sh](scripts/prove.sh) puts one deliberate mistake at a time into a throwaway copy, and
@@ -77,7 +78,7 @@ your own code. The full table is in [Roles and reliance](docs/guide/10-roles-and
 - The kit has run with Python only, and not on Windows. The tools that the guide names for Java, Go, Rust and C# come
   from general knowledge.
 
-The whole list, with dates and limits, is in
+More, with dates and limits, is in
 [What has been tested](docs/guide/00-start-here.md#what-has-been-tested).
 
 ## Try it
@@ -88,7 +89,7 @@ A version of `uv` that does not fit is refused with a message: [what to do then]
 ```bash
 git clone https://github.com/hniedner/ai-coding-guide.git && cd ai-coding-guide
 uv sync --locked && make static test   # every check that needs no earlier commit to compare with
-make prove                             # one line for each planted fault: caught, or MISSED
+make prove                             # one line for each fault, and for good cases that must pass
 ```
 
 `make prove` works in throwaway copies and leaves your files alone. It takes about a minute on a quiet machine.
