@@ -72,7 +72,7 @@
 | **Standard** | Steps 1 to 5 | Accept if you can explain the change to a colleague |
 | **Critical** | Every line, two people, one of whom owns the area | Repeat one key test by hand. Read the rollback. Take a pause before deciding |
 
-Google’s published guidance asks reviewers to look at every line they are assigned, and to consider the overall design first ([what to look for](https://google.github.io/eng-practices/review/reviewer/looking-for.html)). Reading less for standard changes is a deliberate departure. It is only justified while your controls are proven and your audits stay clean. [Roles and reliance](10-roles-and-reliance.md) explains how to earn it and when to go back.
+Google’s published guidance asks reviewers to look at every line they are assigned, and names the overall design as the most important thing to cover ([what to look for](https://google.github.io/eng-practices/review/reviewer/looking-for.html)). Reading less for standard changes is a deliberate departure. It is only justified while your controls are proven and your audits stay clean. [Roles and reliance](10-roles-and-reliance.md) explains how to earn it and when to go back.
 
 ### Decide
 

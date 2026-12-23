@@ -9,16 +9,6 @@
       "Bash(git diff *)",
       "Bash(git log *)"
     ],
-    "ask": [
-      "Bash(git push *)",
-      "Bash(gh *)",
-      "Edit(./.github/**)",
-      "Edit(./scripts/**)",
-      "Edit(./.claude/**)",
-      "Edit(./Makefile)",
-      "Edit(./pyproject.toml)",
-      "Edit(./AGENTS.md)"
-    ],
     "deny": [
       "Read(.env)",
       "Read(.env.*)",
