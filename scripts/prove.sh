@@ -35,7 +35,14 @@ sys.exit(subprocess.run([url if word == "URL" else word for word in command], ch
 export -f served
 
 step() { # step <name of a step in release.yml>: print its script. The step must not be the last one of its job
-  sed -n "/name: $1/,/^      - /p" .github/workflows/release.yml | sed '1,/run: |/d;$d'
+  local found script
+  found=$(sed -n "/name: $1/,/^      - /p" .github/workflows/release.yml)
+  script=$(sed '1,/run: |/d;$d' <<<"$found")
+  # A script that is not found must not count as one that passes, nor one that the workflow may skip or forgive
+  if [ -z "$script" ] || sed '/run: |/,$d' <<<"$found" | grep -qE '^ *(if|continue-on-error):'; then
+    script="echo 'step: not found, or it can be switched off: $1'; exit 2"
+  fi
+  printf '%s\n' "$script"
 }
 export -f step
 
@@ -145,7 +152,9 @@ done
 # A deployment needs time to arrive: the second try must be allowed to pass. `sleep` is where the new version arrives
 plant "website that shows the version on the second try" "passed on the second try" "$site; echo old > web/version.txt" \
   "sleep() { echo v\$(uv version --short) > web/version.txt; }; export -f sleep; $live 2 0 && { echo passed on the second try; exit 1; }"
-plant "website check without a try" "could not check" "$site" "$live 0 0; [ \$? -ne 2 ] || exit 1"
+for tries in 0 abc; do
+  plant "website check without a try: $tries" "could not check" "$site" "$live $tries 0; [ \$? -ne 2 ] || exit 1"
+done
 plant "site built without its version" "could not check" "swap Makefile '> site/version.txt' '> site/version.text'" "make site"
 plant "release tag with two numbers" "is not vX\.Y\.Z" "swap pyproject.toml \"version = \\\"\$(uv version --short)\\\"\" 'version = \"0.2\"'" "MAIN=HEAD bash scripts/release/check.sh v0.2"
 # Good releases that must not be refused: a check that refuses too much gets switched off
@@ -154,15 +163,22 @@ plant "notes are the whole section, and nothing else" "notes are the whole secti
 plant "release from an earlier state of main" "an earlier state passed" "true" \
   "git update-ref refs/remotes/origin/main HEAD && git checkout -q HEAD~1 && $check && { echo an earlier state passed; exit 1; }"
 # A version must be newer than every release. Once as a script for `check`, once written out in `publish`, which runs
-# no project code: there `gh` is replaced by the list of releases
+# no project code: there `gh` is replaced by the list of releases, and the lines run as the runner starts them
+written='bash -eo pipefail -c "$(step "The tag is newer than every release")"'
 for where in check publish; do
   newer='bash scripts/release/newer.sh "$TAG" released'
-  [ "$where" = check ] || newer='gh() { cat released; }; export -f gh; bash -ec "$(step "The tag is newer than every release")"'
+  [ "$where" = check ] || newer="gh() { cat released; }; export -f gh; $written"
+  plant "first release, in $where" "a first release passed" ": > released" "export TAG=v0.1.0; $newer && { echo a first release passed; exit 1; }"
   plant "release older than the last one, in $where" "v0\.9\.1 is not newer" "printf 'v0.9.0\nv0.10.0\n' > released" "export TAG=v0.9.1; $newer"
   plant "release of a version that is released, in $where" "v0\.10\.0 is not newer" "printf 'v0.9.0\nv0.10.0\n' > released" "export TAG=v0.10.0; $newer"
   plant "release 0.10 after 0.9, in $where" "0.10 passed" "printf 'v0.9.0\nv0.2.0\n' > released" "export TAG=v0.10.0; $newer && { echo 0.10 passed; exit 1; }"
   plant "release beside one that is not a version, in $where" "a version passed" "printf 'website-1\nv0.1.0\n' > released" "export TAG=v0.2.0; $newer && { echo a version passed; exit 1; }"
 done
+plant "releases that cannot be read, in check" "could not check" "true" "bash scripts/release/newer.sh v0.1.0 released; [ \$? -ne 2 ] || exit 1"
+plant "releases that cannot be read, in publish" "could not check" "true" "export TAG=v0.1.0; gh() { return 1; }; export -f gh; $written"
+plant "refusal in publish that can be switched off" "can be switched off" \
+  "swap .github/workflows/release.yml '        run: | # scripts/release/newer.sh' \$'        continue-on-error: true\n        run: | # scripts/release/newer.sh'; echo v0.10.0 > released" \
+  "export TAG=v0.9.1; gh() { cat released; }; export -f gh; $written"
 approval='bash scripts/release/approval.sh environment'
 for rules in '[{"type":"branch_policy"}]' '[{"type":"required_reviewers","reviewers":[]}]'; do
   plant "environment where nobody has to approve: $rules" "nobody has to approve" "true" "echo '{\"protection_rules\":$rules}' > environment; $approval; [ \$? -ne 1 ] || exit 1"

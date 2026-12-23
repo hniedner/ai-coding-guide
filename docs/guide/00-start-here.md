@@ -81,7 +81,7 @@ Leave out step 2 for low risk. Add a security reviewer, a second reader and SOP-
 
 | Part | State |
 | --- | --- |
-| Gate, scripts, limits, package audit | Run in a small Python and SQLite repository. 79 of 79 planted faults caught on Linux and on macOS, and each of the 14 gate lines proven |
+| Gate, scripts, limits, package audit | Run in a small Python and SQLite repository. 83 of 83 planted faults caught on Linux and on macOS, and each of the 14 gate lines proven |
 | Attack on the gate by independent agents | Two attacked it on 22 December 2026 and got past it. Their ways in are closed and are now planted faults |
 | Reviewer agents | Found 12 of 12 planted faults, with no false alarm on 4 clean changes. Small and easy sample, see Evidence |
 | Guard hook for agents | Run with allowed, forbidden and unreadable input |

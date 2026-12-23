@@ -14,8 +14,10 @@ because there is nothing to compare with. If you keep the guide, choose GitHub A
 Pages, and change the addresses in `zensical.toml`. If you do not, delete `docs/guide`, `zensical.toml`, `pages.yml`,
 the `docs` group in `pyproject.toml` (then run `uv lock`) and `make site` in the `Makefile`. In `release.yml` delete
 the jobs `publish` and `verify`, and in `check` the step about the approval and the last two steps; `release` then
-needs only `check`. Nobody is asked before that release is created, unless you give `release` an environment with a
-required reviewer.
+needs only `check`. In `scripts/prove.sh` delete the cases "site built without its version", "releases that cannot be
+read, in publish" and "refusal in publish that can be switched off", and change `for where in check publish` to
+`for where in check`: they test what you deleted. Nobody is asked before that release is created, unless you give
+`release` an environment with a required reviewer.
 
 You need `uv`, `make`, `git`, `jq` and [gitleaks](https://github.com/gitleaks/gitleaks).
 The code needs Python 3.12 or later. `uv` uses 3.13 (`.python-version`) and downloads it if it is missing.
@@ -26,8 +28,8 @@ If it answers that the executable already exists, `--force` replaces that one.
 1. `uv sync --locked && make static test` proves that the starting point is green.
 2. Commit a change, then `make gate BASE=<commit to compare with>` runs every check. With nothing to compare, the
    secret scan answers "could not check" and fails: that is intended. `make audit` checks the packages.
-3. `make prove` plants 79 faults in throwaway clones, and requires the right check to catch each one (about a minute).
-   Eleven more cases must pass: four ordinary commands that the agent guard lets run, and seven good releases that
+3. `make prove` plants 83 faults in throwaway clones, and requires the right check to catch each one (about a minute).
+   Thirteen more cases must pass: four ordinary commands that the agent guard lets run, and nine good releases that
    must not be refused.
    `make prove-gate` removes each line of the gate in turn, and requires `make prove` to notice (some minutes).
 4. Replace the tools in `Makefile`, `pyproject.toml`, `scripts/gate/` and the workflows with your language's. Keep the

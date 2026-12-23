@@ -125,7 +125,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: | # scripts/release/newer.sh, written out: this job runs no project code. `make prove` plants against both
-          released=$(gh release list --limit 1000 --json tagName --jq '.[].tagName' | { grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true; })
+          list=$(gh release list --limit 1000 --json tagName --jq '.[].tagName') ||
+            { echo "The releases cannot be read: could not check"; exit 1; }
+          released=$(grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' <<<"$list" || true)
           newest=$(printf '%s\n' "$released" "$TAG" | sort -V | tail -1)
           if [ "$newest" != "$TAG" ] || grep -qxF -- "$TAG" <<<"$released"; then
             echo "$TAG is not newer than every release"; exit 1
