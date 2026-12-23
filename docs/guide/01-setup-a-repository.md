@@ -151,6 +151,11 @@ testpaths = ["tests"]
 pythonpath = ["src"]
 addopts = "-ra --strict-markers --strict-config"
 xfail_strict = true
+filterwarnings = [ # a call that is on its way out fails its test. The last line that matches wins
+    "error::DeprecationWarning",
+    "error::PendingDeprecationWarning",
+    "error::FutureWarning",
+]
 
 [tool.coverage.run]
 branch = true
@@ -170,6 +175,8 @@ type = "forbidden"
 source_modules = ["records.model"]
 forbidden_modules = ["records.store", "sqlite3"]
 ```
+
+**Stop calls that are on their way out.** Agents learn from code that may be older than the version you locked. With `filterwarnings`, a test fails when your code, or a package it calls, uses something that is announced for removal. An update of a package can therefore turn the gate red before anything is broken. Fix the call in the pull request of that update. If the call is in a package that you do not control, add one line below the others, such as `"ignore:start of the message:DeprecationWarning:name_of_the_package"`, with the reason and a date to look again. Never ignore a whole category. This finds only calls that a test runs, and only if the library warns.
 
 **Close the ways around the gate.** Two independent reviewers got bad code past our own gate, although it was green and every fault we had planted was caught. Each way in was a check that reported success without looking. Three short scripts close them.
 

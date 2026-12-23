@@ -31,6 +31,11 @@ testpaths = ["tests"]
 pythonpath = ["src"]
 addopts = "-ra --strict-markers --strict-config"
 xfail_strict = true
+filterwarnings = [ # a call that is on its way out fails its test. The last line that matches wins
+    "error::DeprecationWarning",
+    "error::PendingDeprecationWarning",
+    "error::FutureWarning",
+]
 
 [tool.coverage.run]
 branch = true

@@ -133,7 +133,7 @@ Use this order for a large system: the gate and secret scan, then changed-line c
 
 ## C3. Prove the controls with planted faults
 
-**Make the proof a command, not a promise.** `make prove` clones the repository, plants one fault, runs the check and throws the clone away, once for each fault. Run it now, after every change to the gate, and every quarter. In the reference repository it plants 109 faults in about a minute, and all are caught.
+**Make the proof a command, not a promise.** `make prove` clones the repository, plants one fault, runs the check and throws the clone away, once for each fault. Run it now, after every change to the gate, and every quarter. In the reference repository it plants 112 faults in about a minute, and all are caught.
 
 A fault counts as caught only if the command fails **and** its output names the planted reason. Without the second half, any broken tool looks like a working control.
 
@@ -142,6 +142,7 @@ A fault counts as caught only if the command fails **and** its output names the 
 | Behaviour | Permission check reversed | Tests |
 | Behaviour | All tests deleted | Tests: “no tests ran” is a failure |
 | Behaviour | Failing test skipped, or marked as expected to fail | `ran.sh` |
+| Behaviour | Call of something that is announced for removal | Tests, with these warnings as errors |
 | Behaviour | Large new function without a test | Coverage of the whole |
 | Behaviour | One untested line in well tested code | Changed-line coverage |
 | Behaviour | New code left out of the report, or outside the source folder | `measured.sh` |
