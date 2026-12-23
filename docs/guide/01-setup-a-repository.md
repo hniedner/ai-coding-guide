@@ -471,6 +471,20 @@ The number 15368 in the rule stands for GitHub Actions, so that no other program
 4. **Audit** the lockfile against an advisory database on every change to it, and daily.
 5. **Check licences** of new packages against an allowed list. In the starter kit this is a manual step of SOP-03.
 6. **Verify that a package suggested by an agent is real and intended.** In one study, at least 5.2% of packages suggested by commercial models and 21.7% by open-source models did not exist ([USENIX Security 2025](https://www.usenix.org/conference/usenixsecurity25/presentation/spracklen)). An attacker can register such a name. Existing is therefore not enough: check the owner, the source repository, the age and the documentation that recommends it.
+7. **List what is out of date,** once a month (SOP-12). The audit does not show it, because an old version need not have a known weakness. This is a report that a person reads, not a line of the gate.
+
+| Stack | Report on outdated packages |
+| --- | --- |
+| Python | `uv tree --outdated --depth 1 --all-groups` |
+| JavaScript, TypeScript | `pnpm outdated` |
+| Java, Kotlin | `./gradlew dependencyUpdates`, a task of the Gradle versions plugin |
+| Go | `go list -m -u all` |
+| Rust | `cargo update --dry-run --verbose` |
+| C# | `dotnet package list --outdated`, before .NET 10 `dotnet list package --outdated` |
+
+We ran only the command for Python. The others were looked up on 23 December 2026.
+
+**Such a report compares versions. It does not say that a project has stopped, or has a successor.** On the same day it showed nothing newer than MkDocs 1.6.1, a version from August 2024. For your main packages, read what the project says about itself (SOP-12).
 
 ```yaml
 # .github/dependabot.yml
