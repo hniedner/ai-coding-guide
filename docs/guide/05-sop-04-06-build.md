@@ -34,8 +34,8 @@
 | The same step fails twice for the same reason | Stop. Write down what is known. Start fresh with a smaller question |
 | The work reaches twice its estimate | Stop. Split the issue, or question the plan |
 | It changes files outside the plan | Undo those files. Ask why. Update the plan if the reason is good |
-| It wants to weaken a test or a permission | Refuse. The code or the requirement is wrong. Decide which |
-| It asks for an exception to a limit on complexity, size or style | Look whether the code belongs together. A person decides ([Standards](09-standards.md)) |
+| It wants to weaken a test, a permission or any other check | Refuse. The code or the requirement is wrong. Decide which |
+| It asks for an exception to a limit on complexity, size or style | Look whether the code belongs together. The owner of the gate decides ([Standards](09-standards.md)) |
 | It edits a test and the code together to get green | Undo the test edit. Run the original test |
 | It says “done” without output | Treat it as not done. Run the gate yourself |
 | The next step deletes data, publishes or contacts someone | A person does it, or approves that exact action |
