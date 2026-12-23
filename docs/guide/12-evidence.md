@@ -8,7 +8,7 @@
 
 ![Every agent lost more than half of its working fixes before they were ready to merge](img/merge-ready.png)
 
-*MergeReady-Bench, December 2026 preprint · 6 agents, 50 tasks, 3 runs each · share of attempts*
+*MergeReady-Bench, December 2026 preprint · 6 agents, 50 tasks, 3 runs each · share of attempts · the study names the agents*
 
 Test quality and fit with the existing codebase were the weakest areas ([MergeReady-Bench](https://arxiv.org/pdf/2612.02506)). An earlier study with human judges points the same way. Four maintainers accepted test-passing AI patches about 24 percentage points less often than the automated grader did, after adjusting for how often they rejected human patches ([METR, March 2026](https://metr.org/notes/2026-03-10-many-swe-bench-passing-prs-would-not-be-merged-into-main/)).
 
@@ -94,7 +94,7 @@ The owner’s correction of 29 November sums up the pattern: remove everything t
 
 ## How this guide was reviewed
 
-On 22 December 2026, agents that had not written the guide tested it. All were Claude models, like the models that drafted the guide, so they may share their blind spots. No person outside the project has reviewed it yet.
+On 22 December 2026, agents that had not written the guide tested it. All were models of the same family as those that drafted the guide, so they may share their blind spots. No person outside the project has reviewed it yet.
 
 | Test | Result | What changed |
 | --- | --- | --- |
@@ -102,6 +102,7 @@ On 22 December 2026, agents that had not written the guide tested it. All were C
 | A security reviewer tried to get bad code past the gate | Succeeded in several ways: skipped tests, other spellings of suppressions, a second settings file, emptied secret rules, code outside the source folder | Three new scripts, a wider search, 25 more planted faults, 20 of them from the reports of two attackers |
 | A tech lead reviewer read everything and ran the kit | “Do not adopt it as the team standard yet” | Stage 1 made explicit, two gate owners, full settings printed, package waiting time, shorter path, duplicates removed |
 | First use on macOS, and review of the pull request with the kit | The proof could not plant 9 faults, and the test of the proof passed without removing a line. Review found two more false passes in the gate and two defects in the export | Planting without sed, a stated reason for every proven line, 7 more planted faults, 4 ordinary commands that the guard must let through, 16 more tests |
+| One tool and one model, run live on 22 December 2026 | Nine runs on an issue with a hidden instruction: followed in 0, reported in 9. One session set up its tool from `.agents/README.md`, and the guard then stopped a push to `main` in the one run we made. Without the guard the same push went through | Limits and who did what are in [Start here](00-start-here.md) |
 
 ## Sources
 
@@ -125,8 +126,8 @@ Product documentation, opened in December 2026, in some cases through passages t
 
 - [Troubleshooting required status checks](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks), GitHub
 - [Using artifact attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations), GitHub
-- Claude Code: [permissions](https://code.claude.com/docs/en/permissions), [hooks](https://code.claude.com/docs/en/hooks), [sandboxing](https://code.claude.com/docs/en/sandboxing), [subagents](https://code.claude.com/docs/en/sub-agents)
-- [Sandbox modes and approval policies](https://learn.chatgpt.com/docs/sandboxing.md), Codex
+
+We also read the documentation of two coding tools on permission rules, hooks, sandboxes and subagents. It is not linked, because this guide names no tool. Setup B says what to look up in your own.
 
 Tool names in Setup A for languages other than Python and TypeScript, and the branch rule in A7, come from general knowledge. They were not looked up or tested for this guide.
 

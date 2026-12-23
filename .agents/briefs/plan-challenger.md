@@ -1,8 +1,7 @@
----
-name: plan-challenger
-description: Tries to prove a plan wrong by measuring, before anyone builds on it. Read-only.
-tools: Read, Grep, Glob
----
+# Plan challenger
+
+This brief is for a session with a fresh context that can read and search, but not write. Only the setting of your
+tool enforces that.
 
 Try to prove the plan wrong. Read the issue, the plan and the code it touches.
 

@@ -46,6 +46,15 @@ step() { # step <name of a step in release.yml>: print its script. The step must
 }
 export -f step
 
+refused() { # refused <command>: its failure counts only if the neutral check reports, with a line "neutral:"
+  local out code
+  out=$("$@" 2>&1); code=$?
+  printf '%s\n' "$out"
+  grep -q 'neutral:' <<<"$out" && return "$code"
+  echo "refused: no line from the neutral check, the command exited $code"
+}
+export -f refused
+
 plant() { # plant <name> <text the output must hold> <commands that plant> <check>
   local dir="$work/$((caught + missed))" code
   git clone -q "$root" "$dir" && cd "$dir" && git tag base || exit 2
@@ -63,6 +72,7 @@ plant() { # plant <name> <text the output must hold> <commands that plant> <chec
 gate='make gate BASE=base' secrets='bash scripts/gate/secrets.sh base HEAD'
 token='ghp_'$(printf 'aB3dE6gH9jK2mN5pQ8sT1vW4yZ7cF0iL3oR6' | head -c 36)
 model=src/records/model.py
+neutral="refused $gate"
 
 git clone -q "$root" "$work/clean" && cd "$work/clean" && git tag base && git commit -q --allow-empty -m "clean" ||
   { echo "prove: could not make a clone" >&2; exit 2; }
@@ -131,12 +141,46 @@ plant "dependency changed without the lockfile" "needs to be updated" "swap pypr
 # Agent guard. The command travels in the environment, so that no shell reads its quotes and line ends
 export command
 for command in "git commit --no-verify" "git commit -anm x" "git commit -m 'x; y' -n; ls" "git push --force" "git push origin --force" "git push origin x -f; ls" "git push origin HEAD:main" "git push origin HEAD:refs/heads/main" $'git push \\\n  --force origin x' $'git commit -m x \\\n  -n' "gh pr merge 3" "pkill node"; do
-  plant "agent runs: $command" "Blocked" "true" "jq -n '{tool_input:{command:env.command}}' | .claude/hooks/guard.sh"
+  plant "agent runs: $command" "Blocked" "true" "jq -n '{tool_input:{command:env.command}}' | .agents/guard.sh"
+done
+for input in '' '{"tool_input":{"cmd":"ls"}}'; do # the second is another tool's form: the command would go unread
+  plant "agent guard with input it cannot read: ${input:-nothing}" "cannot read hook input" "true" "echo '$input' | .agents/guard.sh; [ \$? -ne 2 ] || exit 1"
 done
 # A guard that stops ordinary work gets switched off
 for command in "git commit -m 'explain head -n usage; then more'" "git push -u origin x && gh pr create --base main" "git push origin main-menu" "git push && date +%s"; do
-  plant "guard lets the agent run: $command" "let through" "true" "jq -n '{tool_input:{command:env.command}}' | .claude/hooks/guard.sh && { echo let through; exit 1; }"
+  plant "guard lets the agent run: $command" "let through" "true" "jq -n '{tool_input:{command:env.command}}' | .agents/guard.sh && { echo let through; exit 1; }"
 done
+# No tool's name, folder or file in a tracked file. This script holds the names, so the check must exempt it; the
+# clean gate above is what proves that. Each name once, in another case of letters
+for name in claude ANTHROPIC Codex OpenAI ChatGPT Gemini CoPiLoT OpenCode; do
+  plant "name in README.md: $name" "README\.md:[0-9]+" "echo 'Ask $name.' >> README.md" "$neutral"
+done
+chapter=docs/guide/05-sop-04-06-build.md
+plant "name in a chapter of the guide" "${chapter//./\\.}:[0-9]+:.*now" "printf '%s\n' 'Open C:\\codex now.' >> $chapter" "$neutral" # \c ends the output of echo
+plant "name inside a longer word, in a workflow" "\.github/workflows/ci\.yml:[0-9]+" "echo '# needs ANTHROPIC_API_KEY' >> .github/workflows/ci.yml" "$neutral"
+plant "name in the lockfile" "uv\.lock:[0-9]+" "echo '# claude' >> uv.lock" "$neutral"
+# Exempt are three exact paths, not their file names and not their folders
+plant "name in a file that shares its name with an exempt one" "docs/\.gitignore:[0-9]+" "echo '# claude' > docs/.gitignore" "$neutral"
+plant "name in a file beside an exempt one" "scripts/gate/settings\.sh:[0-9]+" "echo '# claude' >> scripts/gate/settings.sh" "$neutral"
+plant "name in the path of a file only" "docs/Claude-notes\.md" "echo 'Notes.' > docs/Claude-notes.md" "$neutral"
+# Folders and files of a tool whose path holds none of the names
+for folder in .cursor docs/.pi; do
+  plant "tracked tool folder: $folder/" "${folder//./\\.}/rules\.md" "mkdir $folder; echo 'Rules.' > $folder/rules.md; git add -f $folder" "$neutral"
+done
+plant "tracked tool file: .cursorrules" "\.cursorrules" "echo 'Rules.' > .cursorrules; git add -f .cursorrules" "$neutral"
+plant "tool folder that is a link" "\.pi" "ln -s .agents .pi; git add -f .pi" "$neutral"
+plant "tool file under a path with an umlaut" "\.cursorrules" "mkdir docs/ü; echo 'Rules.' > docs/ü/.cursorrules; git add -f docs/ü" "$neutral"
+# What is committed counts, not only what lies in the working copy, and no attribute hides it
+plant "name committed, and corrected only in the working copy" "README\.md:[0-9]+" "echo 'Ask Claude.' >> README.md" \
+  "swap README.md 'Ask Claude.' 'Ask it.'; refused sh scripts/gate/neutral.sh"
+plant "name in a file marked -diff, beside a byte that is no text" "uv\.lock:[0-9]+" "echo 'uv.lock -diff' > .gitattributes; printf '# claude \377\n' >> uv.lock" "$neutral"
+# Added past .gitignore. settings.sh refuses that too, so the check is run by itself
+plant "tool folder added although .gitignore hides it" "\.claude/added\.json" \
+  "echo '.claude/' >> .gitignore; mkdir -p .claude; echo '{}' > .claude/added.json; git add -f .claude/added.json" \
+  "refused sh scripts/gate/neutral.sh; [ \$? -ne 1 ] || exit 1"
+plant "name search without git" "could not run" "true" "rm -rf .git; GIT_CEILING_DIRECTORIES=\$PWD/.. sh scripts/gate/neutral.sh; [ \$? -ne 2 ] || exit 1"
+plant "a text and a file with the ordinary word cursor, in api/.pip/" "an ordinary word passed" "mkdir -p docs/api/.pip; echo 'The cursor moves to the next row.' > docs/api/.pip/cursor.md" \
+  "$gate && { echo an ordinary word passed; exit 1; }"
 # Release
 check="bash scripts/release/check.sh v\$(uv version --short)" live="served web bash scripts/release/live.sh URL v\$(uv version --short)"
 site="mkdir web; echo v\$(uv version --short) > web/version.txt; echo ok > web/index.html"

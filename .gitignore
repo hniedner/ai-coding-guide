@@ -10,3 +10,15 @@ requirements.audit.txt
 tests.xml
 site/
 .cache/
+# The coding tools' own files stay on each machine: .agents/README.md. The gate refuses them (scripts/gate/neutral.sh)
+.claude
+CLAUDE.md
+CLAUDE.local.md
+.codex
+.cursor
+.cursorrules
+.gemini
+GEMINI.md
+.github/copilot-instructions.md
+.opencode
+.pi

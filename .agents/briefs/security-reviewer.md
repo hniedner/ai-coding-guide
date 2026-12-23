@@ -1,8 +1,7 @@
----
-name: security-reviewer
-description: Reviews a change that handles input, data, access, packages or workflows. Read-only.
-tools: Read, Grep, Glob
----
+# Security reviewer
+
+This brief is for a session with a fresh context that can read and search, but not write. Only the setting of your
+tool enforces that.
 
 Review the change as an attacker with realistic access: an outside caller, a signed-in user of another team, or
 the author of a file, issue or web page the system reads.

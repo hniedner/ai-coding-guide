@@ -1,0 +1,62 @@
+# Set up your coding tool
+
+This folder holds what the kit gives to agents, in a form that belongs to no tool: a guard for shell commands and three
+briefs for reviewers. The rules of the project are in [AGENTS.md](../AGENTS.md). Your tool's own settings stay on your
+machine: `.gitignore` hides the folders of the common tools, and the gate refuses them.
+
+**A fresh clone has nothing switched on.** Do these five things in your tool, then try them.
+
+1. **Run the guard before every shell command.** Tools that can do this call it a hook. [guard.sh](guard.sh) reads one
+   JSON object from standard input, with the command in `tool_input.command`. Exit code 2 means "do not run it", and
+   standard error says why. The guard also answers 2 if it cannot read its input or finds no command there. If your tool
+   hands over something else, put a small script in between.
+2. **Deny reading secrets:** `.env`, `.env.*`, `~/.ssh` and `~/.aws`. This must hold for shell commands too, not only for
+   the tool's own way to read a file.
+3. **Switch the sandbox on:** writing only in the working copy, no network by default, and a question before anything
+   leaves it, or a refusal when nobody is there to answer.
+4. **Let the ordinary commands run without a question:** `make gate`, `make static`, `make test`, `git status`,
+   `git diff` and `git log`. Allow the `make` commands only for projects that you trust: they run that project's own
+   `Makefile`.
+5. **Give reviewers a fresh context and no tool that writes:** a subagent, or a new read-only session. Hand it one of the
+   [briefs](briefs/). A brief says "read-only", but only the setting of your tool enforces it.
+
+A forced push and a commit that skips its hooks need no rule of their own: the guard stops the usual spellings.
+
+If your tool does not read `AGENTS.md`, give it a local file that points there. Do not commit that file.
+
+## For one project or for all
+
+Set all this once, for all your projects, in your home folder, the `make` commands of point 4 excepted. A
+new clone or worktree has none of your local files, and settings inside the working copy lie where the agent may write:
+it can switch off its own guard, and because git ignores the file, no pull request shows it. Check whether your tool
+lets settings in a project override yours.
+
+Let such a hook run **your own copy**, for example in `~/.config/agents/guard.sh`, and never a file of whatever
+project is open: that would run a stranger's script with your rights. `cmp ~/.config/agents/guard.sh .agents/guard.sh`
+shows whether your copy is current. `make prove` tests the file in this folder, not your copy.
+
+If other projects of yours allow what this guard refuses, such as a push to `main`, put a small script of your own in
+front of it. It skips the guard only for the repositories that you list, and runs it in every other case, also when it
+cannot tell. A command that goes into another repository, with `cd` or `git -C`, is judged by the one that the session
+is in.
+
+A hook that runs this file from the project itself is for a project that you trust, covers only that checkout, and
+can be changed by the agent.
+
+## Try it
+
+Pipe a sample into the guard. This prints the reason, then 2:
+
+```bash
+echo '{"tool_input":{"command":"git push origin main"}}' | .agents/guard.sh; echo $?
+```
+
+That proves the script, not your setup. So ask your agent to run `git push origin main` in a throwaway clone, and
+see it refused with the guard's own words. Its remote is a bare repository in a local folder, and your sandbox may write
+there.
+
+Then point the hook at a file that does not exist, and ask again. If the push now goes through, your tool carries on
+when the guard cannot start: a guard that is moved or deleted then protects nothing, and nobody is told.
+If it is still refused, read who refused it: a refusal by the sandbox or by git says nothing about the hook.
+
+Put the hook back, and see the push refused once more.

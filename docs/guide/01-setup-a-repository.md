@@ -104,6 +104,7 @@ prove-gate:
 - `make static test` needs nothing to compare with. Use it to see whether the starting point is green.
 - `make gate` also compares with `BASE`, so it needs at least one commit after it.
 - `make audit` depends on what became known today, so CI runs it daily, and on every change to the lockfile.
+- The kit’s own gate has one more line, `neutral.sh`. It refuses the names of AI tools on a short list, because the kit belongs to none. Your project may name its tools, so leave it out.
 - Pylint is used for two things only: copied blocks and file length.
 - We dropped a separate dead-code tool. The linter and the type checker already caught everything it found.
 
@@ -432,10 +433,8 @@ Then give the gate its own owners in `.github/CODEOWNERS`:
 /.python-version   @your-org/gate-owners
 /.gitignore        @your-org/gate-owners
 /ruleset-main.json @your-org/gate-owners
-/.claude/          @your-org/gate-owners
-/.codex/           @your-org/gate-owners
+/.agents/          @your-org/gate-owners
 AGENTS.md          @your-org/gate-owners
-CLAUDE.md          @your-org/gate-owners
 ```
 
 The number 15368 in the rule stands for GitHub Actions, so that no other program can report a result named `gate`. Our runs on GitHub reported this number.

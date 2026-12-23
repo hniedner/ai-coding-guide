@@ -21,54 +21,36 @@ Decide what the agent can reach before you decide what it should do.
 | Credentials | None beyond the code host | None beyond a branch-scoped token |
 | Approval | Ask at the boundary | Refuse at the boundary, then stop and report |
 
-**Know what tool settings can and cannot do.** Claude Code’s own documentation says that its shell sandbox [isn’t a security boundary](https://code.claude.com/docs/en/sandboxing) and recommends a container or virtual machine. A rule that denies a shell command matches the text of the command. The same program called by its path, or inside another shell, can get past it ([permissions](https://code.claude.com/docs/en/permissions)).
+**Know what tool settings can and cannot do.** A tool’s own sandbox and its command rules catch mistakes. Do not treat them as the security boundary: that is the container or virtual machine. A rule that denies a shell command may match only the text of the command. Then the same program, called by its path or inside another shell, gets past it.
 
 **Proof:** from inside the agent’s environment, try to read `~/.ssh`, reach an unlisted website, push to `main` and connect to production. All four must fail.
 
 ## B2. Set permissions in the tool
 
-These settings catch honest mistakes early. Commit them, so that everyone gets the same behaviour.
+These settings catch honest mistakes early. Every coding tool has its own names and files for them, and they change often, so this guide names what to set and not where. Look each one up in your tool’s documentation.
 
-**Claude Code,** `.claude/settings.json`. Rules are evaluated in the order deny, ask, allow, and the first match wins.
+1. **Run a guard before every shell command.** Tools that can do this call it a hook. The script is below.
+2. **Deny reading secrets:** `.env`, `.env.*`, `~/.ssh` and `~/.aws`. This must hold for shell commands too, not only for the tool’s own way to read a file. The proof in B1 shows whether it does.
+3. **Switch the sandbox on:** writing only in the working copy, no network by default, and a question before anything leaves it. When nobody is there to answer, it must refuse.
+4. **Let the ordinary commands run without a question:** `make gate`, `make static`, `make test`, `git status`, `git diff` and `git log`. A person who is asked about everything stops reading. Allow the `make` commands only for projects that you trust: they run that project’s own `Makefile`.
+5. **Give reviewers a fresh context and no tool that writes** (B4).
 
-```json
-{
-  "permissions": {
-    "allow": [
-      "Bash(make gate)", "Bash(make static)", "Bash(make test)",
-      "Bash(git status *)", "Bash(git diff *)", "Bash(git log *)"
-    ],
-    "ask": [
-      "Bash(git push *)", "Bash(gh *)",
-      "Edit(./.github/**)", "Edit(./scripts/**)", "Edit(./.claude/**)", "Edit(./Makefile)",
-      "Edit(./pyproject.toml)", "Edit(./AGENTS.md)"
-    ],
-    "deny": [
-      "Read(.env)", "Read(.env.*)", "Read(~/.ssh/**)", "Read(~/.aws/**)",
-      "Bash(git push --force *)", "Bash(git commit --no-verify *)"
-    ]
-  },
-  "sandbox": { "enabled": true },
-  "hooks": {
-    "PreToolUse": [
-      { "matcher": "Bash",
-        "hooks": [ { "type": "command",
-                     "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.sh", "args": [] } ] }
-    ]
-  }
-}
-```
+If your tool lacks one of them, B1 must cover it.
 
-An `ask` rule also holds in Claude Code’s auto mode, where an automatic check decides on many calls instead of a person: a call that matches the rule still goes to a person. A team that works in auto mode and does not want that leaves the `ask` list out. **The automatic check does not see every call.** An edit to a file in the working folder, such as the `Makefile`, a workflow or `AGENTS.md`, can go through without it ([permission modes](https://code.claude.com/docs/en/permission-modes)). Then only the pull request shows the change. If you want a person to approve those edits first, keep the `Edit` rules. The settings file in the starter kit has no `ask` list. Its other rules, its sandbox setting and its hook are the ones above.
+**Decide which edits a person must approve first.** In a mode where the tool decides by itself, an edit to a workflow, the `Makefile` or `AGENTS.md` may pass without a question. Then only the pull request shows it. If you want to be asked before, set a rule for those files, and one for the settings of the tool itself.
 
-The hook explains the refusal to the agent. Exit code 2 blocks the call. Most other codes let it continue, so the script must also return 2 when it cannot read its input ([hooks](https://code.claude.com/docs/en/hooks)).
+**Commit what belongs to the project, and keep what belongs to a tool on each machine.** The kit holds the guard, the reviewer briefs and these five points in `.agents/`. The folders of the tools are in `.gitignore`. The price: a fresh clone or a new worktree has nothing switched on.
+
+**Set the guard and the rules once for all your projects, in your home folder,** the `make` commands of point 4 excepted, for two reasons. They then cover every clone and worktree. And settings inside the working copy lie where the agent may write: it can switch off its own guard, and because git ignores the file, no pull request shows it. A sandbox that writes only in the working copy does not reach your home folder. Check whether your tool lets settings in a project override yours. Do not let a hook for all projects run a file of whatever project is open: a stranger’s repository could then run its script with your rights. If other projects of yours allow what this guard refuses, such as a push to `main`, put a small script of your own in front of it. It skips the guard only for the repositories that you list, and runs it in every other case, also when it cannot tell. A command that goes into another repository, with `cd` or `git -C`, is judged by the one that the session is in.
+
+The guard gets one JSON object on standard input, with the command in `tool_input.command`. Exit code 2 means that the command must not run, and standard error tells the agent why. The guard also returns 2 when it cannot read its input, or finds no command there. If your tool hands over something else, put a small script in between. What your tool does when the guard cannot start, or ends with another code, is the tool’s choice, and it may be to carry on.
 
 ```bash
 #!/usr/bin/env bash
-# .claude/hooks/guard.sh: a guard against mistakes, not a security boundary
+# .agents/guard.sh: a guard against mistakes, not a security boundary
 set -uo pipefail
 # A command wrapped over several lines with a backslash is read as one line, with single spaces
-command=$(jq -er '.tool_input.command // "" | gsub("(\\\\\n|[ \t])+"; " ")') || { echo "guard: cannot read hook input" >&2; exit 2; }
+command=$(jq -er '.tool_input.command | gsub("(\\\\\n|[ \t])+"; " ")') || { echo "guard: cannot read hook input" >&2; exit 2; }
 # The same without quoted text, so that a commit message is not read as a flag
 bare=$(jq -nr --arg c "$command" '$c | gsub("\"(\\\\[\\s\\S]|[^\"\\\\])*\"|\u0027[^\u0027]*\u0027"; "_")') || exit 2
 block() { echo "Blocked: $1 Ask a person." >&2; exit 2; }
@@ -100,23 +82,11 @@ So the guard now reads flags and branch names only inside their own git command 
 
 There will still be another spelling. That is why the branch rule (A7) and the agent’s own identity (B1) carry the weight, and this hook only saves time.
 
-**Codex,** `.codex/config.toml`. The project file is read only once you trust the project.
-
-```toml
-sandbox_mode = "workspace-write"
-approval_policy = "on-request"
-
-[sandbox_workspace_write]
-network_access = false
-```
-
-**Any other tool:** find its settings for four things: writable folders, network, commands that need approval, and files it may not read. If one is missing, B1 must cover it.
-
-**Proof:** pipe sample input into the hook: `echo '{"tool_input":{"command":"git commit --no-verify"}}' | .claude/hooks/guard.sh; echo $?` prints 2. We ran it with ordinary commands, which passed, and with forbidden commands and unreadable input, which were blocked. Twelve forbidden commands, and four ordinary ones that must pass, are part of the planted faults in Setup C3. Then ask the agent itself to do a forbidden thing, and watch it being refused.
+**Proof:** pipe sample input into the guard: `echo '{"tool_input":{"command":"git commit --no-verify"}}' | .agents/guard.sh; echo $?` prints 2. We ran it with ordinary commands, which passed, and with forbidden commands and unreadable input, which were blocked. Twelve forbidden commands, and four ordinary ones that must pass, are part of the planted faults in Setup C3. That proves the script, not your setup. So ask the agent itself to do a forbidden thing, and see it refused in the guard’s own words. Then point the hook at a file that does not exist, and ask again: if the command now runs, a guard that is moved or deleted protects nothing, and nobody is told. If it is still refused, read who refused it. A refusal by the sandbox or by git says nothing about the hook. Put the hook back, and see the command refused once more.
 
 ## B3. Write the instruction file
 
-Put project rules in `AGENTS.md`, which many coding tools read. For Claude Code, add a `CLAUDE.md` that holds only the line `@AGENTS.md`. Gemini CLI needs the file name set in its settings. Check your tool’s documentation, then test it as below.
+Put project rules in `AGENTS.md`, an open format that many coding tools read. If your tool reads a file of its own instead, give it a local one that points to `AGENTS.md`, and do not commit it. Check your tool’s documentation, then test it as below.
 
 **What belongs in it:** the exact commands, boundaries an agent cannot see from the code, rules that differ from common practice, and actions that need a person.
 
@@ -164,9 +134,9 @@ Records: teams search and export the records they may read. Python 3.12+, SQLite
 
 ## B4. Create the reviewer agents
 
-Review needs a fresh context and no ability to edit. In Claude Code, a subagent starts without the conversation that led to it, and its tools can be limited to reading ([subagents](https://code.claude.com/docs/en/sub-agents)). In other tools, start a new session in read-only mode and paste the brief.
+Review needs a fresh context and no ability to edit. Use a subagent that starts without the conversation that led to the change and has only tools that read, or a new session in read-only mode. A brief can ask for this. Only the setting of your tool enforces it.
 
-Create three files in `.claude/agents/`, or keep them as briefs. The full texts are in Templates.
+Keep three briefs in `.agents/briefs/`, and hand them to whatever tool you use. The full texts are in Templates.
 
 | Agent | Reads | Runs when |
 | --- | --- | --- |

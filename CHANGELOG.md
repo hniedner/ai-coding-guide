@@ -17,14 +17,16 @@ The first release of the guide and its starter kit.
 
 - A setup guide in three parts and twelve standard operating procedures for building software with coding agents:
   what a person must decide and read, and what can be left to agents and checks.
-- A starter kit that holds the guide's gate, workflows, agent settings and templates as working files, with a small
-  Python and SQLite example in place of your code.
+- A starter kit that holds the guide's gate, workflows, templates, a guard for agents and three reviewer briefs as
+  working files, with a small Python and SQLite example in place of your code.
+- No AI tool is named, and none is required. `.agents/README.md` says what to set in yours.
 - `make prove`, which plants faults one at a time and requires the right check to catch each of them.
 
 **What you must do**
 
 - Clone the repository, or copy it with "Use this template". The source archives on the release page have no git
   history, and the checks refuse to run without it.
+- Set up your coding tool as `.agents/README.md` says. Until then the guard does not run.
 - Read "What has been tested" in [Start here](https://hniedner.github.io/ai-coding-guide/00-start-here/) before you
   rely on a part. Every bold entry there is a proof you still owe yourself.
 

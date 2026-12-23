@@ -7,6 +7,7 @@ export PYTHONPATH := src
 gate: static test changed secrets
 
 static:
+	sh scripts/gate/neutral.sh
 	sh scripts/gate/settings.sh
 	$(RUN) ruff format --check .
 	$(RUN) ruff check .
