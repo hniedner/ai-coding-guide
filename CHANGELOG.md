@@ -13,6 +13,51 @@ Each section below becomes the notes of its release. Its order: what changes for
 fixes with their identifiers, what is not proven, then details. A section starts with a line `## X.Y.Z` and ends before
 the next line that starts with `## `, also inside a code block.
 
+## 2026.12.1
+
+Dependencies that are out of date, and who sets the direction of a project.
+
+**What changes for you**
+
+- **Deprecated calls:** in the kit, a test now fails when it runs a call that Python or a package has announced for
+  removal. The gate refuses Python code that switches this off.
+- **Outdated packages:** [Setup A](https://hniedner.github.io/ai-coding-guide/01-setup-a-repository/) has a command for each
+  language that lists them. The procedures say when to look, and what to ask before you choose a package.
+- **Direction:** a one-page form says for whom a project is and what it will not become.
+  [SOP-01](https://hniedner.github.io/ai-coding-guide/04-sop-01-03-plan/) holds each request against
+  it, and SOP-12 does so each month with what was merged. `docs/direction.md` is the page of the sample.
+- **Rules for agents:** `AGENTS.md` asks for the simplest change that does all the issue asks. An agent asks a person
+  before it extends the scope of an issue, or builds what the direction page rules out.
+- **Evidence:** four studies on outdated versions and calls, with their limits, and six times that the owner set the
+  course of this project.
+
+**What you must do**
+
+Nothing, if you only read the guide. If you copied the kit and take over these changes, your gate can turn red:
+
+- A test that runs a deprecated call now fails. Fix the call. If it is in a package that you do not control, add one
+  line for that package to `filterwarnings` in `pyproject.toml`, below the others: the last line that matches wins.
+- A Python file that holds one of these words is now refused, also when it is harmless: `filterwarnings`, `simplefilter`,
+  `resetwarnings`, `catch_warnings`, `warnings.filters`, `recwarn`. In a test, use `pytest.warns` or
+  `pytest.deprecated_call`. For a running program, set `PYTHONWARNINGS` where it is started.
+- Replace `docs/direction.md` with a page of your own. `AGENTS.md` points to it.
+
+**Security fixes:** none.
+
+**What is not proven**
+
+- Whether agents follow the two new rules in `AGENTS.md` was not tried.
+- The commands that list outdated packages were run for Python and TypeScript only.
+- No study tested the steps of this guide, and no team has piloted the twelve procedures as a whole.
+- The limits listed for [2026.12.0](https://github.com/hniedner/ai-coding-guide/releases/tag/v2026.12.0) still hold.
+
+**Details**
+
+- `make prove` plants 113 faults, four more than before.
+- The reviewer brief and the build prompt in [Templates](https://hniedner.github.io/ai-coding-guide/11-templates/) ask
+  for deprecated packages and calls, and for the documentation of the locked version instead of memory.
+- The decision template has a line for the dates on which somebody looked at the decision again.
+
 ## 2026.12.0
 
 The first release of the guide and its starter kit.
