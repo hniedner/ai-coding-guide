@@ -117,6 +117,9 @@ for comment in "ruff: noqa" "NOQA: S602" "pyright: ignore" "pyright: basic" "pyl
   plant "check switched off by: # $comment" "model.py.*${comment%% *}" "echo 'X = 1  # $comment' >> $model" "$gate"
 done
 plant "check switched off in a file not yet added" "new.py" "true" "echo 'X = 1  # noqa' > src/records/new.py; sh scripts/gate/suppressions.sh"
+# Seven ways that let a deprecated call pass its test. Each must be found: one match alone would already turn the check red
+plant "deprecation errors switched off in a test, in seven ways" "all seven refused" "printf '%s\n' '@pytest.mark.filterwarnings(\"ignore\")' 'warnings.filterwarnings(\"ignore\")' 'warnings.simplefilter(\"ignore\")' 'with warnings.catch_warnings(action=\"ignore\"):' 'warnings.resetwarnings()' 'warnings.filters.clear()' 'config.addinivalue_line(\"filterwarnings\", \"ignore\")' > tests/test_off.py" \
+  "found=\$(sh scripts/gate/suppressions.sh) || [ \$(grep -c '^tests/test_off.py:' <<<\"\$found\") -ne 7 ] || echo all seven refused; exit 1"
 for config in ruff.toml .coveragerc pyrightconfig.json pytest.ini; do
   plant "second settings file: $config" "$config" "touch $config; mkdir -p src/deep; echo > src/deep/$config" "$gate"
 done

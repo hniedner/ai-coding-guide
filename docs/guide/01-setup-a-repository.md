@@ -178,7 +178,7 @@ forbidden_modules = ["records.store", "sqlite3"]
 
 **Stop calls that are on their way out.** Agents learn from code that may be older than the version you locked. With `filterwarnings`, a test fails when your code, or a package it calls, uses something that is announced for removal. An update of a package can therefore turn the gate red before anything is broken. Fix the call in the pull request of that update. If the call is in a package that you do not control, add one line below the others, such as `"ignore:start of the message:DeprecationWarning:name_of_the_package"`, with the reason and a date to look again. The message is read as a pattern, so copy it only up to the first bracket or colon. If the line has no effect, name the package that gives the warning instead of the one that calls. Never ignore a whole category.
 
-This finds only calls that a test runs, and only if the library warns. A call can still pass in another process, in a thread whose error nobody reads, or in code that catches every error. A marker in a test file, `pytest.mark.filterwarnings`, switches the setting off for that test, so question it in the review.
+This finds only calls that a test runs, and only if the library warns. A call can still pass in another process, in a thread whose error nobody reads, or in code that catches every error. A test can also switch the setting off for itself. The script in A4 refuses the usual ways to do that.
 
 **Close the ways around the gate.** Two independent reviewers got bad code past our own gate, although it was green and every fault we had planted was caught. Each way in was a check that reported success without looking. Three short scripts close them.
 
@@ -229,7 +229,7 @@ exit "$status"
 
 ## A4. Refuse switched-off checks
 
-An agent under pressure to get a green result may silence a rule. Search for the comments that do this, and fail when the search itself cannot run.
+An agent under pressure to get a green result may silence a rule. Search for the comments and calls that do this, and fail when the search itself cannot run.
 
 ```bash
 #!/bin/sh
@@ -247,11 +247,14 @@ refuse() {
 }
 refuse -niE '#.*(noqa|(type|mypy|pyright|basedpyright|pylint|ruff|fmt|isort):|pragma|nosec)' -- '*.py' '*.pyi'
 refuse -niE '#.*(zizmor:|shellcheck +disable)' -- .github
+refuse -nE 'filterwarnings|simplefilter|resetwarnings|catch_warnings|warnings\.filters' -- '*.py' '*.pyi'
 refuse -nIE '^(<{7}|>{7})( |$)'
 exit "$status"
 ```
 
 **Search broadly.** Our first pattern listed exact spellings and missed `# ruff: noqa`, `# pyright: ignore` and `# pragma no cover`. All of them work, and an agent would write them naturally. A false alarm in this check costs seconds, a miss costs the gate. The same holds for workflow files, and for a committed list of excused type errors, which the type checker calls a baseline.
+
+**Warnings have one place.** The third search refuses Python code that changes how warnings are handled, also when the change is harmless. If a test expects a warning, use `pytest.warns` or `pytest.deprecated_call`: both fail when the warning does not come. Everything else is a line in `pyproject.toml`, with a reason and a date. The search reads text, so it misses a call that hides behind another name. Question such code in the review.
 
 | Stack | Comments to search for |
 | --- | --- |
