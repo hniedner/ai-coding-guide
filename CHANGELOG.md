@@ -1,15 +1,19 @@
 # Changes
 
 The guide and the kit share one version. It is the `version` in `pyproject.toml`, the tag `vX.Y.Z`, and the content
-of `version.txt` on the website. A new major version means that you must change your setup, a minor one adds content,
-and a patch corrects it. Below 1.0 a minor version may also ask you to change your setup. The version stays below 1.0
-until a team has piloted the guide.
+of `version.txt` on the website.
+
+The version is a date, `YYYY.M.MICRO`: the year and the month in which the tag is pushed, and a count that starts at 0
+in each month. The month has no leading zero, because Python turns `2026.01.0` into `2026.1.0`, and the tag must equal
+the version. It is a date because you read the guide or copy the kit, and no other software depends on it: what helps
+you is to see how old the advice is. The date does not say how mature the guide is, or whether you must change your
+setup. Each section says that under "What is not proven" and "What you must do".
 
 Each section below becomes the notes of its release. Its order: what changes for you, what you must do, security
-fixes with their identifiers, then details. A section starts with a line `## X.Y.Z` and ends before the next line
-that starts with `## `, also inside a code block.
+fixes with their identifiers, what is not proven, then details. A section starts with a line `## X.Y.Z` and ends before
+the next line that starts with `## `, also inside a code block.
 
-## 0.1.0
+## 2026.12.0
 
 The first release of the guide and its starter kit.
 
