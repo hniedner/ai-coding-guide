@@ -65,16 +65,16 @@ Each part must be useful or safe on its own. Do not cut by layer, such as “dat
 
 ### Steps
 
-1. **Start the author agent read-only.** Prompt: “Read the issue and the code it touches. Write a plan. Change nothing.”
-2. **Check that the plan contains** all of these:
+1. **Look up established practice** for anything not trivial, before there is a plan. The agent reads the standard or the documentation of a leading library and links it. Memory is not a source. We infer, and have not measured, that a plan written first decides what gets looked up.
+2. **Start the author agent read-only.** Prompt: “Read the issue, the code it touches and these sources: [links]. Write a plan, and cite the source where the plan relies on it. Change nothing.”
+3. **Check that the plan contains** all of these:
    - the approach in a few sentences, and one alternative with the reason it lost
    - what already exists and will be reused
    - files to change, and files that must not change
    - the tests, each with the behaviour it proves and the layer it runs at
    - failure handling, limits and permissions
    - expected size in lines, and the order of commits
-   - what is still unknown
-3. **Look up established practice** for anything not trivial. The agent reads the standard or the documentation of a leading library and links it. Memory is not a source.
+   - what is still unknown. Look that up too, and correct the plan
 4. **Start the plan challenger** in a fresh session with the issue, the plan and the brief from Templates.
 5. **Read the objections yourself.** For each one decide: change the plan, reject with a reason, or ask the owner.
 6. **Look for a decision** that needs SOP-03: a new interface, dependency, data format, service or security boundary.
@@ -95,7 +95,7 @@ Each part must be useful or safe on its own. Do not cut by layer, such as “dat
 | The plan adds options, layers or “future” support | Ask which line of the issue needs each one. Remove the rest |
 | The challenger finds nothing | Ask what it checked and could not check. If the list is thin, run it again on the riskiest file |
 | The challenger finds 20 small things | Keep those with a realistic trigger and real harm. Drop the rest |
-| The third round still brings serious objections | The approach is wrong. Return to step 1 with a simpler idea |
+| The third round still brings serious objections | The approach is wrong. Return to step 2 with a simpler idea |
 
 ## SOP-03 Make and record a decision
 

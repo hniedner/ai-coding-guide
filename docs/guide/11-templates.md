@@ -152,7 +152,8 @@ Do not write code and do not plan the solution.
 ### Write a plan (SOP-02)
 
 ```text
-Read the issue and the code it touches. Write a plan of at most one page. Change no file.
+Read the issue, the code it touches and these sources: [links to what was looked up].
+Write a plan of at most one page, and cite the source where the plan relies on it. Change no file.
 Include: the approach and one rejected alternative; what you reuse; files to change and files that must
 not change; each test with the behaviour it proves and its layer; failure handling, limits and
 permissions; expected size and order of commits; what you do not know.
