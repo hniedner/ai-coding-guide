@@ -56,6 +56,7 @@ Date, who decided.
 - **Cost:** what gets worse
 - **Reopen if:** the observation that would change our mind
 - **Replaces:** earlier decision, if any
+- **Looked at again:** dates on which nothing had changed (SOP-12)
 ```
 ### .agents/briefs/plan-challenger.md (SOP-02)
 
@@ -94,8 +95,8 @@ Check in this order:
 2. Silent failures: swallowed errors, partial output that looks complete, empty results, hidden defaults.
 3. Tests: for each, name the one-line fault that would turn it red. What behaviour is untested?
 4. Design: boundaries, duplication, options or layers nobody asked for.
-5. Currency: packages or calls that are deprecated or replaced. Judge by the documentation of the locked version, not
-   from memory.
+5. Currency: packages or calls that are deprecated or replaced. Judge by the documentation or the installed source
+   of the locked version, not from memory. If you can read neither, say so.
 6. Security: input size, access, data separation, outside text reaching a query, page, file, log or prompt.
 
 For each finding give: severity by impact, file and line, realistic trigger, evidence, smallest fix.
@@ -154,8 +155,8 @@ For each behaviour:
 4. Simplify with tests green. Commit test and code together.
 
 Files you may change: [list]. Do not add a dependency, an option or a layer that the plan does not name.
-Use the documentation of the locked version of each package, not your memory. Report every package or call
-that you find deprecated or replaced.
+Use the documentation or the installed source of the locked version of each package, not your memory. If you
+can read neither, say so. Report every package or call that you find deprecated or replaced.
 Stop and report if the same step fails twice for the same reason, if the work reaches twice the
 estimate, or if you would have to weaken a test, a limit or a permission.
 

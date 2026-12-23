@@ -112,7 +112,7 @@ Each part must be useful or safe on its own. Do not cut by layer, such as “dat
 6. **Decide.** One named person decides, and writes one reason and the main cost.
 7. **Write what would reopen it.** For example: “more than 5 million rows, or a second consumer”.
 8. **Turn the decision into a check** where you can, such as an import rule or a size limit.
-9. **Never edit an old record.** Add a new one that names what it replaces. Only the date of a later look (SOP-12) is added to the old one.
+9. **Never edit an old record.** Add a new one that names what it replaces. The one exception is the line “Looked at again”, where SOP-12 adds dates.
 
 ### Run an experiment that can fail
 

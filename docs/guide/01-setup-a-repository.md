@@ -476,15 +476,15 @@ The number 15368 in the rule stands for GitHub Actions, so that no other program
 | Stack | Report on outdated packages |
 | --- | --- |
 | Python | `uv tree --outdated --depth 1 --all-groups` |
-| JavaScript, TypeScript | `pnpm outdated` |
+| JavaScript, TypeScript | `pnpm outdated --recursive` |
 | Java, Kotlin | `./gradlew dependencyUpdates`, a task of the Gradle versions plugin |
-| Go | `go list -m -u all` |
+| Go | `go list -m -u all`. From version 2 on, a new major version has another module path and is not shown: look at the package’s page |
 | Rust | `cargo update --dry-run --verbose` |
 | C# | `dotnet package list --outdated`, before .NET 10 `dotnet list package --outdated` |
 
-We ran only the command for Python. The others were looked up on 23 December 2026.
+For this guide we ran the commands for Python and for TypeScript. The others were looked up on 23 December 2026.
 
-**Such a report compares versions. It does not say that a project has stopped, or has a successor.** On the same day it showed nothing newer than MkDocs 1.6.1, a version from August 2024. For your main packages, read what the project says about itself (SOP-12).
+**Such a report compares versions.** Go and pnpm also mark a package that its publisher has declared deprecated. None of the reports tells you that a project has gone quiet, or what replaces it. In a test project of ours, the command for Python showed nothing newer than MkDocs 1.6.1, a version from August 2024. For your main packages, read what the project says about itself (SOP-12).
 
 ```yaml
 # .github/dependabot.yml

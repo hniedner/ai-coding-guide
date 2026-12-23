@@ -40,12 +40,12 @@ Test quality and fit with the existing codebase were the weakest areas ([MergeRe
 | Question | Measured result | Consequence |
 | --- | --- | --- |
 | Are the versions that models name safe? | Ten models, 1,000 tasks, in prompts that asked for versions. Depending on the model, 36.70% to 55.70% of the tasks got at least one version with a known weakness. Most of these weaknesses (72.27% to 91.37%) were public before the model’s knowledge ended ([May 2026](https://arxiv.org/abs/2605.06279)) | Look versions up. Do not take them from a model |
-| Does it help to ask for safe versions? | Hardly. The share of tasks fell by at most 2.2 points, and for some models it rose. With checked versions in the prompt it was 10.90% to 27.60% (same study, its Table 10) | Hand over checked versions, such as those in your lockfile |
-| Do models use replaced interfaces? | Seven models, 145 replaced interfaces. Of the completions that used the old or the new one, 25% to 38% used the old. In code that was already outdated: 70% to 90%. In up-to-date code: 9% to 18% ([revised February 2025](https://arxiv.org/abs/2406.09834)) | Clean up old calls, because models tend to continue them |
-| Can models write for a given version? | 328 problems with tests. Large commercial models solved 48% to 51%. Retrieved documentation added up to 10% for many models. Agents with web search solved 24% to 55% ([July 2025](https://arxiv.org/abs/2507.12367)) | Run the code against the locked version |
-| Does documentation help with a changed interface? | Eleven models, 270 changes. With only a description of the change, 25.36% of the outputs ignored it, and 42.55% of the others ran. With structured documentation, 66.36% of them ran ([April 2026](https://arxiv.org/abs/2604.09515)) | Give the documentation of the locked version, and still test |
+| Does it help to ask for safe versions? | Hardly. The share of tasks fell by at most 2.2 points, and for some models it rose. With checked versions in the prompt it was 10.90% to 27.60% (same study, its Table 10) | Hand over checked versions, such as those in your audited lockfile (Setup A8) |
+| Do models use replaced interfaces? | Seven models, 145 replaced interfaces. Of the completions that used the old or the new one, 25% to 38% used the old. In code that was already outdated: 70% to 90%. In up-to-date code: 9% to 18% ([revised February 2025](https://arxiv.org/abs/2406.09834)) | Keep existing code up to date, because models tend to follow the code around them |
+| Can models write for a given version? | 328 problems with tests. The best commercial models solved 48% to 51%. Retrieved documentation added 3 to 17 points for the ten models measured both ways. Agents with web search solved 24% to 47%, and 33% to 55% when they could also run the code ([July 2025](https://arxiv.org/abs/2507.12367)) | Run the code against the locked version |
+| Does documentation help with a changed interface? | Eleven models, 270 changes. With only a description of the change, 25.36% of the outputs ignored it, and 42.55% of the others ran. With structured documentation 7.13% ignored it, and 66.36% of the others ran ([April 2026](https://arxiv.org/abs/2604.09515)) | Give the documentation of the locked version, and still test |
 
-All four studies cover only Python. Three of them look at 8 to 26 libraries, and one of these only at data science and machine learning. They mostly measure a single answer, not an agent at work in a repository. The models are older than those in use now. None of them tests the steps of this guide.
+All four studies cover only Python. Three of them look at 8 to 26 libraries, and two of these only at data science and machine learning. They mostly measure a single answer, not an agent at work in a repository. The models are older than those in use now. None of them tests the steps of this guide.
 
 ## Lessons from five real projects
 
@@ -135,7 +135,7 @@ Opened and read in December 2026, in some cases through a stored copy, through p
 - [Correct code, vulnerable dependencies: a large scale measurement study of LLM-specified library versions](https://arxiv.org/abs/2605.06279), preprint, May 2026
 - [LLMs meet library evolution: evaluating deprecated API usage in LLM-based code completion](https://arxiv.org/abs/2406.09834), revised February 2025
 - [GitChameleon 2.0: evaluating AI code generation against Python library version incompatibilities](https://arxiv.org/abs/2507.12367), preprint, July 2025
-- [When LLMs lag behind: knowledge conflicts from evolving APIs in code generation](https://arxiv.org/abs/2604.09515), April 2026
+- [When LLMs lag behind: knowledge conflicts from evolving APIs in code generation](https://arxiv.org/abs/2604.09515), preprint, April 2026
 - [What to look for in a code review](https://google.github.io/eng-practices/review/reviewer/looking-for.html), Google
 
 Product documentation, opened in December 2026, in some cases through passages that a tool extracted:
@@ -145,7 +145,7 @@ Product documentation, opened in December 2026, in some cases through passages t
 
 We also read the documentation of two coding tools on permission rules, hooks, sandboxes and subagents. It is not linked, because this guide names no tool. Setup B says what to look up in your own.
 
-Tool names in Setup A for languages other than Python and TypeScript, and the branch rule in A7, come from general knowledge. They were not looked up or tested for this guide. The commands for outdated packages in A8 were looked up, and the one for Python was run.
+Tool names in Setup A for languages other than Python and TypeScript, and the branch rule in A7, come from general knowledge. They were not looked up or tested for this guide. The commands for outdated packages in A8 were looked up, and those for Python and TypeScript were run.
 
 ---
 
