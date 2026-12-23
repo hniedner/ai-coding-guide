@@ -113,7 +113,7 @@ jobs:
       contents: read # reads the list of releases
       pages: write # publishes the website
       id-token: write # proves to Pages that this workflow built it: no token is stored
-    environment: # a person approves here. That only version tags may deploy to it is a setting: README, step 8
+    environment: # a person approves here. That only version tags may deploy to it is a setting: docs/adopting.md
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     outputs:
