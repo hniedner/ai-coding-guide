@@ -41,4 +41,5 @@ The first release of the guide and its starter kit.
 - No team has piloted the twelve procedures as a whole.
 - The guide was created with AI assistance, and the agents that reviewed it were models of the same family as those
   that drafted it, so they may share their blind spots. No person outside the project has reviewed it.
+- A copy made with "Use this template" has not been tried, and the kit has not run on Windows.
 - The tools named for Java, Go, Rust and C# come from general knowledge and were not tested.
