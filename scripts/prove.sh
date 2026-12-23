@@ -23,15 +23,21 @@ file.write_text(text.replace(old, new, 1))' "$@"
 export -f swap
 
 served() { # served <folder> <command>: run the command while the folder is a website. URL in the command is its address
-  python -c 'import functools, http.server, subprocess, sys, threading
+  python -c 'import functools, http.server, os, subprocess, sys, threading
 folder, *command = sys.argv[1:]
 handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=folder)
 server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 url = f"http://127.0.0.1:{server.server_port}"
-sys.exit(subprocess.run([url if word == "URL" else word for word in command], check=False).returncode)' "$@"
+direct = {**os.environ, "NO_PROXY": "127.0.0.1", "no_proxy": "127.0.0.1"}  # a proxy cannot reach this machine
+sys.exit(subprocess.run([url if word == "URL" else word for word in command], check=False, env=direct).returncode)' "$@"
 }
 export -f served
+
+step() { # step <name of a step in release.yml>: print its script. The step must not be the last one of its job
+  sed -n "/name: $1/,/^      - /p" .github/workflows/release.yml | sed '1,/run: |/d;$d'
+}
+export -f step
 
 plant() { # plant <name> <text the output must hold> <commands that plant> <check>
   local dir="$work/$((caught + missed))" code
@@ -57,7 +63,7 @@ make gate BASE=base >"$work/out" 2>&1 || { echo "prove: the gate is red before a
 # The release checks must also let a good release pass, or their refusals below prove nothing
 tag=v$(uv version --short) && mkdir "$work/web" && echo "$tag" >"$work/web/version.txt" && echo ok >"$work/web/index.html" ||
   { echo "prove: could not make a website folder" >&2; exit 2; }
-echo '{"protection_rules":[{"type":"required_reviewers","reviewers":[{"type":"User"}]}]}' >"$work/environment"
+echo '{"protection_rules":[{"type":"branch_policy"},{"type":"required_reviewers","reviewers":[{"type":"User"}]}]}' >"$work/environment"
 { MAIN=HEAD bash scripts/release/check.sh "$tag" "$work/notes" && [ -s "$work/notes" ] && ! grep '^## ' "$work/notes" &&
   served "$work/web" bash scripts/release/live.sh URL "$tag" 1 0 && bash scripts/release/approval.sh "$work/environment"; } >"$work/out" 2>&1 ||
   { echo "prove: the release check is red before any fault"; tail -5 "$work/out"; exit 2; }
@@ -139,6 +145,24 @@ done
 # A deployment needs time to arrive: the second try must be allowed to pass. `sleep` is where the new version arrives
 plant "website that shows the version on the second try" "passed on the second try" "$site; echo old > web/version.txt" \
   "sleep() { echo v\$(uv version --short) > web/version.txt; }; export -f sleep; $live 2 0 && { echo passed on the second try; exit 1; }"
+plant "website check without a try" "could not check" "$site" "$live 0 0; [ \$? -ne 2 ] || exit 1"
+plant "site built without its version" "could not check" "swap Makefile '> site/version.txt' '> site/version.text'" "make site"
+plant "release tag with two numbers" "is not vX\.Y\.Z" "swap pyproject.toml \"version = \\\"\$(uv version --short)\\\"\" 'version = \"0.2\"'" "MAIN=HEAD bash scripts/release/check.sh v0.2"
+# Good releases that must not be refused: a check that refuses too much gets switched off
+plant "notes are the whole section, and nothing else" "notes are the whole section" "printf '# Changes\n\n## %s\n\nFirst.\n\n### Added\n\n- one\n\n## 0.0.0\n\nOlder.\n' \$(uv version --short) > CHANGELOG.md" \
+  "MAIN=HEAD $check notes && printf 'First.\n\n### Added\n\n- one\n' | cmp - notes && { echo notes are the whole section; exit 1; }"
+plant "release from an earlier state of main" "an earlier state passed" "true" \
+  "git update-ref refs/remotes/origin/main HEAD && git checkout -q HEAD~1 && $check && { echo an earlier state passed; exit 1; }"
+# A version must be newer than every release. Once as a script for `check`, once written out in `publish`, which runs
+# no project code: there `gh` is replaced by the list of releases
+for where in check publish; do
+  newer='bash scripts/release/newer.sh "$TAG" released'
+  [ "$where" = check ] || newer='gh() { cat released; }; export -f gh; bash -ec "$(step "The tag is newer than every release")"'
+  plant "release older than the last one, in $where" "v0\.9\.1 is not newer" "printf 'v0.9.0\nv0.10.0\n' > released" "export TAG=v0.9.1; $newer"
+  plant "release of a version that is released, in $where" "v0\.10\.0 is not newer" "printf 'v0.9.0\nv0.10.0\n' > released" "export TAG=v0.10.0; $newer"
+  plant "release 0.10 after 0.9, in $where" "0.10 passed" "printf 'v0.9.0\nv0.2.0\n' > released" "export TAG=v0.10.0; $newer && { echo 0.10 passed; exit 1; }"
+  plant "release beside one that is not a version, in $where" "a version passed" "printf 'website-1\nv0.1.0\n' > released" "export TAG=v0.2.0; $newer && { echo a version passed; exit 1; }"
+done
 approval='bash scripts/release/approval.sh environment'
 for rules in '[{"type":"branch_policy"}]' '[{"type":"required_reviewers","reviewers":[]}]'; do
   plant "environment where nobody has to approve: $rules" "nobody has to approve" "true" "echo '{\"protection_rules\":$rules}' > environment; $approval; [ \$? -ne 1 ] || exit 1"

@@ -5,8 +5,9 @@
 set -uo pipefail
 [ $# -ge 2 ] || { echo "usage: live.sh <url> <tag> [<tries> [<seconds between tries>]]" >&2; exit 2; }
 url=${1%/} tag=$2 tries=${3:-20} pause=${4:-30} code=2
+[[ "$tries" =~ ^[1-9][0-9]*$ ]] || { echo "release: $tries is not a number of tries: could not check" >&2; exit 2; }
 for ((try = 1; try <= tries; try++)); do # a new deployment can need some minutes to reach every server
-  if found=$(curl -fsSL --max-time 30 "$url/version.txt") && curl -fsSL --max-time 30 -o /dev/null "$url/index.html"; then
+  if found=$(curl -fsSL --max-time 10 "$url/version.txt") && curl -fsSL --max-time 10 -o /dev/null "$url/index.html"; then
     [ "$found" != "$tag" ] || { echo "release: $url shows $tag"; exit 0; }
     result="shows ${found:-nothing}, not $tag" code=1
   else

@@ -26,9 +26,9 @@ If it answers that the executable already exists, `--force` replaces that one.
 1. `uv sync --locked && make static test` proves that the starting point is green.
 2. Commit a change, then `make gate BASE=<commit to compare with>` runs every check. With nothing to compare, the
    secret scan answers "could not check" and fails: that is intended. `make audit` checks the packages.
-3. `make prove` plants 72 faults in throwaway clones, and requires the right check to catch each one (about a minute).
-   Five more cases must pass: four ordinary commands that the agent guard lets run, and a website that shows its
-   version on the second try.
+3. `make prove` plants 79 faults in throwaway clones, and requires the right check to catch each one (about a minute).
+   Eleven more cases must pass: four ordinary commands that the agent guard lets run, and seven good releases that
+   must not be refused.
    `make prove-gate` removes each line of the gate in turn, and requires `make prove` to notice (some minutes).
 4. Replace the tools in `Makefile`, `pyproject.toml`, `scripts/gate/` and the workflows with your language's. Keep the
    planted faults, and change how each one is planted.
@@ -44,19 +44,22 @@ If it answers that the executable already exists, `--force` replaces that one.
    tag rule, so that a version tag can never be moved or deleted:
    `gh api -X POST repos/OWNER/REPO/rulesets --input ruleset-tags.json`.
 8. Release: in one pull request, set the version in `pyproject.toml` (then run `uv lock`) and write its section
-   `## X.Y.Z` in `CHANGELOG.md`. After the merge, push the tag `vX.Y.Z` on `main`. `release.yml` checks that commit and
-   builds the website, then waits. Read the notes in the summary of the run, look at the commit, and approve within
-   7 days: the built site is kept that long. The checks come from the tagged commit itself, so your approval is the
-   control that this commit is the one you mean. Then it publishes the website, requires the live site to show the
-   version, and creates the GitHub Release with those notes. If the commit is at fault, use a new version number. If
-   only a step failed, rerun it. If you ship a package, use the workflow in
+   `## X.Y.Z` in `CHANGELOG.md`. In your own copy, first replace the text of its `## 0.1.0` section, which describes
+   this kit. Do not delete the section of the current version: `make prove` needs it. After the merge, push the tag
+   `vX.Y.Z` on `main`. `release.yml` checks that commit and builds the website, then waits. Read the notes in the
+   summary of the run, look at the commit, and approve within 7 days: the built site is kept that long. The checks
+   come from the tagged commit itself, so your approval is the control that this commit is the one you mean. Then it
+   publishes the website, requires the live site to show the version, and creates the GitHub Release with those
+   notes. If the commit is at fault, use a new version number. If only a step failed, rerun the failed job. If the
+   7 days have passed, rerun all jobs: that builds the site again and asks you again. If you ship a package, use the
+   workflow in
    [Setup C](https://hniedner.github.io/ai-coding-guide/03-setup-c-release-and-proof/) instead.
 
 `ci.yml` and `audit.yml` have run on GitHub. A skipped job, a reversed permission check and a pull request into
 another branch each turned `gate` red. The job `check` of `release.yml` has run on a pull request, as a rehearsal:
-without its steps that need a tag, and with the pull request's own commit in place of `main`. Those steps and the
-jobs `publish`, `verify` and `release` have not run on GitHub, and the tag rule has not been applied: the first
-version tag is their first run.
+without its steps that need a tag, and with the pull request's own commit in place of `main`. Before the
+first version tag, those steps and the jobs `publish`, `verify` and `release` had not run on GitHub, and the tag rule
+had not been applied.
 
 The guide and the kit share one version. [CHANGELOG.md](CHANGELOG.md) says what a version means, and what each one
 changed.

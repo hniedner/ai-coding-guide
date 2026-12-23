@@ -6,7 +6,8 @@ and a patch corrects it. Below 1.0 a minor version may also ask you to change yo
 until a team has piloted the guide.
 
 Each section below becomes the notes of its release. Its order: what changes for you, what you must do, security
-fixes with their identifiers, then details.
+fixes with their identifiers, then details. A section starts with a line `## X.Y.Z` and ends before the next line
+that starts with `## `, also inside a code block.
 
 ## 0.1.0
 
@@ -27,11 +28,11 @@ The first release of the guide and its starter kit.
 - Read "What has been tested" in [Start here](https://hniedner.github.io/ai-coding-guide/00-start-here/) before you
   rely on a part. Every bold entry there is a proof you still owe yourself.
 
+**Security fixes:** none.
+
 **What is not proven**
 
 - No team has piloted the twelve procedures as a whole.
-- The agents that reviewed the guide were Claude models, like its author. No person outside the project has
-  reviewed it.
+- The guide was written with Claude models, and the agents that reviewed it were Claude models too. No person
+  outside the project has reviewed it.
 - The tools named for Java, Go, Rust and C# come from general knowledge and were not tested.
-
-**Security fixes:** none.
