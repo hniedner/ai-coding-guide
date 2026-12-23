@@ -173,13 +173,13 @@ plant "tool file under a path with an umlaut" "\.cursorrules" "mkdir docs/ü; ec
 # What is committed counts, not only what lies in the working copy, and no attribute hides it
 plant "name committed, and corrected only in the working copy" "README\.md:[0-9]+" "echo 'Ask Claude.' >> README.md" \
   "swap README.md 'Ask Claude.' 'Ask it.'; refused sh scripts/gate/neutral.sh"
-plant "name in a file marked -diff" "uv\.lock:[0-9]+|uv\.lock matches" "echo 'uv.lock -diff' > .gitattributes; echo '# claude' >> uv.lock" "$neutral"
+plant "name in a file marked -diff, beside a byte that is no text" "uv\.lock:[0-9]+" "echo 'uv.lock -diff' > .gitattributes; printf '# claude \377\n' >> uv.lock" "$neutral"
 # Added past .gitignore. settings.sh refuses that too, so the check is run by itself
 plant "tool folder added although .gitignore hides it" "\.claude/added\.json" \
   "echo '.claude/' >> .gitignore; mkdir -p .claude; echo '{}' > .claude/added.json; git add -f .claude/added.json" \
   "refused sh scripts/gate/neutral.sh; [ \$? -ne 1 ] || exit 1"
 plant "name search without git" "could not run" "true" "rm -rf .git; GIT_CEILING_DIRECTORIES=\$PWD/.. sh scripts/gate/neutral.sh; [ \$? -ne 2 ] || exit 1"
-plant "a text and a file with the ordinary word cursor, in api/" "an ordinary word passed" "mkdir docs/api; echo 'The cursor moves to the next row.' > docs/api/cursor.md" \
+plant "a text and a file with the ordinary word cursor, in api/.pip/" "an ordinary word passed" "mkdir -p docs/api/.pip; echo 'The cursor moves to the next row.' > docs/api/.pip/cursor.md" \
   "$gate && { echo an ordinary word passed; exit 1; }"
 # Release
 check="bash scripts/release/check.sh v\$(uv version --short)" live="served web bash scripts/release/live.sh URL v\$(uv version --short)"

@@ -5,6 +5,7 @@
 # A tool's file that is new in .gitignore needs a look here: is its path caught?
 # If the title or link of a cited study holds a name, a person adds an exemption for that line.
 # Not for your own project if it may name its tools: then delete this script, its line in the Makefile and its planted faults.
+export LC_ALL=C # read bytes: in UTF-8, macOS finds no name in a line with a byte that is no text
 names='claude|anthropic|codex|openai|chatgpt|gemini|copilot|opencode'
 # Tools whose name is an ordinary word: only their files are refused. git prints a path with a letter like ü in quotes
 owned='(^"?|/)\.((cursor|pi)(/|"?$)|cursorrules"?$)'
@@ -16,6 +17,7 @@ texts=$(search && search --cached) || { echo "neutral: git could not run" >&2; e
 paths=$(printf '%s\n' "$files" | grep -iE "$names|$owned")
 [ $? -le 1 ] || { echo "neutral: grep could not run" >&2; exit 2; }
 [ -z "$texts$paths" ] && exit 0
-[ -z "$texts" ] || echo "neutral: a text names a tool: $(printf '%s\n' "$texts" | sort -u)" >&2
+[ -z "$texts" ] || echo "neutral: a text names a tool, in the working copy or as staged (after a correction: git add):
+$(printf '%s\n' "$texts" | sort -u)" >&2
 [ -z "$paths" ] || echo "neutral: the file of a tool is tracked: $paths" >&2
 exit 1

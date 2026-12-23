@@ -33,7 +33,8 @@ lets settings in a project override yours.
 
 Let such a hook run **your own copy**, for example in `~/.config/agents/guard.sh`, and never a file of whatever
 project is open: that would run a stranger's script with your rights. `cmp ~/.config/agents/guard.sh .agents/guard.sh`
-shows whether your copy is current. `make prove` tests the file in this folder, not your copy.
+shows whether your copy is current. `make prove` tests the file in this folder, not your copy. If other projects of
+yours allow what this guard refuses, such as a push to `main`, let the hook look first at which repository it is in.
 
 A hook that runs this file from the project itself is for a project that you trust, covers only that checkout, and
 can be changed by the agent.
