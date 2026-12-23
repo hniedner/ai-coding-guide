@@ -1,0 +1,20 @@
+#!/bin/sh
+# scripts/gate/neutral.sh: this kit belongs to no AI tool. No tracked file names one, and no tool's own files are tracked.
+# It looks for the names below in the content and the path of every tracked file, and for the paths below. Any other name
+# passes. So does a name in a picture or another binary file, in a commit message or in a text on the code host.
+# A tool's file that is new in .gitignore needs a look here: is its path caught?
+# If the title or link of a cited study holds a name, a person adds an exemption for that line.
+# Not for your own project if it may name its tools: then delete this script, its line in the Makefile and its planted faults.
+names='claude|anthropic|codex|openai|chatgpt|gemini|copilot|opencode'
+owned='(^|/)\.(cursor|pi)/|(^|/)\.cursorrules$' # tools whose name is an ordinary word: only their files are refused
+# These three must hold the names: what is ignored, what is looked for, and what is planted
+files=$(git ls-files --cached -- . ':!/.gitignore' ':!/scripts/gate/neutral.sh' ':!/scripts/prove.sh') ||
+  { echo "neutral: git could not run" >&2; exit 2; }
+texts=$(git grep -nIiE "$names" -- . ':!/.gitignore' ':!/scripts/gate/neutral.sh' ':!/scripts/prove.sh')
+[ $? -le 1 ] || { echo "neutral: git could not run" >&2; exit 2; }
+paths=$(printf '%s\n' "$files" | grep -iE "$names|$owned")
+[ $? -le 1 ] || { echo "neutral: grep could not run" >&2; exit 2; }
+[ -z "$texts$paths" ] && exit 0
+[ -z "$texts" ] || echo "neutral: a text names a tool: $texts" >&2
+[ -z "$paths" ] || echo "neutral: the file of a tool is tracked: $paths" >&2
+exit 1

@@ -57,16 +57,15 @@ Date, who decided.
 - **Reopen if:** the observation that would change our mind
 - **Replaces:** earlier decision, if any
 ```
-### .claude/agents/plan-challenger.md (SOP-02)
+### .agents/briefs/plan-challenger.md (SOP-02)
 
-For other tools, paste the text below the second line of dashes into a new read-only session.
+Hand each brief to a subagent without write tools, or paste it into a new read-only session.
 
 ```markdown
----
-name: plan-challenger
-description: Tries to prove a plan wrong by measuring, before anyone builds on it. Read-only.
-tools: Read, Grep, Glob
----
+# Plan challenger
+
+This brief is for a session with a fresh context that can read and search, but not write. Only the setting of your
+tool enforces that.
 
 Try to prove the plan wrong. Read the issue, the plan and the code it touches.
 
@@ -80,14 +79,13 @@ Try to prove the plan wrong. Read the issue, the plan and the code it touches.
 A finding needs a realistic trigger, evidence, who is harmed and the smallest fix. Rank by likelihood times
 impact. List what you checked and found sound, and what you could not check.
 ```
-### .claude/agents/reviewer.md (SOP-07)
+### .agents/briefs/reviewer.md (SOP-07)
 
 ```markdown
----
-name: reviewer
-description: Independent review of a finished change against its issue. Read-only, fresh context.
-tools: Read, Grep, Glob
----
+# Reviewer
+
+This brief is for a session with a fresh context that can read and search, but not write. Only the setting of your
+tool enforces that.
 
 You did not write this change. The author's explanation is a claim, not evidence.
 
@@ -102,14 +100,13 @@ For each finding give: severity by impact, file and line, realistic trigger, evi
 Leave out style preferences. Finish with what you verified, what you could not verify, and the most likely
 fault that every current check would miss.
 ```
-### .claude/agents/security-reviewer.md (SOP-07)
+### .agents/briefs/security-reviewer.md (SOP-07)
 
 ```markdown
----
-name: security-reviewer
-description: Reviews a change that handles input, data, access, packages or workflows. Read-only.
-tools: Read, Grep, Glob
----
+# Security reviewer
+
+This brief is for a session with a fresh context that can read and search, but not write. Only the setting of your
+tool enforces that.
 
 Review the change as an attacker with realistic access: an outside caller, a signed-in user of another team, or
 the author of a file, issue or web page the system reads.

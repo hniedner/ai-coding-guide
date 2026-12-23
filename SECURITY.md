@@ -21,7 +21,7 @@ their copy less safe than the guide says:
 
 ## What does not
 
-- **A way past the agent guard** (`.claude/hooks/guard.sh`). It is a guard against mistakes, not a security
+- **A way past the agent guard** (`.agents/guard.sh`). It is a guard against mistakes, not a security
   boundary, and the guide says so. Open a public issue. A way that the guard can reasonably stop becomes a planted
   fault.
 - **A check of the gate that a fault gets past** without any of the effects above. Open a public issue: it becomes a

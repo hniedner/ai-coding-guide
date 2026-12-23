@@ -8,8 +8,6 @@
 /.python-version @hniedner
 /.gitignore      @hniedner
 /ruleset-*.json  @hniedner
-/.claude/        @hniedner
-/.codex/         @hniedner
+/.agents/        @hniedner
 AGENTS.md        @hniedner
-CLAUDE.md        @hniedner
 /zensical.toml   @hniedner

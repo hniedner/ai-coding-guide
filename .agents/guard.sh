@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# PreToolUse hook. Exit 2 blocks the call and shows stderr to the agent; exit 0 leaves the normal permission flow.
+# .agents/guard.sh: run it before every shell command of an agent. How to set that up: .agents/README.md
+# It reads one JSON object from standard input, with the command in .tool_input.command. Exit 2 blocks the command, and
+# standard error says why. Input that it cannot read is blocked too. Exit 0 leaves the tool's own rules to decide.
 # A guard against mistakes, not a security boundary: isolation and missing credentials are the boundary.
 set -uo pipefail
 # A command wrapped over several lines with a backslash is read as one line, with single spaces

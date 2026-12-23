@@ -1,7 +1,8 @@
 # AI coding guide: starter kit
 
-A small, working example of the setup guide: one gate command, CI with an aggregate check, agent settings and
-briefs, templates, and the CSV export from the worked example. Python and SQLite stand in for your stack.
+A small, working example of the setup guide: one gate command, CI with an aggregate check, an agent guard and
+briefs, templates, and the CSV export from the worked example. Python and SQLite stand in for your stack. The kit
+belongs to no AI tool: what agents need is in `AGENTS.md` and [.agents](.agents/README.md).
 
 The guide that explains every file here is in [docs/guide](docs/guide/README.md), and as a website at
 <https://hniedner.github.io/ai-coding-guide/>. From the first release on, the website shows the latest release, not
@@ -28,24 +29,27 @@ If it answers that the executable already exists, `--force` replaces that one.
 1. `uv sync --locked && make static test` proves that the starting point is green.
 2. Commit a change, then `make gate BASE=<commit to compare with>` runs every check. With nothing to compare, the
    secret scan answers "could not check" and fails: that is intended. `make audit` checks the packages.
-3. `make prove` plants 84 faults in throwaway clones, and requires the right check to catch each one (about a minute).
-   Thirteen more cases must pass: four ordinary commands that the agent guard lets run, and nine good releases that
-   must not be refused.
+3. `make prove` plants 104 faults in throwaway clones, and requires the right check to catch each one (about a minute).
+   Fourteen more cases must pass: four ordinary commands that the agent guard lets run, an ordinary word that is also
+   the name of a tool, and nine good releases that must not be refused.
    `make prove-gate` removes each line of the gate in turn, and requires `make prove` to notice (some minutes).
 4. Replace the tools in `Makefile`, `pyproject.toml`, `scripts/gate/` and the workflows with your language's. Keep the
    planted faults, and change how each one is planted.
-5. Replace `@hniedner` in `.github/CODEOWNERS` with at least two people who own the gate.
+5. Set up your coding tool as [.agents/README.md](.agents/README.md) says. Until then a fresh clone has no guard. The gate
+   line `neutral.sh` refuses the name of any AI tool. If your project may name its tools, delete that line, the script
+   and the cases for it in `scripts/prove.sh`.
+6. Replace `@hniedner` in `.github/CODEOWNERS` with at least two people who own the gate.
    One owner alone cannot merge their own change to it.
-6. Apply the branch rule: `gh api -X POST repos/OWNER/REPO/rulesets --input ruleset-main.json`.
+7. Apply the branch rule: `gh api -X POST repos/OWNER/REPO/rulesets --input ruleset-main.json`.
    If you and your agent share one account, use `ruleset-solo.json`: nobody can approve their own pull request.
-7. Set up the release, once. In the environment `github-pages` (Settings, Environments) add a required reviewer, and
+8. Set up the release, once. In the environment `github-pages` (Settings, Environments) add a required reviewer, and
    under deployment branches and tags allow the tag pattern `v*` in place of `main`. `release.yml` refuses a tag
    while nobody has to approve. Required reviewers exist for a private repository only on GitHub Enterprise: in a
    private copy on another plan, `release.yml` refuses every tag until you delete that step, and then nobody is asked.
    Whether a private copy needs the permission `actions: read` to see its environment was not tried. Then apply the
    tag rule, so that a version tag can never be moved or deleted:
    `gh api -X POST repos/OWNER/REPO/rulesets --input ruleset-tags.json`.
-8. Release: in one pull request, set the version in `pyproject.toml` (then run `uv lock`) and write its section
+9. Release: in one pull request, set the version in `pyproject.toml` (then run `uv lock`) and write its section
    `## X.Y.Z` in `CHANGELOG.md`. In your own copy, first replace the text of its `## 0.1.0` section, which describes
    this kit. Do not delete the section of the current version: `make prove` needs it. After the merge, push the tag
    `vX.Y.Z` on `main`. `release.yml` checks that commit and builds the website, then waits. Read the notes in the

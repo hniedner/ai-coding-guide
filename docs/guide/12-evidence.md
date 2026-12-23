@@ -94,7 +94,7 @@ The owner’s correction of 29 November sums up the pattern: remove everything t
 
 ## How this guide was reviewed
 
-On 22 December 2026, agents that had not written the guide tested it. All were Claude models, like the models that drafted the guide, so they may share their blind spots. No person outside the project has reviewed it yet.
+On 22 December 2026, agents that had not written the guide tested it. All were models of the same family as those that drafted the guide, so they may share their blind spots. No person outside the project has reviewed it yet.
 
 | Test | Result | What changed |
 | --- | --- | --- |
@@ -125,8 +125,8 @@ Product documentation, opened in December 2026, in some cases through passages t
 
 - [Troubleshooting required status checks](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks), GitHub
 - [Using artifact attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations), GitHub
-- Claude Code: [permissions](https://code.claude.com/docs/en/permissions), [hooks](https://code.claude.com/docs/en/hooks), [sandboxing](https://code.claude.com/docs/en/sandboxing), [subagents](https://code.claude.com/docs/en/sub-agents)
-- [Sandbox modes and approval policies](https://learn.chatgpt.com/docs/sandboxing.md), Codex
+
+We also read the documentation of two coding tools on permission rules, hooks, sandboxes and subagents. It is not linked, because this guide names no tool. Setup B says what to look up in your own.
 
 Tool names in Setup A for languages other than Python and TypeScript, and the branch rule in A7, come from general knowledge. They were not looked up or tested for this guide.
 
