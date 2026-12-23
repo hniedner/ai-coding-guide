@@ -12,7 +12,7 @@
 ### Steps
 
 1. **List what changed** since the last release. The agent drafts, a person corrects.
-2. **Choose the version.** Breaking change: major. New behaviour: minor. Fix: patch. Compare the public interface with the last release by tool, not by memory.
+2. **Choose the version.** Breaking change: major. New behaviour: minor. Fix: patch. Compare the public interface with the last release by tool, not by memory. If nothing depends on what you ship, as with a guide or a template, a date tells its reader more: the kit’s `CHANGELOG.md` says how.
 3. **Write the notes for the user,** in this order: what changes for you, what you must do, security fixes with their identifiers, then details.
 4. **Check for open alerts:** security advisories, dependency audit, code scanning. An agent collects them. A person confirms.
 5. **Open a release pull request** with the version and notes. Review it with SOP-07.
