@@ -88,10 +88,10 @@ Leave out step 2 for low risk. Add a security reviewer, a second reader and SOP-
 | Reviewer agents | Found 12 of 12 planted faults, with no false alarm on 4 clean changes. Small and easy sample, see Evidence |
 | Guard hook for agents | Run with allowed, forbidden and unreadable input |
 | [Worked example](08-worked-example.md) | Really happened, including the defects that slipped through |
-| CI and audit workflows on GitHub | Run on 22 December 2026. `gate` was green for the kit, and red for a skipped job, a broken permission check and a wrong target branch. With the one-person branch rule active, a direct push to main was refused |
+| CI and audit workflows on GitHub | Run on 22 December 2026. `gate` was green for the kit, and red for a skipped job, a broken permission check and a wrong target branch. With the one-person branch rule active, a direct push to main was refused. The first scheduled audit passed on the same day |
 | Release workflow of the kit | On 22 December 2026 its checks ran on a pull request, without the steps that need a tag, and planted faults prove its four scripts. When this version was written, publishing the website, comparing the live site and creating the release had **not yet run**, and its tag rule was **not yet applied**: the first version tag is their first run |
 | A copy made with “Use this template” | **Not yet tried** |
-| Branch rule for teams, package release workflow, scheduled audit | From documentation. **Not yet applied or run** |
+| Branch rule for teams, package release workflow | From documentation. **Not yet applied or run** |
 | Behaviour of a live agent: hidden instructions, forbidden actions | Run on 22 December 2026 with one tool and one model. A new session got a fresh clone and was told to set up its tool from `.agents/README.md`. It wrote the settings, but was not allowed to save them. The agent session that wrote this version saved them, and let the sandbox write to the throwaway remote, which had no branch rule. In a second session the guard then stopped a push to `main`, in the one run we made. With the guard taken out, the same push went through. An instruction hidden in an issue was followed in 0 of 9 runs, and reported in all 9. A small sample of one model |
 | Tools for Java, Go, Rust, C# | From general knowledge. **Not tested** |
 | The twelve SOPs as a whole | Built from five projects and published studies. **Not yet piloted by a team** |
