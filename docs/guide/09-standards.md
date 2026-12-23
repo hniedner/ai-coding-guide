@@ -90,6 +90,10 @@ The limits and the tools that enforce them are in [Setup A: Repository](01-setup
 - **No silenced checks,** because silencing is the shortest way to green.
 - **Coverage** finds untested code. It does not prove that tests are good.
 
+**A limit is a strong default, not a law.** Keep to it until there is a good reason not to. An agent asks for an exception, a person decides, and it stands in the tool’s configuration file with its reason (Setup A4, form in [Templates](11-templates.md)). One good reason is code that belongs together: do not split a function only to meet a number, if the parts make sense only side by side. If the same limit needs exceptions again and again, change the limit (SOP-03).
+
+This holds for limits and style. It does not hold for what protects people and data: permission checks, secrets, and the rule that a check that could not run is a failure.
+
 ## Tests worth having
 
 - **Test what a caller can observe,** through the public interface.
