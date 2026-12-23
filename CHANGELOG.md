@@ -33,6 +33,6 @@ The first release of the guide and its starter kit.
 **What is not proven**
 
 - No team has piloted the twelve procedures as a whole.
-- The guide was written with Claude models, and the agents that reviewed it were Claude models too. No person
-  outside the project has reviewed it.
+- The guide was created with AI assistance, and the agents that reviewed it were models of the same family as those
+  that drafted it, so they may share their blind spots. No person outside the project has reviewed it.
 - The tools named for Java, Go, Rust and C# come from general knowledge and were not tested.

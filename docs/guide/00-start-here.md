@@ -2,6 +2,8 @@
 
 R. Hannes Niedner · first published in December 2026
 
+Created with AI assistance, under the supervision, guidance and direction of R. Hannes Niedner.
+
 **Follow the setup guide once, then run the SOPs for every change.** The guide is written for the engineers and tech leads who do the work. It covers architecture, code quality, testing, security, review, release and maintenance, and says at each step what a person must do and what can be left to agents and checks.
 
 ![Set up once, then run the same loop for every change](img/system-map.png)
