@@ -1,6 +1,6 @@
 # Roles and reliance
 
-**People own outcomes. Agents own drafts and evidence. Checks decide whether the evidence holds.** This tab defines the roles, shows how trust is built, and says how far to rely on automated code and automated review.
+**People own outcomes. Agents own drafts and evidence. Checks decide whether the evidence holds.** This part defines the roles, shows how trust is built, and says how far to rely on automated code and automated review.
 
 ## Why the system can be trusted
 

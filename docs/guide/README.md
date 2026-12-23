@@ -24,5 +24,5 @@ every script and workflow that the guide prints is a file here.
 ## Where this text comes from
 
 These files are an export of the Claude Doc in which the guide is written, taken on 22 December 2026 at commit
-`e2dea5e` of the kit. Change the guide there, then export again. An edit made only here is lost with the next export.
+`bf9d739` of the kit. Change the guide there, then export again. An edit made only here is lost with the next export.
 The pictures in `img/` are screenshots of its diagrams and charts.

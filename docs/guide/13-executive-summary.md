@@ -6,7 +6,7 @@ Dec 21, 2026 · @R. Hannes Niedner
 
 ![Output has outgrown review, and better process narrows the gap](img/review-gap.png)
 
-*Left: one enterprise, 802 developers. Middle: 6 agents, 900 attempts. Right: one agent, one repository, 70 trials per setup. Sources in the Evidence tab*
+*Left: one enterprise, 802 developers. Middle: 6 agents, 900 attempts. Right: one agent, one repository, 70 trials per setup. Sources in Evidence*
 
 ## The idea
 

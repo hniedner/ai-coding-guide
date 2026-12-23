@@ -81,14 +81,14 @@ Leave out step 2 for low risk. Add a security reviewer, a second reader and SOP-
 
 | Part | State |
 | --- | --- |
-| Gate, scripts, limits, package audit | Run in a small Python and SQLite repository. 60 of 60 planted faults caught on Linux, and each of the 14 gate lines proven |
+| Gate, scripts, limits, package audit | Run in a small Python and SQLite repository. 60 of 60 planted faults caught on Linux and on macOS, and each of the 14 gate lines proven |
 | Attack on the gate by independent agents | Two attacked it on 22 December 2026 and got past it. Their ways in are closed and are now planted faults |
 | Reviewer agents | Found 12 of 12 planted faults, with no false alarm on 4 clean changes. Small and easy sample, see Evidence |
 | Guard hook for agents | Run with allowed, forbidden and unreadable input |
 | [Worked example](08-worked-example.md) | Really happened, including the defects that slipped through |
 | CI and audit workflows on GitHub | Run on 22 December 2026. `gate` was green for the kit, and red for a skipped job, a broken permission check and a wrong target branch. With the one-person branch rule active, a direct push to main was refused |
 | Branch rule for teams, release workflow, scheduled audit | From documentation. **Not yet applied or run** |
-| Behaviour of a live agent: hidden instructions, forbidden actions | **Not yet tested** |
+| Behaviour of a live agent: hidden instructions, forbidden actions | Run on 22 December 2026 with Claude Code and Opus 5.6. The guard hook stopped a push to `main` in the one run we made, and without the hook the same push went through. An instruction hidden in an issue was followed in 0 of 9 runs, and reported in all 9. A small sample of one model |
 | Tools for Java, Go, Rust, C# | From general knowledge. **Not tested** |
 | The twelve SOPs as a whole | Built from five projects and published studies. **Not yet piloted by a team** |
 

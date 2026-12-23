@@ -1,6 +1,6 @@
 # Evidence
 
-**AI assistance now raises output in most measurements. Whether the software also gets better depends on checking, and checking has become the bottleneck.** This tab holds the published measurements, the lessons from five real projects, and the limits of both.
+**AI assistance now raises output in most measurements. Whether the software also gets better depends on checking, and checking has become the bottleneck.** This part holds the published measurements, the lessons from five real projects, and the limits of both.
 
 ## What the published studies show
 
@@ -98,9 +98,9 @@ On 22 December 2026, agents that had not written the guide tested it. All were C
 | Test | Result | What changed |
 | --- | --- | --- |
 | 16 fresh reviewers, one change each: 12 with a planted fault, 4 clean, all green in the gate | 12 of 12 found, 0 false alarms on the clean ones | Method and limits are in [Roles and reliance](10-roles-and-reliance.md) |
-| A security reviewer tried to get bad code past the gate | Succeeded in several ways: skipped tests, other spellings of suppressions, a second settings file, emptied secret rules, code outside the source folder | Three new scripts, a wider search, 25 more planted faults |
+| A security reviewer tried to get bad code past the gate | Succeeded in several ways: skipped tests, other spellings of suppressions, a second settings file, emptied secret rules, code outside the source folder | Three new scripts, a wider search, 25 more planted faults, 20 of them from the reports of two attackers |
 | A tech lead reviewer read everything and ran the kit | “Do not adopt it as the team standard yet” | Stage 1 made explicit, two gate owners, full settings printed, package waiting time, shorter path, duplicates removed |
-| First use on macOS, and review of the pull request with the kit | The proof could not plant 9 faults, and the test of the proof passed without removing a line. Review found two more false passes in the gate and two defects in the export | Planting without sed, a stated reason for every proven line, 4 more planted faults, 10 more tests |
+| First use on macOS, and review of the pull request with the kit | The proof could not plant 9 faults, and the test of the proof passed without removing a line. Review found two more false passes in the gate and two defects in the export | Planting without sed, a stated reason for every proven line, 7 more planted faults, 4 ordinary commands that the guard must let through, 16 more tests |
 
 ## Sources
 
