@@ -156,7 +156,7 @@ for name in claude ANTHROPIC Codex OpenAI ChatGPT Gemini CoPiLoT OpenCode; do
   plant "name in README.md: $name" "README\.md:[0-9]+" "echo 'Ask $name.' >> README.md" "$neutral"
 done
 chapter=docs/guide/05-sop-04-06-build.md
-plant "name in a chapter of the guide" "${chapter//./\\.}:[0-9]+" "echo 'Ask Claude.' >> $chapter" "$neutral"
+plant "name in a chapter of the guide" "${chapter//./\\.}:[0-9]+:.*now" "printf '%s\n' 'Open C:\\codex now.' >> $chapter" "$neutral" # \c ends the output of echo
 plant "name inside a longer word, in a workflow" "\.github/workflows/ci\.yml:[0-9]+" "echo '# needs ANTHROPIC_API_KEY' >> .github/workflows/ci.yml" "$neutral"
 plant "name in the lockfile" "uv\.lock:[0-9]+" "echo '# claude' >> uv.lock" "$neutral"
 # Exempt are three exact paths, not their file names and not their folders

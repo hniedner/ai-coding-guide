@@ -1,7 +1,8 @@
 #!/bin/sh
 # scripts/gate/neutral.sh: this kit belongs to no AI tool. No tracked file names one, and no tool's own files are tracked.
 # It looks for the names below in the content and the path of every tracked file, and for the paths below. Any other name
-# passes. So does a name that is drawn in a picture, in a commit message or in a text on the code host.
+# passes. So does a name that is drawn in a picture, compressed or written in UTF-16, and one in a commit message or on
+# the code host.
 # A tool's file that is new in .gitignore needs a look here: is its path caught?
 # If the title or link of a cited study holds a name, a person adds an exemption for that line.
 # Not for your own project if it may name its tools: then delete this script, its line in the Makefile and its planted faults.
@@ -17,7 +18,8 @@ texts=$(search && search --cached) || { echo "neutral: git could not run" >&2; e
 paths=$(printf '%s\n' "$files" | grep -iE "$names|$owned")
 [ $? -le 1 ] || { echo "neutral: grep could not run" >&2; exit 2; }
 [ -z "$texts$paths" ] && exit 0
-[ -z "$texts" ] || echo "neutral: a text names a tool, in the working copy or as staged (after a correction: git add):
-$(printf '%s\n' "$texts" | sort -u)" >&2
-[ -z "$paths" ] || echo "neutral: the file of a tool is tracked: $paths" >&2
+# printf and not echo: echo stops at a backslash and c, as in a path of Windows
+[ -z "$texts" ] || printf '%s\n' "neutral: a text names a tool, in the working copy or as staged (after a correction: git add):" \
+  "$(printf '%s\n' "$texts" | sort -u)" >&2
+[ -z "$paths" ] || printf '%s\n' "neutral: the file of a tool is tracked: $paths" >&2
 exit 1
