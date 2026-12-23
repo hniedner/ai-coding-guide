@@ -167,7 +167,7 @@ Agents read untrusted text, run commands and hold credentials, so they belong in
 | Untrusted branch running code on your machine | Read it first. Run it only in isolation, without secrets | Confirm that outside changes get a read-only token |
 | An agent weakening its own controls | Human approval for changes to checks, permissions and workflows | Try to merge such a change without approval |
 
-Two of the reviewed projects wait three to five days before adopting a new package release. A pushed secret counts as published: rotate it, because removing it from history does not recall copies.
+The reviewed projects wait 3 to 30 days before adopting a new package release, longest for major versions. A pushed secret counts as published: rotate it, because removing it from history does not recall copies.
 
 ## Sensitive and regulated data
 

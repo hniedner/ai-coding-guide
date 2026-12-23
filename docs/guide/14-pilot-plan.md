@@ -79,7 +79,7 @@ These are proposals. Adjust them to your baseline, but fix them in weeks 1 and 2
 | **Fix and repeat** | Safety held, but speed did not improve or review became the bottleneck |
 | **Stop** | A serious fault escaped through a layer that was reported as working, or safety measures got worse and the cause is not understood |
 
-A 90-day pilot with one team can show that the process works in practice and expose its weak points. It is too small to prove rare failures are absent. The [Roles and reliance](10-roles-and-reliance.md) tab shows how sample size limits what you can claim.
+A 90-day pilot with one team can show that the process works in practice and expose its weak points. It is too small to prove rare failures are absent. The [Roles and reliance](10-roles-and-reliance.md) part shows how sample size limits what you can claim.
 
 ## After the pilot
 
