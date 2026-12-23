@@ -89,8 +89,8 @@ These steps are for a kit that kept the guide. Without it there is no website to
 only if `release` has an environment with a required reviewer.
 
 1. In one pull request, set the version in `pyproject.toml` (then run `uv lock`) and write its section `## X.Y.Z` in
-   `CHANGELOG.md`. In your own copy, first replace the section that is there, with its heading, and the paragraph about
-   dates: both describe this kit. Do not delete the section of the current version: `make prove` needs it. Your copy can
+   `CHANGELOG.md`. In your own copy, first replace the sections that are there, with their headings, and the paragraph
+   about dates: they describe this kit. Do not delete the section of the current version: `make prove` needs it. Your copy can
    use any three numbers without leading zeros, as long as each release is higher than the last.
 2. After the merge, push the tag `vX.Y.Z` on `main`. `release.yml` checks that commit and builds the website, then waits.
 3. Read the notes in the summary of the run, look at the commit, and approve within 7 days: the built site is kept that

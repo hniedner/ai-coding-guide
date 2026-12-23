@@ -36,7 +36,7 @@ Dependencies that are out of date, and who sets the direction of a project.
 Nothing, if you only read the guide. If you copied the kit and take over these changes, your gate can turn red:
 
 - A test that runs a deprecated call now fails. Fix the call. If it is in a package that you do not control, add one
-  line for that package to `filterwarnings` in `pyproject.toml`.
+  line for that package to `filterwarnings` in `pyproject.toml`, below the others: the last line that matches wins.
 - A Python file that holds one of these words is now refused, also when it is harmless: `filterwarnings`, `simplefilter`,
   `resetwarnings`, `catch_warnings`, `warnings.filters`, `recwarn`. In a test, use `pytest.warns` or
   `pytest.deprecated_call`. For a running program, set `PYTHONWARNINGS` where it is started.
@@ -54,8 +54,9 @@ Nothing, if you only read the guide. If you copied the kit and take over these c
 **Details**
 
 - `make prove` plants 113 faults, four more than before.
-- The reviewer brief also looks for deprecated packages and calls. The decision template has a line for the dates on
-  which somebody looked at the decision again.
+- The reviewer brief and the build prompt in [Templates](https://hniedner.github.io/ai-coding-guide/11-templates/) ask
+  for deprecated packages and calls, and for the documentation of the locked version instead of memory.
+- The decision template has a line for the dates on which somebody looked at the decision again.
 
 ## 2026.12.0
 
