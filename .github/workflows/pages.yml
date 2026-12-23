@@ -1,28 +1,22 @@
 name: Pages
 
+# The website is published by release.yml, from a version tag and after a person has approved it.
+# This workflow only shows that a pull request still builds it.
 on:
-  push:
-    branches: [main]
-    paths:
-      - docs/guide/**
-      - zensical.toml
-      - pyproject.toml
-      - uv.lock
-      - .github/workflows/pages.yml
   pull_request:
     paths:
       - docs/guide/**
       - zensical.toml
       - pyproject.toml
       - uv.lock
+      - Makefile
       - .github/workflows/pages.yml
-  workflow_dispatch:
 
 permissions: {}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -36,22 +30,3 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: make site
-      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        if: github.event_name != 'pull_request'
-        with:
-          path: site
-
-  deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      pages: write # publishes the website
-      id-token: write # proves to Pages that this workflow built it
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-        id: deploy

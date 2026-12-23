@@ -94,7 +94,7 @@ The owner’s correction of 29 November sums up the pattern: remove everything t
 
 ## How this guide was reviewed
 
-On 22 December 2026, agents that had not written the guide tested it. All were Claude models, like the author, so they may share its blind spots. No person outside the project has reviewed it yet.
+On 22 December 2026, agents that had not written the guide tested it. All were Claude models, like the models that drafted the guide, so they may share their blind spots. No person outside the project has reviewed it yet.
 
 | Test | Result | What changed |
 | --- | --- | --- |

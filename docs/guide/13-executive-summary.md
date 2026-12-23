@@ -1,6 +1,8 @@
 # Executive summary
 
-Dec 21, 2026 · R. Hannes Niedner
+R. Hannes Niedner · first published in December 2026
+
+Created with AI assistance, under the supervision, guidance and direction of R. Hannes Niedner.
 
 **AI agents can now write most of your code. What is scarce is justified confidence in it.** This guide shows how to produce that confidence deliberately, at a pace people can sustain, and how to know when it is missing.
 

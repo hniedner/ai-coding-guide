@@ -40,6 +40,10 @@ prove:
 prove-gate:
 	$(RUN) bash scripts/prove-gate.sh
 
-# The website of the guide, from docs/guide into site/. A warning is an error
+# The website of the guide, from docs/guide into site/. A warning is an error.
+# version.txt is what a release compares the published website with, so the built site is asked for it at once.
+# Python writes the address of the folder: a path may hold a space or a sign that an address cannot
 site:
 	uv run --frozen --group docs zensical build --clean --strict
+	printf 'v%s\n' "$$(uv version --short)" > site/version.txt
+	bash scripts/release/live.sh "$$(uv run --frozen python -c 'import pathlib; print(pathlib.Path("site").resolve().as_uri())')" "v$$(uv version --short)" 1 0

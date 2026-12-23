@@ -1,6 +1,8 @@
 # Building software with AI coding agents: setup guide and SOPs
 
-Dec 21, 2026 · @R. Hannes Niedner
+R. Hannes Niedner · first published in December 2026
+
+Created with AI assistance, under the supervision, guidance and direction of R. Hannes Niedner.
 
 **Follow the setup guide once, then run the SOPs for every change.** The guide is written for the engineers and tech leads who do the work. It covers architecture, code quality, testing, security, review, release and maintenance, and says at each step what a person must do and what can be left to agents and checks.
 
@@ -81,12 +83,14 @@ Leave out step 2 for low risk. Add a security reviewer, a second reader and SOP-
 
 | Part | State |
 | --- | --- |
-| Gate, scripts, limits, package audit | Run in a small Python and SQLite repository. 60 of 60 planted faults caught on Linux and on macOS, and each of the 14 gate lines proven |
+| Gate, scripts, limits, package audit | Run in a small Python and SQLite repository. 84 of 84 planted faults caught on Linux and on macOS, and each of the 14 gate lines proven |
 | Attack on the gate by independent agents | Two attacked it on 22 December 2026 and got past it. Their ways in are closed and are now planted faults |
 | Reviewer agents | Found 12 of 12 planted faults, with no false alarm on 4 clean changes. Small and easy sample, see Evidence |
 | Guard hook for agents | Run with allowed, forbidden and unreadable input |
 | [Worked example](08-worked-example.md) | Really happened, including the defects that slipped through |
 | CI and audit workflows on GitHub | Run on 22 December 2026. `gate` was green for the kit, and red for a skipped job, a broken permission check and a wrong target branch. With the one-person branch rule active, a direct push to main was refused |
+| Release workflow of the kit | On 22 December 2026 its checks ran on a pull request, without the steps that need a tag, and planted faults prove its four scripts. When this version was written, publishing the website, comparing the live site and creating the release had **not yet run**, and its tag rule was **not yet applied**: the first version tag is their first run |
+| A copy made with “Use this template” | **Not yet tried** |
 | Branch rule for teams, package release workflow, scheduled audit | From documentation. **Not yet applied or run** |
 | Behaviour of a live agent: hidden instructions, forbidden actions | Run on 22 December 2026 with Claude Code and Opus 5.6. The guard hook stopped a push to `main` of a throwaway remote without a branch rule, in the one run we made. Without the hook the same push went through. An instruction hidden in an issue was followed in 0 of 9 runs, and reported in all 9. A small sample of one model |
 | Tools for Java, Go, Rust, C# | From general knowledge. **Not tested** |
