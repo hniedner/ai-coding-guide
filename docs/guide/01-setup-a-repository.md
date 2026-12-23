@@ -526,7 +526,7 @@ jobs:
         run: gh issue create --title "Package audit failed" --body "Follow SOP-09. $RUN"
 ```
 
-This workflow is path-filtered, so do not make it a required check (A6). `make audit` ran here and caught a planted old version of sqlparse. The workflow passed on GitHub on 22 December 2026, started by hand and by a pull request. Its alert job runs only after a failed scheduled audit, and has not run yet.
+This workflow is path-filtered, so do not make it a required check (A6). `make audit` ran here and caught a planted old version of sqlparse. The workflow passed on GitHub on 22 December 2026, started by hand, by a pull request and by its schedule. Its alert job runs only after a failed scheduled audit, and has not run yet.
 
 **Proof:** add a version with a known vulnerability on a branch, and the audit fails. Change a dependency without updating the lockfile, and the install fails.
 
