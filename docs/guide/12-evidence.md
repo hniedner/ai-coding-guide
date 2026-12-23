@@ -44,8 +44,22 @@ Test quality and fit with the existing codebase were the weakest areas ([MergeRe
 | Do models use replaced interfaces? | Seven models, 145 replaced interfaces. Of the completions that used the old or the new one, 25% to 38% used the old. In code that was already outdated: 70% to 90%. In up-to-date code: 9% to 18% ([revised February 2025](https://arxiv.org/abs/2406.09834)) | Keep existing code up to date, because models tend to follow the code around them |
 | Can models write for a given version? | 328 problems with tests. The best commercial models solved 48% to 51%. Retrieved documentation added 3 to 17 points for the ten models measured both ways. Agents with web search solved 24% to 47%, and 33% to 55% when they could also run the code ([July 2025](https://arxiv.org/abs/2507.12367)) | Run the code against the locked version |
 | Does documentation help with a changed interface? | Eleven models, 270 changes. With only a description of the change, 25.36% of the outputs ignored it, and 42.55% of the others ran. With structured documentation 7.13% ignored it, and 66.36% of the others ran ([April 2026](https://arxiv.org/abs/2604.09515)) | Give the documentation of the locked version, and still test |
+| Do agents declare the latest version? | Two agents, 60 tasks in six ecosystems. The version was not the latest in 42 of 146 runs of one and 54 of 139 of the other, and in every run for GitHub Actions. It always was for npm and PyPI, where the agents mostly used the package manager’s own command ([November 2026](https://arxiv.org/abs/2611.23314)) | Add a package with that command. Look up the version of whatever has no such command, such as an action |
 
-All four studies cover only Python. Three of them look at 8 to 26 libraries, and two of these only at data science and machine learning. They mostly measure a single answer, not an agent at work in a repository. The models are older than those in use now. None of them tests the steps of this guide.
+The last study covers six ecosystems, and some of the older versions in it were chosen on purpose. The other four cover only Python. Three of those look at 8 to 26 libraries, and two of these only at data science and machine learning. They mostly measure a single answer, not an agent at work in a repository, and their models are older than those in use now. None of the five tests the steps of this guide.
+
+### What agents do with the foundations of a project
+
+| Question | Measured result | Consequence |
+| --- | --- | --- |
+| Do agents continue the code they find? | Four models, six choices in a small web service built for the study. Where all existing code did it the other way, they followed it in 359 of 360 runs. To get the new way, a written rule that gave it priority worked in 59 of 60 runs, an example alone in 38, nothing in 0. In four open-source repositories such a rule raised it from 0 to 117 of 120 ([October 2026](https://arxiv.org/abs/2610.38244)) | Read the first module closely. To change a pattern, write down which one has priority |
+| Are written boundaries true? | Of 184 rules in instruction files on what may import what, 33 (18%) were broken on the day they were written, mostly by older code ([November 2026](https://arxiv.org/abs/2611.29916)) | Give each boundary a check |
+| Is it enough to look at the package you ask for? | Two agents, two models, 21 tasks written by the authors. Without a guard, every run of the three tasks that led towards a release with a known weakness ended with it installed. In one of them the weakness sat two levels below the requested package ([December 2026](https://arxiv.org/abs/2612.23238)) | Audit the whole tree, as the lockfile audit in Setup A8 does |
+| Does file size matter to agents? | 465 pull requests by agents, reviewed by an automatic pipeline with three models. Twice the lines in the reviewed files went with about 13% more tokens for two models. For the third, no clear effect. One author works for the vendor of the quality score under test ([October 2026](https://arxiv.org/abs/2610.21914)) | Keep files short |
+| Do models choose what fits? | Eight models, five kinds of project for which the authors consider Python a poor fit. In 23 of 40 pairs of model and project, Python was still used most. The language that a model recommended was the one it then used most in 7 of 40 ([ACL Findings 2026](https://arxiv.org/abs/2503.17181), first version March 2025) | Ask for options, and check what is then built |
+| Do agents work equally well with every stack? | The best of five models solved 76% to 80% of 3,011 programming problems at the first try in Python, C++, Java and JavaScript, 24% in Erlang and 21% in Racket. In 17 small applications built with coding tools, the three most common combinations of frameworks mostly worked within a few attempts, and the rarest mostly failed ([revised February 2026](https://arxiv.org/abs/2509.23261), first version September 2025) | Count this as a cost of a rare choice, and try a small part first |
+
+The first four are preprints, with small or self-made sets of tasks in two of them. The study on file size shows an association, not a cause. The last two measured older models. The consequences are our inferences. None of the studies tests the steps of this guide. We found none on how to choose a stack together with an agent, and none on private registries.
 
 ## Lessons from five real projects
 
@@ -151,6 +165,13 @@ Opened and read in December 2026, in some cases through a stored copy, through p
 - [LLMs meet library evolution: evaluating deprecated API usage in LLM-based code completion](https://arxiv.org/abs/2406.09834), revised February 2025
 - [GitChameleon 2.0: evaluating AI code generation against Python library version incompatibilities](https://arxiv.org/abs/2507.12367), preprint, July 2025
 - [When LLMs lag behind: knowledge conflicts from evolving APIs in code generation](https://arxiv.org/abs/2604.09515), preprint, April 2026
+- [Yul: bringing software supply chain security to coding agents](https://arxiv.org/abs/2611.23314), preprint, November 2026
+- [Precedent or intent? What coding agents follow when evolving existing code](https://arxiv.org/abs/2610.38244), preprint, October 2026
+- [Does the agent’s map match the territory?](https://arxiv.org/abs/2611.29916), preprint, November 2026
+- [Vetting what AI coding agents install](https://arxiv.org/abs/2612.23238), preprint, December 2026
+- [CodeHealth predicts the token cost of agentic code review](https://arxiv.org/abs/2610.21914), preprint, October 2026
+- [A study of LLMs’ preferences for libraries and programming languages](https://arxiv.org/abs/2503.17181), Findings of ACL 2026
+- [The Matthew effect of AI programming assistants](https://arxiv.org/abs/2509.23261), revised February 2026. The paper states that it is published at ICLR 2026
 - [What to look for in a code review](https://google.github.io/eng-practices/review/reviewer/looking-for.html), Google
 
 Product documentation, opened in December 2026, in some cases through passages that a tool extracted:
@@ -160,7 +181,7 @@ Product documentation, opened in December 2026, in some cases through passages t
 
 We also read the documentation of two coding tools on permission rules, hooks, sandboxes and subagents. It is not linked, because this guide names no tool. Setup B says what to look up in your own.
 
-Tool names in Setup A for languages other than Python and TypeScript, and the branch rule in A7, come from general knowledge. They were not looked up or tested for this guide. The commands for outdated packages in A8 were looked up, and those for Python and TypeScript were run.
+Tool names in Setup A for languages other than Python and TypeScript, and the branch rule in A7, come from general knowledge. They were not looked up or tested for this guide. The same is true of the advice on a private registry in A8. The commands for outdated packages in A8 were looked up, and those for Python and TypeScript were run.
 
 ---
 

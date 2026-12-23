@@ -13,6 +13,8 @@
 7. **Make failure visible.** Never turn an error into an empty result, or a missing value into a default.
 8. **Delay the abstraction.** Wait for the second real caller, and ask which requirement needs each option.
 
+**Agents continue the pattern they find,** so a person reads the first module line by line. When a pattern has to change, name the new one in `AGENTS.md` until the old one is gone. Otherwise its rule to use the patterns of the code keeps the old one alive. We infer this from one study ([Evidence](12-evidence.md)).
+
 - Example: a question about cost that removed a system
 
   In OncoSpec, the coordinating agent proposed a search engine beside the database, for good technical reasons. The owner answered that it might be more expensive than using the database alone.

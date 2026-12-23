@@ -1,8 +1,24 @@
 # Setup A: Repository and gate
 
-**At the end of this part, one command decides whether a change is acceptable, and nobody can merge around it.** Work through A1 to A8 in order. The examples use Python and GitHub. The tables show where to swap in your own stack.
+**At the end of this part, one command decides whether a change is acceptable, and nobody can merge around it.** For a new project, settle the foundations first. Then work through A1 to A8 in order. The examples use Python and GitHub. The tables show where to swap in your own stack.
 
 **You need:** administrator rights on the repository, a CI service, and two people who will own the gate. One owner alone could never merge a change to it.
+
+## Before you start a new project
+
+Settle these before the first issue. Agents continue the code they find, so the first choices become the pattern for everything after them. This table holds no new advice. It says where each part is explained.
+
+| Decide | Where it is explained |
+| --- | --- |
+| Stack: language, runtime, data store, framework | [SOP-03](04-sop-01-03-plan.md), “Work out the stack: first open, then tight” |
+| Architecture: the parts, and what may import what | [Standards](09-standards.md), “Design a component, step by step”, done once for the whole project. Each boundary becomes a check when its first module exists |
+| Packages: where they come from | A8, the first table |
+| Limits: complexity, size, coverage | A2. Write down where you deviate, and why |
+| Names, errors, comments | [Standards](09-standards.md). The formatter and the linter of A2 settle the rest |
+
+Write the result as **one** decision record (SOP-03). A part gets a record of its own when it is reopened. The kit has one for its sample, in `docs/decisions/001-foundations.md`.
+
+**Proof:** from the record alone, a second person can say which language, data store, boundaries and source of packages the project uses, and what would reopen each.
 
 ## A1. Pin the environment
 
@@ -465,13 +481,22 @@ The number 15368 in the rule stands for GitHub Actions, so that no other program
 
 ## A8. Control packages
 
-1. **Lock** every direct and indirect version.
-2. **Wait** before adopting a new release: 7 days for most, 30 for major versions. The reviewed projects use 3 to 30 days. Security fixes do not wait. Set this in the package manager too (exclude-newer in A3), because an update bot does not see what an agent installs. On our first run it refused a package that we had added ourselves less than a week after its release.
-3. **Turn off install scripts,** and allow them one package at a time. The starter kit does not do this yet, because one of its tools has to be built on installation. Until you have a setting for it, a person checks each new package.
-4. **Audit** the lockfile against an advisory database on every change to it, and daily.
-5. **Check licences** of new packages against an allowed list. In the starter kit this is a manual step of SOP-03.
-6. **Verify that a package suggested by an agent is real and intended.** In one study, at least 5.2% of packages suggested by commercial models and 21.7% by open-source models did not exist ([USENIX Security 2025](https://www.usenix.org/conference/usenixsecurity25/presentation/spracklen)). An attacker can register such a name. Existing is therefore not enough: check the owner, the source repository, the age and the documentation that recommends it.
-7. **List what is out of date,** once a month (SOP-12). The audit does not show it, because an old version need not have a known weakness. This is a report that a person reads, not a line of the gate.
+1. **Decide where packages come from,** before the first one is added (first table below).
+2. **Lock** every direct and indirect version.
+3. **Wait** before adopting a new release: 7 days for most, 30 for major versions. The reviewed projects use 3 to 30 days. Security fixes do not wait. Set this in the package manager too (exclude-newer in A3), because an update bot does not see what an agent installs. On our first run it refused a package that we had added ourselves less than a week after its release.
+4. **Turn off install scripts,** and allow them one package at a time. The starter kit does not do this yet, because one of its tools has to be built on installation. Until you have a setting for it, a person checks each new package.
+5. **Audit** the lockfile against an advisory database on every change to it, and daily.
+6. **Check licences** of new packages against an allowed list. In the starter kit this is a manual step of SOP-03.
+7. **Verify that a package suggested by an agent is real and intended.** In one study, at least 5.2% of packages suggested by commercial models and 21.7% by open-source models did not exist ([USENIX Security 2025](https://www.usenix.org/conference/usenixsecurity25/presentation/spracklen)). An attacker can register such a name. Existing is therefore not enough: check the owner, the source repository, the age and the documentation that recommends it.
+8. **List what is out of date,** once a month (SOP-12). The audit does not show it, because an old version need not have a known weakness. This is a report that a person reads, not a line of the gate.
+
+| Source of packages | When it fits | What it costs |
+| --- | --- | --- |
+| Only the standard library, for the code you ship | Small services and libraries. Not for cryptography: use a maintained library there | You write and maintain what a package would do |
+| The public registry, with the controls of this step | Most projects | Each package is code by strangers, so every point above applies |
+| A private registry or mirror as the only source | A rule or a customer demands it, or you have internal packages | Somebody has to run it. Allow no fallback to the public registry: a stranger could register the name of an internal package there. Installing needs a credential. Keep it out of jobs that run the code of a pull request (A6) and out of the agent’s environment (B1) |
+
+You can combine them. The sample uses the first for its own code and the second for its tools. We have not run the third.
 
 | Stack | Report on outdated packages |
 | --- | --- |

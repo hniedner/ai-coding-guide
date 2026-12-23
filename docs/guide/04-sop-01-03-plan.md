@@ -127,6 +127,25 @@ Each part must be useful or safe on its own. Do not cut by layer, such as “dat
 7. Say what the experiment does not show.
 8. Throw the experiment’s code away, or bring it in through SOP-05 like anything else.
 
+### Work out the stack: first open, then tight
+
+Use this before the first issue of a project, and again when its record is reopened. It is a conversation of several rounds with an agent, not one prompt.
+
+**First open**
+
+1. **Bring what you know:** the requirements, and what is there already, such as infrastructure, platforms, skills, budget and rules. Mark each as fixed or open to change. The more is fixed, the shorter this conversation will be.
+2. **Let the agent ask first.** Prompt: “Here are my requirements and what exists, each marked fixed or open. Ask me what you need to know. Then offer options, at least one of them unexpected. Write no code.” The unexpected one is something you had not thought of, or it questions what you marked as open, and says what that would cost. For each option the agent looks up what the project says about itself today (“Choose a dependency” below).
+3. **Look at the bigger picture together.** When agents write the code, building may cost less than it did. A change that was too expensive before, such as replacing an old platform, may now pay off. Estimate it again instead of repeating the old answer, and count everything: building, checking, running, moving the data, and keeping it for years.
+4. **Weigh what is popular against what fits.** Models lean towards what is popular, also where it fits badly, and they work less reliably with rare languages and frameworks ([Evidence](12-evidence.md)). Before a rare choice, let an agent build one small real part as an experiment (above).
+
+That building costs less is the view of this project’s owner, not a measurement. The savings of time in Evidence are uncertain, and checking has become the bottleneck.
+
+**Then tight**
+
+5. **Decide.** A person does. The record holds the agreed requirements, standards and stack, and links to the direction page for the scope.
+6. **Hold the agent to it.** The gate does this where a check exists. `AGENTS.md` makes the agent ask before it adds a dependency or extends the scope of an issue. The reviewer starts with the issue, and asks which new thing was not asked for (SOP-07). A named person stays accountable.
+7. **Treat a better idea as a proposal.** It reopens the record. It does not arrive inside a change.
+
 ### Choices that a person makes
 
 For these, an agent offers two or three options with a recommendation, and a person picks:
@@ -134,9 +153,9 @@ For these, an agent offers two or three options with a recommendation, and a per
 - names: the project, its commands, its public interface
 - look and tone: what users see and read
 - the structure of the interface: what comes first, what is left out
-- the first choice of a framework
+- the first choice of a language, a runtime, a data store and a framework
 
-We infer, and have not measured, that an agent which nobody asks picks what is usual and does not say so. A choice that is costly to reverse also gets a record. [Evidence](12-evidence.md) lists six times that the owner of this project set its course.
+In one study, models mostly used Python for new projects where its authors considered it a poor fit, and seldom the language that they had recommended ([Evidence](12-evidence.md)). We infer, and have not measured, that agents treat names, look and structure in the same way. A choice that is costly to reverse also gets a record. Evidence also lists six times that the owner of this project set its course.
 
 ### Choose a dependency
 
