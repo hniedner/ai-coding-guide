@@ -142,9 +142,9 @@ That building costs less, and that such a change may now pay off, is the view of
 
 **Then tight**
 
-5. **Decide.** A person does. The record holds the agreed requirements, standards and stack. The scope is on the direction page (SOP-01, step 2). Link the two to each other: `AGENTS.md` leads an agent to the direction page, and from there it finds the record.
-6. **Hold the agent to it.** The gate does this where a check exists. `AGENTS.md` tells the agent to ask before it adds a dependency or extends the scope of an issue. The reviewer starts with the issue, and asks which new thing was not asked for (SOP-07). A named person stays accountable.
-7. **Treat a better idea as a proposal.** It reopens the record. It does not arrive inside a change.
+1. **Decide.** A person does. The record holds the agreed requirements, standards and stack. The scope is on the direction page (SOP-01, step 2). Link the two to each other: `AGENTS.md` leads an agent to the direction page, and from there it finds the record.
+2. **Hold the agent to it.** The gate does this where a check exists. `AGENTS.md` tells the agent to ask before it adds a dependency or extends the scope of an issue. The reviewer starts with the issue, and asks which new thing was not asked for (SOP-07). A named person stays accountable.
+3. **Treat a better idea as a proposal.** It reopens the record. It does not arrive inside a change.
 
 ### Choices that a person makes
 
