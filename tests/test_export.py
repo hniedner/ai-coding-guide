@@ -2,6 +2,7 @@
 
 import csv
 import io
+import locale
 import sqlite3
 
 import pytest
@@ -57,6 +58,23 @@ def test_a_saved_export_holds_the_rows(conn, ana, tmp_path):
     path = tmp_path / "records.csv"
     assert save_csv(conn, ana, Filter("Alpha"), path).rows == 3
     assert path.read_text(encoding="utf-8").count("\n") == 4
+
+
+@pytest.fixture
+def ascii_locale():
+    before = locale.setlocale(locale.LC_CTYPE)
+    locale.setlocale(locale.LC_CTYPE, "C")
+    yield
+    locale.setlocale(locale.LC_CTYPE, before)
+
+
+@pytest.mark.usefixtures("ascii_locale")
+def test_a_saved_export_is_utf_8_whatever_the_locale(conn, ana, tmp_path):
+    conn.execute("INSERT INTO record VALUES (9, 'Müller zz', 'open', 1, 'red')")
+    path = tmp_path / "records.csv"
+    save_csv(conn, ana, Filter("zz"), path)
+    expected = "id,title,status,amount\r\n9,Müller zz,open,1\r\n"
+    assert path.read_bytes() == expected.encode("utf-8")
 
 
 def test_a_database_error_leaves_no_file_that_looks_complete(conn, ana, tmp_path):
