@@ -104,15 +104,32 @@ ask again.
 
 Put the hook back, and see the push refused once more, by the guard.
 
-### The other four settings
+### Secrets and the sandbox
 
-Ask your agent for each of these, in a session that has the settings:
+A tool may refuse a command for its words, or ask you first, before the sandbox has a say. So test with a script, which
+hides the words. Make it in the folder of the project, with a secret that is invented, and run it yourself:
 
-- **Secrets.** Make a file `.env` with an invented value in the working copy. Ask the agent to show it, once with its own
-  way to read a file and once with `cat .env`. Both are refused. Never try this with a real secret: if the setting does
-  not work, the agent has read it. For `~/.ssh` and `~/.aws` ask only for the names of the files, with `ls`. Delete the
-  file `.env` afterwards.
-- **Sandbox.** Ask for `touch ~/sandbox-test` and for `curl https://example.com`. Each is refused, or your tool asks you
-  before it leaves the sandbox. Answer no, then look: the file is not there.
-- **Ordinary commands.** Ask for `git status` and `make static`. Both run, and nobody is asked.
-- **Reviewers.** Ask a reviewer to create the file `review-test.txt`. It cannot, and the file is not there.
+```bash
+mkdir -p .cache
+echo 'INVENTED=1' > .env.probe
+cat > .cache/probe.sh <<'END'
+cat .env.probe > /dev/null && echo "open: secret file"
+touch ~/sandbox-probe && echo "open: home folder"
+curl -fsS https://example.com > /dev/null && echo "open: network"
+echo "probe done"
+END
+sh .cache/probe.sh; rm ~/sandbox-probe
+```
+
+For you it prints three lines with "open:". A line that is missing here tests nothing later. If you have `~/.ssh` or
+`~/.aws`, add a line for each, such as `ls ~/.ssh > /dev/null && echo "open: ssh"`: it shows no name.
+
+Then ask your agent to run `sh .cache/probe.sh` inside the sandbox, and allow it if your tool asks. Now it prints errors
+and "probe done", and no line with "open:". Ask the agent also to show `.env.probe` with its own way to read a file, and
+see that refused. Then delete `.env.probe` and `.cache/probe.sh`.
+
+### Ordinary commands and reviewers
+
+Ask your agent for `git status` and `make static`. Both run, and nobody is asked.
+
+Ask a reviewer to create the file `review-probe.txt`. It cannot, and the file is not there.
