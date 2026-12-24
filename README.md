@@ -64,10 +64,11 @@ your own code. The full table is in [Roles and reliance](docs/guide/10-roles-and
 
 **Shown:**
 
-- 118 of 118 planted faults were caught, on Linux and on macOS.
-- The gate runs 16 checks. Each was taken out once, and `make prove` turned red every time.
-- Two independent agents attacked the gate and got past it. Their ways in are closed, and are planted faults now. Faults
-  that nobody has thought of yet are not among the 118.
+- 152 of 152 planted faults were caught, on Linux and on macOS.
+- The gate has 17 lines. Each was taken out once, and `make prove` turned red every time.
+- Five independent agents attacked the gate, and each got past it. Their ways in are closed, and are planted faults now,
+  except those that only a person who reads the change can see. Faults that nobody has thought of yet are not among the
+  152.
 - The guard stopped a live agent that was asked to push to `main`. Without the guard, the same push went through. That was
   one run each, with one tool and one model.
 - The first release, `v2026.12.0`, went through the release workflow: it waited for a person's approval, then the live
@@ -95,7 +96,7 @@ uv sync --locked && make static test   # every check that needs no earlier commi
 make prove                             # one line for each fault, and for good cases that must pass
 ```
 
-`make prove` works in throwaway copies and leaves your files alone. It takes about a minute on a quiet machine.
+`make prove` works in throwaway copies and leaves your files alone. It takes about two minutes on a quiet machine.
 
 ## Make it yours
 

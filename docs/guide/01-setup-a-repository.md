@@ -82,7 +82,8 @@ RUN ?= uv run --frozen
 export PYTHONPATH := src
 
 .PHONY: gate static test changed secrets audit prove prove-gate
-gate: static test changed secrets
+# the secret scan comes first: it runs before any test of the change
+gate: secrets static test changed
 
 static:
 	sh scripts/gate/settings.sh
@@ -96,7 +97,8 @@ static:
 	$(RUN) zizmor --offline --quiet .github
 
 test:
-	$(RUN) python -m pytest --cov --cov-report=term --cov-report=xml --junitxml=tests.xml
+	rm -f tests.xml coverage.xml
+	$(RUN) pytest --cov --cov-report=term --cov-report=xml --junitxml=tests.xml
 	sh scripts/gate/ran.sh
 
 changed:
@@ -171,6 +173,10 @@ filterwarnings = [ # a call that is on its way out fails its test. The last line
     "error::DeprecationWarning",
     "error::PendingDeprecationWarning",
     "error::FutureWarning",
+    # what goes wrong where no test looks: in a thread, while an object is deleted, in a coroutine that nobody awaits
+    "error::pytest.PytestUnhandledThreadExceptionWarning",
+    "error::pytest.PytestUnraisableExceptionWarning",
+    "error:coroutine .* was never awaited:RuntimeWarning",
 ]
 
 [tool.coverage.run]
@@ -194,46 +200,65 @@ forbidden_modules = ["records.store", "sqlite3"]
 
 **Stop calls that are on their way out.** Agents learn from code that may be older than the version you locked. With `filterwarnings`, a test fails when your code, or a package it calls, uses something that is announced for removal. An update of a package can therefore turn the gate red before anything is broken. Fix the call in the pull request of that update. If the call is in a package that you do not control, add one line below the others, such as `"ignore:start of the message:DeprecationWarning:name_of_the_package"`, with the reason and a date to look again. The message is read as a pattern, so copy it only up to the first bracket or colon. If the line has no effect, name the package that gives the warning instead of the one that calls. Never ignore a whole category.
 
-This finds only calls that a test runs, and only if the library warns. A call can still pass in another process, in a thread whose error nobody reads, or in code that catches the error. A test can also switch the setting off for itself. The script in A4 refuses the usual ways to do that.
+This finds only calls that a test runs, and only if the library warns. A call can still pass in another process, or in code that catches the error. A test can also switch the setting off for itself. The script in A4 refuses the usual ways to do that.
+
+The last three lines are for tests that fail where nobody looks. A failed assertion in a thread, or in a coroutine that is never awaited, otherwise leaves the test green.
 
 **Close the ways around the gate.** Two independent reviewers got bad code past our own gate, although it was green and every fault we had planted was caught. Each way in was a check that reported success without looking. Three short scripts close them.
 
-**1. One settings file, with an owner.** Most tools prefer their own file to `pyproject.toml`. A one-line `ruff.toml` switched the security rules off, and nobody who owns the gate would have been asked. Linters also skip files that `.gitignore` names, even committed ones.
+**1. One settings file, with an owner.** Most tools prefer their own file to `pyproject.toml`. A one-line `ruff.toml` switched the security rules off, and nobody who owns the gate would have been asked. Linters also skip files that `.gitignore` or `.ignore` names, even committed ones. `make` prefers a `GNUmakefile` to your `Makefile`, and `uv` prefers a `uv.toml`.
 
 ```bash
 #!/bin/sh
-# scripts/gate/settings.sh: the tools read their settings from ./pyproject.toml and from nowhere else
-files=$(git ls-files --cached --others --exclude-standard) || { echo "settings: git could not run" >&2; exit 2; }
-hidden=$(git ls-files --cached --ignored --exclude-standard) || exit 2
-rivals=$(printf '%s\n' "$files" | grep -E '(^|/)(\.?ruff\.toml|\.coveragerc[^/]*|(based)?pyrightconfig\.json|\.?pytest\.(ini|toml)|tox\.ini|setup\.cfg|\.?pylintrc[^/]*|\.importlinter|\.gitleaks[^/]*|\.?zizmor\.ya?ml|actionlint\.ya?ml)$|/pyproject\.toml$|(^|/)\.basedpyright/')
+# scripts/gate/settings.sh: the tools read their settings from ./pyproject.toml and from nowhere else.
+# A second settings file, a list of excused type errors, or an ignored file that is committed anyway, would switch checks off without an owner.
+files=$(git -c core.quotePath=false ls-files --cached --others --exclude-standard) || { echo "settings: git could not run" >&2; exit 2; }
+hidden=$(git -c core.quotePath=false ls-files --cached --ignored --exclude-standard) || exit 2
+rivals=$(printf '%s\n' "$files" | grep -E '(^|/)(\.?ruff\.toml|\.coveragerc[^/]*|(based)?pyrightconfig\.json|\.?pytest\.(ini|toml)|tox\.ini|setup\.cfg|\.?pylintrc[^/]*|\.importlinter|\.gitleaks[^/]*|\.?zizmor\.ya?ml|actionlint\.ya?ml)$|(^|/)(uv\.toml|\.(rg)?ignore)$|^(GNUm|m)akefile$|/pyproject\.toml$|(^|/)\.basedpyright/')
 [ -z "$rivals$hidden" ] && exit 0
 [ -z "$rivals" ] || echo "settings: second settings file: $rivals" >&2
 [ -z "$hidden" ] || echo "settings: committed although .gitignore hides it from the tools: $hidden" >&2
 exit 1
 ```
 
-**2. Every test ran.** A failing permission test marked as skipped, or as expected to fail, left the gate green at 100% coverage.
+**2. Every test ran.** A failing permission test marked as skipped, or as expected to fail, left the gate green at 100% coverage. So did a test in a file or class whose name pytest does not know, because pytest says nothing about it, and code that changed the exit code of pytest. So the script believes the report, and looks there for every test that is written in `tests/`. A helper there whose name starts with `test_`, and that is no fixture, needs another name. So does a test in a base class that every subclass replaces.
 
 ```bash
 #!/bin/sh
-# scripts/gate/ran.sh: no test was skipped or excused. pytest counts an expected failure as skipped in its report
+# scripts/gate/ran.sh: every test in tests/ ran, and none failed, was skipped or excused. The report counts, not the exit
+# code of pytest, which other code can change. pytest counts an expected failure as skipped.
 [ -s tests.xml ] || { echo "ran: no test report: could not check" >&2; exit 2; }
-grep -q ' skipped="0"' tests.xml && exit 0
-echo "ran: a test was skipped or marked as expected to fail" >&2
-exit 1
+status=0
+# In a message of a test the report writes < as &lt;, so only pytest's own line starts with <testsuite
+if ! grep -qE '<testsuite [^>]* errors="0" failures="0" skipped="0" ' tests.xml; then
+  echo "ran: a test failed, was skipped or marked as expected to fail" >&2; status=1
+fi
+# pytest says nothing about a test it does not find, in a file or a class whose name it does not know. A fixture is no test
+names=$(find tests -name '*.py' -exec awk '/^ *@([A-Za-z_]+[.])?fixture([^A-Za-z0-9_]|$)/ {fixture = 1}
+  /^ *(async +)?def / {if (!fixture && match($0, /def +test_[A-Za-z0-9_]+/)) {name = substr($0, RSTART, RLENGTH); sub(/def +/, "", name); print name}; fixture = 0}' {} +) || exit 2
+# Two files may hold a test of the same name, so each name must have run as often as it is written
+found=$(grep -oE 'classname="[^"]*" name="test_[A-Za-z0-9_]+' tests.xml | sort -u | sed 's/.*"/ran /')
+printf '%s\n' "$found" "$names" | awk '$1 == "ran" {ran[$2]++; next} NF {written[$1]++}
+  END {for (name in written) if (ran[name] < written[name]) {print "ran: " name " is in tests/ and did not run. If it is no test, give it another name"; bad = 1}; exit bad}' >&2 || status=1
+exit "$status"
 ```
 
 If some tests can only run on one platform, let the gate owners keep a list of them, and compare with that list.
 
-**3. Every changed file was measured.** When a changed file is missing from the coverage report, `diff-cover` prints “No lines with coverage information in this diff” and passes.
+**What protects your tests,** in this order: the report that this script reads, the words that A4 refuses, and a person who reads the change. The third is the real control. No list of words is complete, a fixture can change what a test sees, and a test that is deleted or asserts less leaves the gate green.
+
+**3. Every changed file was measured.** When a changed file is missing from the coverage report, `diff-cover` prints “No lines with coverage information in this diff” and passes. It does the same for a file whose lines an attribute in `.gitattributes` hides.
 
 ```bash
 #!/bin/sh
-# scripts/gate/measured.sh <base>: every changed Python file outside tests appears in the coverage report
-changed=$(git diff --name-only --diff-filter=d --merge-base "$1" -- '*.py' ':!tests/') || exit 2
+# scripts/gate/measured.sh <base>: every changed Python file outside tests appears in the coverage report.
+# diff-cover passes when a file is missing from it, so one `omit` line, or another folder, would hide new code.
+changed=$(git -c core.quotePath=false diff --name-only --diff-filter=d --merge-base "$1" -- '*.py' ':!tests/') || exit 2
 [ -s coverage.xml ] || { echo "measured: no coverage report: could not check" >&2; exit 2; }
 status=0
 for file in $changed; do
+  # An attribute such as `-diff` in .gitattributes takes the lines out of the comparison
+  git check-attr diff -- "$file" | grep -q ': unset$' && { echo "measured: .gitattributes hides the lines of $file" >&2; status=1; }
   grep -qF "filename=\"$file\"" coverage.xml && continue
   echo "measured: $file is not in the coverage report" >&2
   status=1
@@ -249,9 +274,8 @@ An agent under pressure to get a green result may silence a rule. Search for the
 
 ```bash
 #!/bin/sh
-# scripts/gate/suppressions.sh
-# git grep exits 0 for a match, 1 for none and above 1 for its own error:
-# a bare `!` would read an error as a pass.
+# scripts/gate/suppressions.sh: no comment or call switches a check off, and no merge conflict is left behind.
+# git grep exits 0 for a match, 1 for none and above 1 for its own error: a bare `!` would read an error as a pass.
 status=0
 refuse() {
   git grep --untracked "$@"
@@ -262,15 +286,23 @@ refuse() {
   esac
 }
 refuse -niE '#.*(noqa|(type|mypy|pyright|basedpyright|pylint|ruff|fmt|isort):|pragma|nosec)' -- '*.py' '*.pyi'
-refuse -niE '#.*(zizmor:|shellcheck +disable)' -- .github
+refuse -niE '#.*(zizmor:|shellcheck +disable)|continue-on-error["'\'']? *:' -- .github
 refuse -nE 'filterwarnings|simplefilter|resetwarnings|catch_warnings|warnings\.filters|recwarn' -- '*.py' '*.pyi'
+refuse -nE 'no_type_check|not TYPE_CHECKING' -- '*.py' '*.pyi'
+# Hooks of pytest belong in conftest.py, which has an owner. There too, none may report a failed test as passed. ran.sh
+# finds a test that a hook leaves out
+refuse -nE 'def pytest_|pytest_plugins' -- 'tests/*.py' ':!*conftest.py'
+refuse -nE 'pytest_(pyfunc_call|runtest_)' -- '*.py' '*.pyi'
 refuse -nIE '^(<{7}|>{7})( |$)'
+[ "$status" -eq 0 ] || echo "suppressions: these lines can hide a fault. An exception belongs in the settings, which have an owner" >&2
 exit "$status"
 ```
 
 **Search broadly.** Our first pattern listed exact spellings and missed `# ruff: noqa`, `# pyright: ignore` and `# pragma no cover`. All of them work, and an agent would write them naturally. A false alarm in this check costs seconds, a miss costs the gate. The same holds for workflow files, and for a committed list of excused type errors, which the type checker calls a baseline.
 
 **Warnings have one place.** The third search refuses Python code that changes how warnings are handled, also when the change is harmless. If your own code gives a warning on purpose, test it with `pytest.warns` or `pytest.deprecated_call`: both fail when the warning does not come. Never put them around a call that you should replace. Every other exception for the tests is a line in `pyproject.toml`, with a reason and a date. If the running program must hide a warning from its users, set `PYTHONWARNINGS` where the program is started. The search reads text, so it misses a call that hides behind another name. Question such code in the review.
+
+**Hooks of pytest.** They belong in `conftest.py`, which has an owner, and the script refuses them elsewhere in `tests/`. It refuses the hooks that can report a failed test as passed in `conftest.py` too. Other hooks may stay there: `ran.sh` finds a test that they leave out. If your project needs a refused one, for example to save a picture of a failed page, the gate owner narrows the pattern, and adds a planted fault (Setup C3) which shows that the other hooks are still refused.
 
 | Stack | Comments to search for |
 | --- | --- |
@@ -322,6 +354,7 @@ A required check must never pass because work was skipped. GitHub reports a job 
 
 ```yaml
 name: CI
+
 on:
   pull_request:
     types: [opened, synchronize, reopened, edited] # edited: the target branch may change
@@ -329,17 +362,18 @@ on:
     branches: [main]
 
 permissions: {}
+
 defaults:
   run:
     shell: bash
 
+# A newer push cancels the older run of the same pull request. Each push to main keeps its own run.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 env:
   BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-  HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
 
 jobs:
   checks:
@@ -350,25 +384,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          fetch-depth: 0 # the changed-line check and the secret scan need the history
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - run: uv sync --locked
-      - run: make static test
-      - run: make changed BASE="$BASE"
-      - name: Audit the packages if the lockfile changed
-        run: git diff --quiet "$BASE" -- uv.lock || make audit
-
-  secrets:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
       - name: Install the pinned scanner
         env:
           VERSION: 8.30.1
@@ -380,11 +398,49 @@ jobs:
           echo "${SHA256}  ${RUNNER_TEMP}/${file}" | sha256sum --check --strict
           tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP" gitleaks
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
-      - run: bash scripts/gate/secrets.sh "$BASE" "$HEAD"
+      - run: uv sync --locked
+      - name: Every check of the gate
+        run: | # the command that people and agents run. It goes on after a failed part: a fault in one part hides none in another
+          make -f Makefile --keep-going gate BASE="$BASE"
 
+  # A job of its own: it reports also when the gate is red, and no test of the change has run before it
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Install the pinned scanner
+        env:
+          VERSION: 8.30.1
+          SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          file="gitleaks_${VERSION}_linux_x64.tar.gz"
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/$file" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/${file}"
+          echo "${SHA256}  ${RUNNER_TEMP}/${file}" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP" gitleaks
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - run: uv sync --locked
+      - name: Audit the packages if the lockfile changed
+        run: |
+          git diff --quiet "$BASE" -- uv.lock || make audit
+      - name: Prove the gate again if one of its files changed
+        run: | # the list is the gate section of CODEOWNERS before this change. If it cannot be read, prove
+          git show "$BASE:.github/CODEOWNERS" |
+            awk 'on && NF {print ($1 ~ /^\// ? substr($1, 2) : ":(glob)**/" $1)} /^# The gate/ {on = 1} END {exit !on}' |
+            xargs git diff --quiet "$BASE" -- || make prove
+
+  # The one check the branch rule requires. GitHub reports a skipped job as a success, so this job
+  # always runs and accepts nothing but "success" from every job it needs.
   gate:
     if: always()
-    needs: [checks, secrets]
+    needs: [checks, proof]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
@@ -399,6 +455,10 @@ jobs:
           echo "$RESULTS" | jq -e 'length > 0 and all(.[]; .result == "success")' > /dev/null
 ```
 
+**Why `make gate` itself, with `--keep-going`?** A check that you add to `gate` then runs here too. Without the flag, `make` stops at the first failure, and a badly formatted file hides a failing test. The secret scan comes first, because the tests are code of the change: once they have run, they could have changed the scanner.
+
+**Why prove the gate again?** Somebody can take a check out of the `Makefile`, and the gate stays green. The planted faults of Setup C3 notice it, so CI plants them when a file of the gate changes. Until you have them, leave this step out. It has a job of its own, so that it reports also when the gate is red. The list of these files is the gate section of `CODEOWNERS` (A7), as it was before the change. This does not replace the gate owner: a pull request that weakens the gate and its proof together can be green, and a new check without a planted fault is unproven.
+
 **Why the check on the target branch?** A pull request into another branch is compared with that branch only. If it is later pointed at `main`, its green result would cover just the last part of the change.
 
 Rules for every workflow:
@@ -411,7 +471,7 @@ Rules for every workflow:
 
 The very first push to `main` has no earlier commit, so the comparison steps fail there once. That is the third result at work.
 
-**Proof:** open a throwaway pull request, and break one thing at a time. We did this on GitHub on 22 December 2026:
+**Proof:** open a throwaway pull request, and break one thing at a time. We did this on GitHub on 22 December 2026, when the secret scan was still a job of its own:
 
 | Change | `gate` |
 | --- | --- |
@@ -419,6 +479,8 @@ The very first push to `main` has no earlier commit, so the comparison steps fai
 | Target is another branch | Red. After changing the target to `main`, it ran again and was green |
 | `secrets` skipped by a condition | Red, although `checks` was green |
 | Permission check reversed | Red |
+
+On 24 December 2026 we took one line out of the `Makefile` in a throwaway pull request, with the workflow above. `checks` stayed green, `proof` was red, and so was `gate`.
 
 For the skipped job, use a condition such as `if: github.event_name == 'push'`. With `if: false` the workflow linter fails too, and you learn nothing about the skip.
 
@@ -452,7 +514,8 @@ Then give the gate its own owners in `.github/CODEOWNERS`:
 
 ```text
 *                  @your-org/maintainers
-# The gate: its commands, its limits, its workflows, and the rules agents follow
+# The gate: its commands, its limits, its workflows, and the rules agents follow. ci.yml reads the lines below: a path
+# that starts with /, or the name of a file
 /.github/          @your-org/gate-owners
 /scripts/          @your-org/gate-owners
 /Makefile          @your-org/gate-owners
@@ -460,9 +523,10 @@ Then give the gate its own owners in `.github/CODEOWNERS`:
 /uv.lock           @your-org/gate-owners
 /.python-version   @your-org/gate-owners
 /.gitignore        @your-org/gate-owners
-/ruleset-main.json @your-org/gate-owners
+/ruleset-*.json    @your-org/gate-owners
 /.agents/          @your-org/gate-owners
 AGENTS.md          @your-org/gate-owners
+conftest.py        @your-org/gate-owners
 ```
 
 The number 15368 in the rule stands for GitHub Actions, so that no other program can report a result named `gate`. Our runs on GitHub reported this number.
@@ -529,17 +593,16 @@ updates:
       minor-and-patch: { update-types: [minor, patch] }
 ```
 
-Run the audit as its own workflow. A new advisory can appear without any change of yours, and it should not block unrelated work. It should tell the owner named in SOP-09.
+CI audits when the lockfile changes (A6). Run the daily audit as a workflow of its own. A new advisory can appear without any change of yours, and it should not block unrelated work. It should tell the owner named in SOP-09.
 
 ```yaml
 # .github/workflows/audit.yml
 name: Audit
+
 on:
   schedule:
     - cron: "17 5 * * *"
   workflow_dispatch:
-  pull_request:
-    paths: [uv.lock]
 
 permissions: {}
 
@@ -577,7 +640,7 @@ jobs:
         run: gh issue create --title "Package audit failed" --body "Follow SOP-09. $RUN"
 ```
 
-This workflow is path-filtered, so do not make it a required check (A6). `make audit` ran here and caught a planted old version of sqlparse. The workflow passed on GitHub on 22 December 2026, started by hand, by a pull request and by its schedule. Its alert job runs only after a failed scheduled audit, and has not run yet.
+This workflow does not run on pull requests, so do not make it a required check (A6). `make audit` ran here and caught a planted old version of sqlparse. The workflow passed on GitHub on 22 December 2026, started by hand, by a pull request and by its schedule. Its alert job runs only after a failed scheduled audit, and has not run yet.
 
 **Proof:** add a version with a known vulnerability on a branch, and the audit fails. Change a dependency without updating the lockfile, and the install fails.
 

@@ -1,5 +1,6 @@
 *                @hniedner
-# The gate: its commands, its limits, its workflows, and the rules agents follow
+# The gate: its commands, its limits, its workflows, and the rules agents follow. ci.yml reads the lines below: a path
+# that starts with /, or the name of a file
 /.github/        @hniedner
 /scripts/        @hniedner
 /Makefile        @hniedner
@@ -10,4 +11,5 @@
 /ruleset-*.json  @hniedner
 /.agents/        @hniedner
 AGENTS.md        @hniedner
+conftest.py      @hniedner
 /zensical.toml   @hniedner

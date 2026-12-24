@@ -19,7 +19,6 @@ concurrency:
 
 env:
   BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-  HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
 
 jobs:
   checks:
@@ -33,22 +32,6 @@ jobs:
           fetch-depth: 0 # the changed-line check and the secret scan need the history
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - run: uv sync --locked
-      - run: make static test
-      - run: make changed BASE="$BASE"
-      - name: Audit the packages if the lockfile changed
-        run: git diff --quiet "$BASE" -- uv.lock || make audit
-
-  secrets:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
       - name: Install the pinned scanner
         env:
           VERSION: 8.30.1
@@ -60,13 +43,49 @@ jobs:
           echo "${SHA256}  ${RUNNER_TEMP}/${file}" | sha256sum --check --strict
           tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP" gitleaks
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
-      - run: bash scripts/gate/secrets.sh "$BASE" "$HEAD"
+      - run: uv sync --locked
+      - name: Every check of the gate
+        run: | # the command that people and agents run. It goes on after a failed part: a fault in one part hides none in another
+          make -f Makefile --keep-going gate BASE="$BASE"
+
+  # A job of its own: it reports also when the gate is red, and no test of the change has run before it
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Install the pinned scanner
+        env:
+          VERSION: 8.30.1
+          SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          file="gitleaks_${VERSION}_linux_x64.tar.gz"
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/$file" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/${file}"
+          echo "${SHA256}  ${RUNNER_TEMP}/${file}" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP" gitleaks
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - run: uv sync --locked
+      - name: Audit the packages if the lockfile changed
+        run: |
+          git diff --quiet "$BASE" -- uv.lock || make audit
+      - name: Prove the gate again if one of its files changed
+        run: | # the list is the gate section of CODEOWNERS before this change. If it cannot be read, prove
+          git show "$BASE:.github/CODEOWNERS" |
+            awk 'on && NF {print ($1 ~ /^\// ? substr($1, 2) : ":(glob)**/" $1)} /^# The gate/ {on = 1} END {exit !on}' |
+            xargs git diff --quiet "$BASE" -- || make prove
 
   # The one check the branch rule requires. GitHub reports a skipped job as a success, so this job
   # always runs and accepts nothing but "success" from every job it needs.
   gate:
     if: always()
-    needs: [checks, secrets]
+    needs: [checks, proof]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}

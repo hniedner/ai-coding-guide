@@ -35,6 +35,10 @@ filterwarnings = [ # a call that is on its way out fails its test. The last line
     "error::DeprecationWarning",
     "error::PendingDeprecationWarning",
     "error::FutureWarning",
+    # what goes wrong where no test looks: in a thread, while an object is deleted, in a coroutine that nobody awaits
+    "error::pytest.PytestUnhandledThreadExceptionWarning",
+    "error::pytest.PytestUnraisableExceptionWarning",
+    "error:coroutine .* was never awaited:RuntimeWarning",
 ]
 
 [tool.coverage.run]

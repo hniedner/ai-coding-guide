@@ -1,10 +1,11 @@
 # One command for people, agents and CI. Each line is one check; make stops at the first failure.
+# The secret scan comes first: it runs before any test of the change
 BASE ?= origin/main
 RUN ?= uv run --frozen
 export PYTHONPATH := src
 
 .PHONY: gate static test changed secrets audit prove prove-gate site
-gate: static test changed secrets
+gate: secrets static test changed
 
 static:
 	sh scripts/gate/neutral.sh
@@ -20,7 +21,8 @@ static:
 	$(RUN) zizmor --offline --quiet .github
 
 test:
-	$(RUN) python -m pytest --cov --cov-report=term --cov-report=xml --junitxml=tests.xml
+	rm -f tests.xml coverage.xml
+	$(RUN) pytest --cov --cov-report=term --cov-report=xml --junitxml=tests.xml
 	sh scripts/gate/ran.sh
 
 changed:

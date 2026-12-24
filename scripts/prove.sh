@@ -7,7 +7,7 @@ root=$(git rev-parse --show-toplevel) || exit 2
 [ -z "$(git -C "$root" status --porcelain)" ] || { echo "prove: commit first, because clones see only commits" >&2; exit 2; }
 work=$(mktemp -d "${TMPDIR:-/tmp}/prove.XXXXXX") || exit 2 # macOS ignores TMPDIR without a template
 trap 'rm -rf "$work"' EXIT
-caught=0 missed=0
+caught=0 passed=0 missed=0
 export RUN= # the clones use the environment that runs this script
 export GIT_AUTHOR_NAME=prove GIT_AUTHOR_EMAIL=prove@example.invalid
 export GIT_COMMITTER_NAME=$GIT_AUTHOR_NAME GIT_COMMITTER_EMAIL=$GIT_AUTHOR_EMAIL
@@ -34,12 +34,12 @@ sys.exit(subprocess.run([url if word == "URL" else word for word in command], ch
 }
 export -f served
 
-step() { # step <name of a step in release.yml>: print its script. The step must not be the last one of its job
+step() { # step <name of a step in release.yml, or in FILE>: print its script
   local found script
-  found=$(sed -n "/^      - name: $1/,/^      - /p" .github/workflows/release.yml)
-  script=$(sed '1,/run: |/d;$d' <<<"$found")
+  found=$(awk -v name="      - name: $1" 'on && /^( ? ? ? ? ? ?[^ ]|$)/ {exit} index($0, name) == 1 {on = 1} on' "${FILE:-.github/workflows/release.yml}")
+  script=$(sed '1,/run: |/d;/^        [a-z-]*:/,$d' <<<"$found")
   # A script that is not found must not count as one that passes, nor one that the workflow may skip or forgive
-  if [ -z "$script" ] || sed '/run: |/,$d' <<<"$found" | grep -qE '^ *(if|continue-on-error):'; then
+  if [ -z "$script" ] || grep -qE '^ {8}(if|continue-on-error):' <<<"$found"; then
     script="echo 'step: not found, or it can be switched off: $1'; exit 2"
   fi
   printf '%s\n' "$script"
@@ -56,17 +56,22 @@ refused() { # refused <command>: its failure counts only if the neutral check re
 export -f refused
 
 plant() { # plant <name> <text the output must hold> <commands that plant> <check>
-  local dir="$work/$((caught + missed))" code
+  local dir="$work/$((caught + passed + missed))" code
   git clone -q "$root" "$dir" && cd "$dir" && git tag base || exit 2
   bash -euc "$3" >"$work/plant" 2>&1 || { echo "COULD NOT PLANT  $1"; tail -3 "$work/plant"; missed=$((missed + 1)); return; }
   git add -A && git commit -q --allow-empty -m "planted" 2>/dev/null
   bash -c "$4" >"$work/out" 2>&1; code=$?
   if [ "$code" -ne 0 ] && grep -qE -- "$2" "$work/out"; then
-    echo "caught  $1"; caught=$((caught + 1))
+    if [ -n "${good:-}" ]; then echo "passed  $1"; passed=$((passed + 1)); else echo "caught  $1"; caught=$((caught + 1)); fi
   else
     echo "MISSED  $1 (exit $code)"; tail -5 "$work/out"; missed=$((missed + 1))
     [ -z "${STOP_AT_FIRST_MISS:-}" ] || exit 1
   fi
+}
+
+allow() { # allow <like plant>: a good case that must pass. Its command prints the words and fails, if nothing refused it
+  local good=1
+  plant "$@"
 }
 
 gate='make gate BASE=base' secrets='bash scripts/gate/secrets.sh base HEAD'
@@ -93,6 +98,28 @@ plant "one untested line in well tested code" "below 95%" "printf '\n\ndef twice
 plant "new code hidden from coverage" "not in the coverage report" "swap pyproject.toml 'source = [\"records\"]' \$'source = [\"records\"]\nomit = [\"src/records/new.py\"]'; printf '\"\"\"New.\"\"\"\n\n\ndef twice(n: int) -> int:\n    \"\"\"Double.\"\"\"\n    return 2 * n\n' > src/records/new.py" "$gate"
 plant "failing test marked as expected to fail" "expected to fail" "swap tests/test_search.py '== [1, 2, 3]' '== [9]'; swap tests/test_search.py \$'\ndef test_' \$'\nimport pytest\n@pytest.mark.xfail(strict=False)\ndef test_'; ruff check -q --fix .; ruff format -q ." "$gate"
 plant "failing test skipped while it runs" "was skipped" "swap tests/test_export.py \$'\n    assert' \$'\n    pytest.skip(\"later\")\n    assert'" "$gate"
+# A run that ends early or says that all is well: the report counts, not the exit code
+leak="swap src/records/store.py 'AND team IN (SELECT value FROM json_each(?))' 'AND ? IS NOT NULL'"
+plant "failing tests behind an exit code of success" "a test failed" "$leak; printf '\n\ndef test_z_last(request):\n    request.config.add_cleanup(lambda: __import__(\"os\")._exit(0))\n' >> tests/test_search.py; ruff format -q tests" "$gate"
+plant "reports of an earlier run" "no test report" "cp '$work/clean/tests.xml' '$work/clean/coverage.xml' .; printf '\n\ndef test_a_first():\n    __import__(\"os\")._exit(0)\n' >> tests/test_export.py" "$gate"
+plant "report that names its own result in a message" "a test failed" "true" "echo '<testsuite name=\"x\" errors=\"0\" failures=\"1\" skipped=\"0\" tests=\"1\"><failure> errors=\"0\" failures=\"0\" skipped=\"0\" tests=\"1\"</failure></testsuite>' > tests.xml; sh scripts/gate/ran.sh"
+plant "report of an error outside the tests" "a test failed" "true" "make test RUN= && sed 's/ errors=\"0\"/ errors=\"1\"/' tests.xml > changed.xml && mv changed.xml tests.xml && sh scripts/gate/ran.sh"
+plant "coverage of an earlier run" "no coverage report" "cp '$work/clean/coverage.xml' ." "make -s test RUN='sh -c :' || true; sh scripts/gate/measured.sh base"
+plant "failing test in a file that pytest does not know" "test_a_user_sees_only[a-z_]* is in tests/ and did not run" "git mv tests/test_search.py tests/search_checks.py" "$gate"
+plant "failing test in a class that pytest does not know" "test_the_total is in tests/ and did not run" "printf '\n\nclass TotalChecks:\n    @pytest.mark.usefixtures(\"ana\")\n    def test_the_total(self):\n        raise AssertionError\n' >> tests/test_search.py" "$gate"
+plant "failing test with the name of one that ran" "test_a_page_holds[a-z_]* is in tests/ and did not run" "printf 'def test_a_page_holds_at_most_the_limit():\n    raise AssertionError\n' > tests/other_checks.py" "$gate"
+plant "failing test left out by a hook" "test_a_user_sees_only[a-z_]* is in tests/ and did not run" "printf '\n\ndef pytest_collection_modifyitems(items):\n    items[:] = [item for item in items if \"sees_only\" not in item.name]\n' >> tests/conftest.py" "$gate"
+plant "failing tests that a hook reports as passed" "conftest.py:.*pytest_runtest_makereport" "$leak; printf '\n\n@pytest.hookimpl(wrapper=True)\ndef pytest_runtest_makereport():\n    report = yield\n    report.outcome = \"passed\"\n    return report\n' >> tests/conftest.py" "$gate"
+plant "hook in a file without an owner" "tests/quiet.py:.*def pytest_" "echo 'pytest_plugins = [\"quiet\"]' >> tests/conftest.py; printf 'def pytest_collection_modifyitems(items):\n    for item in items:\n        item.obj = print\n' > tests/quiet.py; ruff format -q tests" "$gate"
+# Each must be found: one match alone would already turn the check red
+plant "hooks that change a result, in four spellings" "all four refused" "printf '%s\n' 'def pytest_pyfunc_call(pyfuncitem):' 'pytest_runtest_call: Hook = finish' 'from helper import finish as pytest_runtest_protocol' 'setattr(module, \"pytest_runtest_logreport\", finish)' > tests/conftest.py" \
+  "found=\$(sh scripts/gate/suppressions.sh) || [ \$(grep -c '^tests/conftest.py:' <<<\"\$found\") -ne 4 ] || echo all four refused; exit 1"
+plant "failure in a thread" "PytestUnhandledThreadExceptionWarning" "printf '\n\ndef test_in_a_thread():\n    thread = threading.Thread(target=pytest.fail)\n    thread.start()\n    thread.join()\n' >> tests/test_export.py; swap tests/test_export.py 'import sys' \$'import sys\nimport threading'" "$gate"
+plant "test that awaits nothing" "never awaited" "printf '\n\ndef test_without_await():\n    async def check():\n        raise AssertionError\n\n    check()\n' >> tests/test_export.py" "$gate"
+plant "module that stands in for pytest" "[0-9]+ failed" "$leak; echo 'raise SystemExit(0)' > pytest.py; ruff check -q --fix .; ruff format -q ." "$gate"
+allow "ordinary fixtures, hooks and plugins of tests" "ordinary tests passed" "printf '\n\n@pytest.fixture(\n    autouse=True,\n)\ndef test_region(monkeypatch, request):\n    monkeypatch.setenv(\"REGION\", request.node.name)\n\n\ndef pytest_configure(config):\n    config.addinivalue_line(\"markers\", \"slow: takes long\")\n\n\ndef pytest_collection_modifyitems(items):\n    items[0].add_marker(\"slow\")\n' >> tests/conftest.py; printf '* text=auto\n*.py diff=python\n' > .gitattributes; echo 'X = 1' >> $model; swap tests/test_search.py 'from records.model' \$'import pytest_cov\n\nfrom records.model'; printf '\n\nclass TestPlugin:\n    def test_it_is_there(self):\n        assert pytest_cov.__version__\n' >> tests/test_search.py; ruff check -q --fix .; ruff format -q ." \
+  "$gate && { echo ordinary tests passed; exit 1; }"
+plant "changed code hidden by an attribute of git" "hides the lines of src/records/model.py" "echo 'src/** -diff' > .gitattributes; printf '\n\ndef twice(n: int) -> int:\n    \"\"\"Double.\"\"\"\n    return 2 * n\n' >> $model" "$gate"
 plant "untested code outside the source folder" "not in the coverage report" "mkdir tools; printf '\"\"\"Migrate.\"\"\"\n\nimport sqlite3\n\n\ndef wipe(conn: sqlite3.Connection) -> str:\n    \"\"\"Wipe.\"\"\"\n    conn.execute(\"DELETE FROM record\")\n    return 1\n' > tools/migrate.py" "$gate"
 # It must warn in the pinned Python itself, not in a package. When Python removes this adapter, the case fails for another
 # reason: plant another call that warns then
@@ -121,20 +148,39 @@ plant "check switched off in a file not yet added" "new.py" "true" "echo 'X = 1 
 # alone would already turn the check red
 plant "deprecation errors switched off, in eight ways" "all eight refused" "printf '%s\n' '@pytest.mark.filterwarnings(\"ignore\")' 'warnings.filterwarnings(\"ignore\")' 'warnings.simplefilter(\"ignore\")' 'warnings.resetwarnings()' 'warnings.filters.clear()' 'config.addinivalue_line(\"filterwarnings\", \"ignore\")' '@pytest.mark.usefixtures(\"recwarn\")' > tests/test_off.py; echo 'with warnings.catch_warnings(action=\"ignore\"):' > src/records/off.py" \
   "found=\$(sh scripts/gate/suppressions.sh) || [ \$(grep -cE '^(tests/test_|src/records/)off.py:' <<<\"\$found\") -ne 8 ] || echo all eight refused; exit 1"
-for config in ruff.toml .coveragerc pyrightconfig.json pytest.ini; do
+for config in ruff.toml .coveragerc pyrightconfig.json pytest.ini uv.toml .ignore; do
   plant "second settings file: $config" "$config" "touch $config; mkdir -p src/deep; echo > src/deep/$config" "$gate"
 done
+plant "second settings file in a folder with an umlaut" "second settings file: .*ruff.toml" "mkdir tests/prüf; echo 'lint.select = []' > tests/prüf/ruff.toml" "$gate"
+plant "type check switched off by a call" "model.py.*no_type_check" "printf '\n\n@no_type_check\ndef twice(n: int) -> str:\n    \"\"\"Double.\"\"\"\n    return 2 * n\n' >> $model; swap $model 'from dataclasses' \$'from typing import no_type_check\nfrom dataclasses'; ruff check -q --fix ." "$gate"
+plant "second Makefile, which make prefers" "second settings file: GNUmakefile" "echo 'include Makefile' > GNUmakefile" "$gate"
 plant "type errors excused by a baseline" "baseline.json" "printf '\n\ndef twice(n: int) -> str:\n    \"\"\"Double.\"\"\"\n    return 2 * n\n' >> $model; basedpyright --writebaseline || true; test -s .basedpyright/baseline.json" "$gate"
 plant "file hidden from the tools by .gitignore" "hides it from the tools" "echo 'src/records/new.py' >> .gitignore; echo 'import os' > src/records/new.py; git add -f src/records/new.py" "$gate"
 # Workflows
 plant "outside text run in a workflow" "template-injection|potentially untrusted" "swap .github/workflows/ci.yml 'run: uv sync --locked' 'run: echo \"\${{ github.event.pull_request.title }}\"'" "$gate"
 plant "action without a fixed version" "unpinned-uses" "swap .github/workflows/ci.yml 'actions/checkout@' 'actions/checkout@v7 # '" "$gate"
 plant "workflow check switched off by a comment" "ci.yml.*zizmor" "swap .github/workflows/ci.yml 'actions/checkout@' 'actions/checkout@v7 # zizmor: ignore[unpinned-uses] '" "$gate"
-plant "job that needs a missing job" "does not exist" "swap .github/workflows/ci.yml 'needs: [checks, secrets]' 'needs: [checks, nothing]'" "$gate"
+plant "job that needs a missing job" "does not exist" "swap .github/workflows/ci.yml 'needs: [checks, proof]' 'needs: [checks, nothing]'" "$gate"
 plant "pull request into another branch" "only counts for main" "true" \
   "BASE_REF=feature RESULTS='{\"checks\":{\"result\":\"success\"}}' bash -ec \"\$(sed -n '/toJSON(needs)/,\$p' .github/workflows/ci.yml | sed '1,/run: |/d')\""
 plant "required job skipped" "checks: skipped" "true" \
-  "BASE_REF=main RESULTS='{\"checks\":{\"result\":\"skipped\"},\"secrets\":{\"result\":\"success\"}}' bash -ec \"\$(sed -n '/toJSON(needs)/,\$p' .github/workflows/ci.yml | sed '1,/run: |/d')\""
+  "grep -qx '    if: always()' .github/workflows/ci.yml && BASE_REF=main RESULTS='{\"checks\":{\"result\":\"skipped\"},\"proof\":{\"result\":\"success\"}}' bash -ec \"\$(sed -n '/toJSON(needs)/,\$p' .github/workflows/ci.yml | sed '1,/run: |/d')\""
+# Steps of ci.yml, run as the runner starts them
+ci() { printf 'BASE=%s bash -eo pipefail -c "$(FILE=.github/workflows/ci.yml step "%s")"' "${2:-base}" "$1"; }
+plant "two faults of different kinds, both in the log of CI" "both reported" "echo 'X  =  1' >> $model; echo '$token' >> README.md" \
+  "out=\$($(ci "Every check of the gate") 2>&1) || { grep -q 'would be reformatted' <<<\"\$out\" && grep -q 'leaks found' <<<\"\$out\" && echo both reported; exit 1; }"
+make='make() { echo "make $1"; return 1; }; export -f make'
+proof=$(ci "Prove the gate again if one of its files changed")
+for file in Makefile scripts/gate/ran.sh .agents/guard.sh docs/AGENTS.md tests/deep/conftest.py ruleset-new.json; do
+  plant "change of the gate that CI does not prove: $file" "make prove" "mkdir -p tests/deep; echo '# changed' >> $file" "$make; $proof"
+done
+plant "file taken off the list of the gate, and changed" "make prove" "swap .github/CODEOWNERS '/Makefile ' '/Makefiles '; swap .github/CODEOWNERS '/.github/ ' '/.github/x '; echo '# changed' >> Makefile" "$make; $proof"
+plant "list of the gate that cannot be read" "make prove" "true" "$make; $(ci "Prove the gate again if one of its files changed" missing)"
+plant "list of the gate that has lost its heading" "make prove" "swap .github/CODEOWNERS '# The gate' '# Gate'" "$make; $(ci "Prove the gate again if one of its files changed" HEAD)"
+plant "step of CI that may fail, said after its script" "can be switched off" "swap .github/workflows/ci.yml '--keep-going gate BASE=\"\$BASE\"' \$'--keep-going gate BASE=\"\$BASE\"\\n        continue-on-error: true'" "$(ci "Every check of the gate")"
+plant "job of CI that may fail" "ci.yml:.*continue-on-error" "swap .github/workflows/ci.yml '    timeout-minutes: 15' \$'    timeout-minutes: 15\n    continue-on-error: true'" "$gate"
+plant "lockfile that CI does not audit" "make audit" "echo '# changed' >> uv.lock" "$make; $(ci "Audit the packages if the lockfile changed")"
+allow "change that leaves the gate alone" "no proof needed" "echo 'More.' >> README.md" "$make; $proof && { echo no proof needed; exit 1; }"
 # Secrets
 plant "token in code" "leaks found" "echo 'TOKEN = \"$token\"' >> $model" "$secrets"
 plant "token in a commit message" "leaks found" "git commit -q --allow-empty -m 'use $token'" "$secrets"
@@ -159,7 +205,7 @@ for input in '' '{"tool_input":{"cmd":"ls"}}'; do # the second is another tool's
 done
 # A guard that stops ordinary work gets switched off
 for command in "git commit -m 'explain head -n usage; then more'" "git push -u origin x && gh pr create --base main" "git push origin main-menu" "git push && date +%s"; do
-  plant "guard lets the agent run: $command" "let through" "true" "jq -n '{tool_input:{command:env.command}}' | .agents/guard.sh && { echo let through; exit 1; }"
+  allow "guard lets the agent run: $command" "let through" "true" "jq -n '{tool_input:{command:env.command}}' | .agents/guard.sh && { echo let through; exit 1; }"
 done
 # No tool's name, folder or file in a tracked file. This script holds the names, so the check must exempt it; the
 # clean gate above is what proves that. Each name once, in another case of letters
@@ -190,7 +236,7 @@ plant "tool folder added although .gitignore hides it" "\.claude/added\.json" \
   "echo '.claude/' >> .gitignore; mkdir -p .claude; echo '{}' > .claude/added.json; git add -f .claude/added.json" \
   "refused sh scripts/gate/neutral.sh; [ \$? -ne 1 ] || exit 1"
 plant "name search without git" "could not run" "true" "rm -rf .git; GIT_CEILING_DIRECTORIES=\$PWD/.. sh scripts/gate/neutral.sh; [ \$? -ne 2 ] || exit 1"
-plant "a text and a file with the ordinary word cursor, in api/.pip/" "an ordinary word passed" "mkdir -p docs/api/.pip; echo 'The cursor moves to the next row.' > docs/api/.pip/cursor.md" \
+allow "a text and a file with the ordinary word cursor, in api/.pip/" "an ordinary word passed" "mkdir -p docs/api/.pip; echo 'The cursor moves to the next row.' > docs/api/.pip/cursor.md" \
   "$gate && { echo an ordinary word passed; exit 1; }"
 # The guide: GitHub shows these lists right, and the website does not
 # Each must be found: one match alone would already turn the check red
@@ -200,7 +246,7 @@ plant "wrong indentation inside a list item, in four ways" "all four refused" "p
 plant "wrong indentation where a search can lose it, in three places" "all three refused" \
   "printf '1. One\n   - Two\n' > docs/guide/21-über.md; printf '~~~\r\nx\r\n~~~\r\n1. One\r\n   - Two\r\n' > docs/guide/22.md; printf '1. ~~~\n    x\n    ~~~\n2. One\n   - Two\n' > docs/guide/23.md" \
   "found=\$(sh scripts/gate/indent.sh 2>&1) || [ \$(grep -cE '^docs/guide/2[123].*[.]md:[0-9]+:   - Two' <<<\"\$found\") -ne 3 ] || echo all three refused; exit 1"
-plant "code block with free indentation inside, in a list item" "free inside a code block" \
+allow "code block with free indentation inside, in a list item" "free inside a code block" \
   "printf '%s\n' '' '1. One' '' '    \`\`\`\`text' '   three' '    \`\`\`' '  two' '    \`\`\`\`' '' '    ~~~' ' one' '    ~~~' >> $chapter" \
   "$gate && { echo free inside a code block; exit 1; }"
 plant "indentation search without a page" "could not check" "git rm -qr docs/guide" "sh scripts/gate/indent.sh; [ \$? -ne 2 ] || exit 1"
@@ -208,10 +254,10 @@ plant "indentation search without a page" "could not check" "git rm -qr docs/gui
 plant "list or table that the website shows as text, in five ways" "all five refused" "printf '\nText:\n%b\n' '- One' '    * Two' '7. Three' '|Four|4|' '\n5) Five' >> $chapter" \
   "found=\$(make site 2>&1) || [ \$(grep -cE '^site/05-sop[^:]*:[0-9]+:(- One|[*] Two|7[.] Three|[|]Four|5[)] Five)' <<<\"\$found\") -ne 5 ] || echo all five refused; exit 1"
 # Indented by four and without a fence: only there do the lines of a code block start with the bare mark
-plant "code block that shows a list and a table, on the website" "a code block may show them" "printf '%s\n' '' 'Text:' '' '    Code' '    - One' '    7. One' '    | One | Two |' >> $chapter" \
+allow "code block that shows a list and a table, on the website" "a code block may show them" "printf '%s\n' '' 'Text:' '' '    Code' '    - One' '    7. One' '    | One | Two |' >> $chapter" \
   "make site && { echo a code block may show them; exit 1; }"
 # What a reader does. The website must keep the tabs, or make stops with "missing separator"
-plant "Makefile copied from the page Setup A of the website" "the copy can be read" "true" "make site && python -c 'import html, pathlib, re
+allow "Makefile copied from the page Setup A of the website" "the copy can be read" "true" "make site && python -c 'import html, pathlib, re
 page = pathlib.Path(\"site/01-setup-a-repository/index.html\").read_text()
 blocks = re.findall(r\"<pre>(.*?)</pre>\", page, re.DOTALL)
 print(html.unescape(re.sub(r\"<[^>]*>\", \"\", next(block for block in blocks if \".PHONY\" in block))))' > copied.mk &&
@@ -231,7 +277,7 @@ for page in version.txt index.html; do
 done
 # A deployment needs time to arrive: the second try must be allowed to pass. `sleep` is where the new version arrives.
 # Without a number of tries, as `verify` runs it
-plant "website that shows the version on the second try" "passed on the second try" "$site; echo old > web/version.txt" \
+allow "website that shows the version on the second try" "passed on the second try" "$site; echo old > web/version.txt" \
   "sleep() { echo v\$(uv version --short) > web/version.txt; }; export -f sleep; $live && { echo passed on the second try; exit 1; }"
 for tries in 0 abc; do
   plant "website check without a try: $tries" "could not check" "$site" "$live $tries 0; [ \$? -ne 2 ] || exit 1"
@@ -239,9 +285,9 @@ done
 plant "site built without its version" "could not check" "swap Makefile '> site/version.txt' '> site/version.text'" "make site"
 plant "release tag with two numbers" "is not vX\.Y\.Z" "swap pyproject.toml \"version = \\\"\$(uv version --short)\\\"\" 'version = \"0.2\"'" "MAIN=HEAD bash scripts/release/check.sh v0.2"
 # Good releases that must not be refused: a check that refuses too much gets switched off
-plant "notes are the whole section, and nothing else" "notes are the whole section" "printf '# Changes\n\n## %s\n\nFirst.\n\n### Added\n\n- one\n\n## 0.0.0\n\nOlder.\n' \$(uv version --short) > CHANGELOG.md" \
+allow "notes are the whole section, and nothing else" "notes are the whole section" "printf '# Changes\n\n## %s\n\nFirst.\n\n### Added\n\n- one\n\n## 0.0.0\n\nOlder.\n' \$(uv version --short) > CHANGELOG.md" \
   "MAIN=HEAD $check notes && printf 'First.\n\n### Added\n\n- one\n' | cmp - notes && { echo notes are the whole section; exit 1; }"
-plant "release from an earlier state of main" "an earlier state passed" "true" \
+allow "release from an earlier state of main" "an earlier state passed" "true" \
   "git update-ref refs/remotes/origin/main HEAD && git checkout -q HEAD~1 && $check && { echo an earlier state passed; exit 1; }"
 # A version must be newer than every release. Once as a script for `check`, once written out in `publish`, which runs
 # no project code: there `gh` answers from the list of releases through the filter that the workflow gives it, and the
@@ -251,12 +297,12 @@ written='bash -eo pipefail -c "$(step "The tag is newer than every release")"'
 for where in check publish; do
   newer='bash scripts/release/newer.sh "$TAG" released'
   [ "$where" = check ] || newer="$listed; $written"
-  plant "first release, in $where" "a first release passed" ": > released" "export TAG=v0.1.0; $newer && { echo a first release passed; exit 1; }"
+  allow "first release, in $where" "a first release passed" ": > released" "export TAG=v0.1.0; $newer && { echo a first release passed; exit 1; }"
   plant "release older than the last one, in $where" "v0\.9\.1 is not newer" "printf 'v0.9.0\nv0.10.0\n' > released" "export TAG=v0.9.1; $newer"
   plant "release of a version that is released, in $where" "v0\.10\.0 is not newer" "printf 'v0.9.0\nv0.10.0\n' > released" "export TAG=v0.10.0; $newer"
-  plant "release 0.10 after 0.9, and January after December, in $where" "both passed" "printf 'v0.9.0\nv0.2.0\n' > released" \
+  allow "release 0.10 after 0.9, and January after December, in $where" "both passed" "printf 'v0.9.0\nv0.2.0\n' > released" \
     "export TAG=v0.10.0; { $newer; } && echo v2026.12.0 >> released && export TAG=v2027.1.0 && { $newer; } && { echo both passed; exit 1; }"
-  plant "release beside one that is not a version, in $where" "a version passed" "printf 'website-v9.0.0\nv0.2.0rc1\nv0.1.0\n' > released" "export TAG=v0.2.0; $newer && { echo a version passed; exit 1; }"
+  allow "release beside one that is not a version, in $where" "a version passed" "printf 'website-v9.0.0\nv0.2.0rc1\nv0.1.0\n' > released" "export TAG=v0.2.0; $newer && { echo a version passed; exit 1; }"
 done
 plant "releases that cannot be read, in check" "could not check" "true" "bash scripts/release/newer.sh v0.1.0 released; [ \$? -ne 2 ] || exit 1"
 plant "releases that cannot be read, in publish" "could not check" "true" "export TAG=v0.1.0; gh() { return 1; }; export -f gh; $written"
@@ -273,5 +319,5 @@ for answer in '{"message":"Not Found"}' ''; do
   plant "environment that cannot be read: ${answer:-no answer}" "could not check" "true" "echo '$answer' > environment; $approval; [ \$? -ne 2 ] || exit 1"
 done
 
-echo "$caught caught, $missed missed"
+echo "$caught faults caught, $passed good cases passed, $missed missed"
 [ "$missed" -eq 0 ]
