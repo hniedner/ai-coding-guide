@@ -20,6 +20,29 @@ machine: `.gitignore` hides the folders of the common tools, and the gate refuse
 5. **Give reviewers a fresh context and no tool that writes:** a subagent, or a new read-only session. Hand it one of the
    [briefs](briefs/). A brief says "read-only", but only the setting of your tool enforces it.
 
+**In that sandbox, `make gate` needs two settings.** `uv` keeps its cache in your home folder, and the tests write
+temporary files outside the working copy. The sandbox refuses both. Without the first setting the gate fails. Without
+the second, the tests may leave a folder `pytest-of-...` in the working copy, and `make prove` then refuses to start. So
+install the packages first, outside the sandbox, and make the folder for the temporary files. Run both commands in the
+folder of the project:
+
+```bash
+uv sync --locked
+mkdir -p .cache/tmp
+```
+
+Then set these two variables for your agent's commands, with the full path of the working copy:
+
+```bash
+export UV_CACHE_DIR="$PWD/.cache/uv" TMPDIR="$PWD/.cache/tmp"
+```
+
+Git ignores `.cache`. Do not open the cache in your home folder to the agent instead: every project on the machine
+installs from it, so a file changed there reaches them all.
+
+**`make prove` is for a person, outside the sandbox.** It starts a small web server on the machine itself, and one
+planted fault downloads a package. Without network it cannot run.
+
 A forced push and a commit that skips its hooks need no rule of their own: the guard stops the usual spellings.
 
 If your tool does not read `AGENTS.md`, give it a local file that points there. Do not commit that file.

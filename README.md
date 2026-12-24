@@ -76,7 +76,8 @@ your own code. The full table is in [Roles and reliance](docs/guide/10-roles-and
 **Not shown yet:**
 
 - No team has piloted the twelve procedures as a whole, and no person outside the project has reviewed the guide.
-- A copy made with "Use this template" has not been tried.
+- Copies of the kit work on the machine on which it is written. The button "Use this template" itself, another computer
+  and another person have not been tried.
 - The kit has run with Python only, and not on Windows. The tools that the guide names for Java, Go, Rust and C# come
   from general knowledge.
 
