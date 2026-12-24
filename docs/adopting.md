@@ -27,8 +27,9 @@ If it answers that the executable already exists, `--force` replaces that one.
 2. Commit a change, then `make gate BASE=<commit to compare with>` runs every check. With nothing to compare, the
    secret scan answers "could not check" and fails: that is intended. `make audit` checks the packages.
 3. `make prove` plants 118 faults in throwaway clones, and requires the right check to catch each one (about a minute).
-   Sixteen more cases must pass: four ordinary commands that the agent guard lets run, an ordinary word that is also
-   the name of a tool, two code blocks in the guide, and nine good releases that must not be refused.
+   Seventeen more cases must pass: four ordinary commands that the agent guard lets run, an ordinary word that is also
+   the name of a tool, two code blocks in the guide, the `Makefile` as a reader copies it from the website, and nine good
+   releases that must not be refused.
    `make prove-gate` removes each line of the gate in turn, and requires `make prove` to notice (some minutes).
 
 ## Keep the guide, or drop it

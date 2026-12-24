@@ -62,5 +62,5 @@ attr_list = {}
 tables = {}
 toc.permalink = true
 pymdownx.highlight.anchor_linenums = true
-pymdownx.superfences = {}
+pymdownx.superfences.preserve_tabs = true # a Makefile that is copied from a page needs them
 pymdownx.tasklist.custom_checkbox = true

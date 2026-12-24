@@ -210,6 +210,12 @@ plant "list or table that the website shows as text, in five ways" "all five ref
 # Indented by four and without a fence: only there do the lines of a code block start with the bare mark
 plant "code block that shows a list and a table, on the website" "a code block may show them" "printf '%s\n' '' 'Text:' '' '    Code' '    - One' '    7. One' '    | One | Two |' >> $chapter" \
   "make site && { echo a code block may show them; exit 1; }"
+# What a reader does. The website must keep the tabs, or make stops with "missing separator"
+plant "Makefile copied from the page Setup A of the website" "the copy can be read" "true" "make site && python -c 'import html, pathlib, re
+page = pathlib.Path(\"site/01-setup-a-repository/index.html\").read_text()
+blocks = re.findall(r\"<pre>(.*?)</pre>\", page, re.DOTALL)
+print(html.unescape(re.sub(r\"<[^>]*>\", \"\", next(block for block in blocks if \".PHONY\" in block))))' > copied.mk &&
+  make -n -f copied.mk gate audit prove prove-gate && { echo the copy can be read; exit 1; }"
 plant "website page without its text" "could not check" "mkdir web; echo '<p>- One</p>' > web/index.html" "sh scripts/release/marks.sh web; [ \$? -ne 2 ] || exit 1"
 # Release
 check="bash scripts/release/check.sh v\$(uv version --short)" live="served web bash scripts/release/live.sh URL v\$(uv version --short)"
