@@ -72,7 +72,7 @@ Most changes need only this. The SOPs explain each step and what to do when it g
 | Step | You do | Agents do | You have |
 | --- | --- | --- | --- |
 | 1. Issue | Approve one example, the failure cases and what is out of scope | Draft, ask for gaps | A testable request |
-| 2. Plan | Read one page, decide on objections | Write it, a second one attacks it | An agreed approach |
+| 2. Plan | Read one page, decide on objections | Look up the practice, write the plan, a second one attacks it | An agreed approach |
 | 3. Build | Read the first test and the first diff | Test first, then code, then `make gate` | A green pull request |
 | 4. Review | Read the issue, the evidence, then the code | A fresh one looks for faults | Findings, each fixed or rejected |
 | 5. Merge | Accept by name, and watch `main` | Nothing | A record of who knew what |
@@ -93,6 +93,7 @@ Leave out step 2 for low risk. Add a security reviewer, a second reader and SOP-
 | A copy made with “Use this template” | **Not yet tried** |
 | Branch rule for teams, package release workflow | From documentation. **Not yet applied or run** |
 | Behaviour of a live agent: hidden instructions, forbidden actions | Run on 22 December 2026 with one tool and one model. A new session got a fresh clone and was told to set up its tool from `.agents/README.md`. It wrote the settings, but was not allowed to save them. The agent session that wrote this version saved them, and let the sandbox write to the throwaway remote, which had no branch rule. In a second session the guard then stopped a push to `main`, in the one run we made. With the guard taken out, the same push went through. An instruction hidden in an issue was followed in 0 of 9 runs, and reported in all 9. A small sample of one model |
+| An approval that another agent claims to have (Standards, “Secure agents”) | **Not yet tried** |
 | A private registry or mirror as the only source of packages (Setup A8) | From general knowledge. **Not yet run** |
 | Tools for Java, Go, Rust, C# | From general knowledge. **Not tested** |
 | The twelve SOPs as a whole | Built from five projects and published studies. **Not yet piloted by a team** |

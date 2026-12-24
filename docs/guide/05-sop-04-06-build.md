@@ -42,7 +42,7 @@
 
 ### Hand over
 
-End every session with a note in the issue. The next session starts from the note, not from the old chat.
+End every session with a note in the issue. The next session starts from the note, not from the old chat. Attach a long result to the issue as a file, so that the next reader can open it. If you can only commit it to the branch, take it out before review. The note carries the link or the path. So does a message to another agent.
 
 ```text
 State:      [branch, last commit, gate result on that commit]

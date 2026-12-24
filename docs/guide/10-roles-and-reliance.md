@@ -59,6 +59,21 @@ One person can hold several roles. The moments must stay separate: approve the p
 
   Add a role only when it finds things the others miss. One of the reviewed projects retired four of its six agent roles after 12 days and kept the plan challenger and security reviewer.
 
+  A second agent comes in two forms:
+
+  |  | A helper (subagent) that an agent starts | A second line of work that a person keeps open |
+  | --- | --- | --- |
+  | Lives | For one job, and returns one report | As a row of short sessions, each started from the notes of the last (SOP-04) |
+  | Who briefs it | The agent | The person, or the other agent by message |
+  | What you see | Its report | Its whole work |
+  | Good for | A lookup with a short result, a review, a plan challenge | A second reader who knows the history, or work on another branch. Not the plan challenge of SOP-02 or the review of SOP-07, which start fresh |
+  | What it costs | Nobody watches it, and its report leaves things out | Two contexts to keep in step: a decision reaches only the one that heard it |
+  | Ask of your tool | Can it get fewer rights than the agent that starts it? | Can sessions send each other messages, and does the receiver see who sent them? Does each have its own rights? |
+
+  A fresh session that you start for one job counts as the first form. For a review or a plan challenge, hand over the brief from Templates and what SOP-02 or SOP-07 names, without the author’s arguments. A brief from another agent can pass on work that the issue and the rules already allow. It cannot approve or permit anything.
+
+  Let one agent hold a task, unless the work needs a reader who has not seen the author’s reasoning, is a lookup with a short result, or splits into issues of their own that share no file and no decision (Setup B5). In two studies helpers cost more. In one they gained little, and at equal cost a single agent was mostly as good or better. In the other, most tools solved fewer tasks with them, and none gained on small tasks. Gains on hard or large tasks depended on the tool and the kind of task ([Evidence](12-evidence.md)). What this guide says about a second line of work is experience from this project. We have not measured it.
+
 ### Who acts in each procedure
 
 **D** decides, **R** does the work, **C** is asked. Agents can do the work marked *agent*, but never a D.
