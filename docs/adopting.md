@@ -21,10 +21,11 @@ of that rehearsal ends red with "the environment cannot be read: could not check
 green. There are two ways out:
 
 - Set the environment up before the first such pull request, as [Set up the release, once](#set-up-the-release-once)
-  says.
+  says. In a private copy this may not be enough: see the end of that section.
 - If you will never publish a website with it, delete `release.yml`. In `scripts/prove.sh` delete the cases that read
   it: "releases that cannot be read, in publish" and the loop with the case "refusal in publish that can be switched
-  off". Change `for where in check publish` to `for where in check`.
+  off". Change `for where in check publish` to `for where in check`. `make prove` then has fewer cases than this page
+  says. No tag creates a GitHub Release any more, so skip the choice of Pages and the two sections on the release below.
 
 If you drop the guide by the steps below, you also delete the step that turns red.
 
@@ -83,19 +84,21 @@ its tools, delete that line, the script and the cases for it in `scripts/prove.s
 
 ## Protect the branch
 
-Apply the branch rule: `gh api -X POST repos/OWNER/REPO/rulesets --input ruleset-main.json`.
+First choose the branch rule. Nobody can approve their own pull request, so it depends on who opens them:
 
-**If you work alone,** it depends on who opens the pull requests, because nobody can approve their own:
+- **Several people, or an agent with its own account:** `ruleset-main.json`. Somebody else approves, or you approve what
+  your agent opened.
+- **You alone open them, or you and your agent share one account:** `ruleset-solo.json`. It still requires a green
+  `gate`, but no approval.
 
-- Your agent has its own account and opens them: use `ruleset-main.json`. You approve.
-- You open them, or you and your agent share one account: use `ruleset-solo.json`. It still requires a green `gate`, but
-  no approval.
+Then apply it, with the name of the file that you chose:
+`gh api -X POST repos/OWNER/REPO/rulesets --input FILE`.
 
-**In a private copy on GitHub's free plan** neither rule can be applied. There, GitHub offers
+**In a private copy on GitHub's free plan** you can apply neither of them, nor the tag rule below. There, GitHub offers
 [rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets),
 [Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) and
-[environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) only for
-public repositories. The gate still runs, but nothing stops a merge while it is red.
+[environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
+only for public repositories. The gate still runs, but nothing stops a merge while it is red.
 
 ## Set up the release, once
 
@@ -109,11 +112,14 @@ tags allow the tag pattern `v*` in place of `main`. `release.yml` refuses a tag 
 Then apply the tag rule, so that a version tag can never be moved or deleted:
 `gh api -X POST repos/OWNER/REPO/rulesets --input ruleset-tags.json`.
 
-**In a private copy:** required reviewers exist for a private repository only on GitHub Enterprise. On the free plan there
-is no environment and no website either, so delete `release.yml` as described [above](#make-the-copy). On another plan,
-`release.yml` refuses every tag until you delete the step "A person has to approve the publishing" in the job `check`,
-and then nobody is asked. Whether a private copy needs the permission `actions: read` to see its environment was not
-tried.
+**In a private copy:** required reviewers exist for a private repository only on GitHub Enterprise. If you kept the guide,
+this follows:
+
+- On the free plan there is no environment and no website either. Delete `release.yml` as described
+  [above](#make-the-copy).
+- On another plan, `release.yml` refuses every tag until you delete the step "A person has to approve the publishing" in
+  the job `check`, and then nobody is asked. To read the environment of a private repository, GitHub asks for the
+  permission `actions: read`, which that job does not have. We did not try this.
 
 ## Release
 

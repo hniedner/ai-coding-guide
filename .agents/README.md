@@ -37,8 +37,15 @@ Then set these two variables for your agent's commands, with the full path of th
 export UV_CACHE_DIR="$PWD/.cache/uv" TMPDIR="$PWD/.cache/tmp"
 ```
 
-Git ignores `.cache`. Do not open the cache in your home folder to the agent instead: every project on the machine
-installs from it, so a file changed there reaches them all.
+Git ignores `.cache`. `pylint` may still say that it cannot write its own cache: that is harmless. Do not open the cache
+in your home folder to the agent instead: every project on the machine installs from it, so a file changed there reaches
+them all.
+
+Run the two commands again, outside the sandbox:
+
+- when `pyproject.toml` or `uv.lock` has changed, also by a change of branch. `uv` then builds the project again, and
+  needs the network for it. `uv lock` needs the network too.
+- after `make site`, which empties `.cache`.
 
 **`make prove` is for a person, outside the sandbox.** It starts a small web server on the machine itself, and one
 planted fault downloads a package. Without network it cannot run.
@@ -49,8 +56,8 @@ If your tool does not read `AGENTS.md`, give it a local file that points there. 
 
 ## For one project or for all
 
-Set all this once, for all your projects, in your home folder, the `make` commands of point 4 excepted. A
-new clone or worktree has none of your local files, and settings inside the working copy lie where the agent may write:
+Set all this once, for all your projects, in your home folder, except the `make` commands of point 4 and the two
+variables, which name one working copy. A new clone or worktree has none of your local files, and settings inside the working copy lie where the agent may write:
 it can switch off its own guard, and because git ignores the file, no pull request shows it. Check whether your tool
 lets settings in a project override yours.
 
