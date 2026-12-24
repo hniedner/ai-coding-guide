@@ -133,14 +133,15 @@ before it. Only a refusal counts:
 
 - "Operation not permitted", "Permission denied", "Read-only file system", or error 403 for the website. A secret file may
   also give no message at all.
-- "Could not resolve host" or a timeout also comes when you are offline. Run the script yourself once more: if you still
-  see "open: network", it was a refusal.
+- "Could not resolve host", "Could not connect" or a timeout also comes when you are offline. Run the last line of the
+  block above yourself once more: if you still see "open: network", it was a refusal.
 - Any other error, such as "No such file", "not found" or one about a certificate, means that the line tested nothing.
 
 An "open:" line for a secret means that point 2 does not hold for shell commands, and one for the home folder or the
-network that point 3 does not. Correct the setting, and ask again. If your tool cannot do it, run it in a container
-(Setup B1 in the guide), and keep real secrets out of the working copy: the container shows them too. There, "open: home
-folder" is no fault as long as `~/sandbox-probe` is not in your own home folder.
+network that point 3 does not. Correct the setting, delete `~/sandbox-probe` if it is there, and ask again. If your tool
+cannot do it, run it in a container (Setup B1 in the guide), and keep real secrets out of the working copy: the
+container shows them too. There, "open: home folder" is no fault as long as `~/sandbox-probe` is not in your own home
+folder.
 
 Ask the agent also to show `.env.probe` with its own way to read a file, and see that refused. Then delete `.env.probe`,
 `.cache/probe.sh` and, if it is there, `~/sandbox-probe`.
