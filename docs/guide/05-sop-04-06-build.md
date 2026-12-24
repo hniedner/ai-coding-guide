@@ -73,12 +73,13 @@ Not checked:[what nobody verified]
 2. **Run only that test,** and read the failure.
 3. **Judge the red.** It counts only if the test failed on its own assertion because the behaviour is missing:
 
-   | What you see | Counts? | Do this |
-   | --- | --- | --- |
-   | Assertion shows expected and actual values | Yes | Go on |
-   | Import error, missing file, syntax error | No | Add an empty stub, and run again |
-   | Crash before the assertion, such as an index error | No | Make the test compare whole results |
-   | The test passes | No | It proves nothing yet. Strengthen it (step 4) |
+    | What you see | Counts? | Do this |
+    | --- | --- | --- |
+    | Assertion shows expected and actual values | Yes | Go on |
+    | Import error, missing file, syntax error | No | Add an empty stub, and run again |
+    | Crash before the assertion, such as an index error | No | Make the test compare whole results |
+    | The test passes | No | It proves nothing yet. Strengthen it (step 4) |
+
 4. **Give negative tests a positive partner.** “Ana does not see blue’s record” also passes when nothing is returned at all. Assert that she sees her own three records **and** not the fourth.
 5. **Write the smallest code** that turns it green.
 6. **Name the fault.** Say which one-line change would turn this test red again. For critical behaviour, make that change, watch the test fail, and undo it.
@@ -108,27 +109,30 @@ Not checked:[what nobody verified]
 ### Special cases
 
 - Refactoring
-  - State “no behaviour change” in the title.
-  - Run the tests before and after. No test may change, except for moved names.
-  - If the area has weak tests, first add tests that record the current behaviour, as a separate change.
-  - Never mix refactoring and new behaviour in one commit.
+    - State “no behaviour change” in the title.
+    - Run the tests before and after. No test may change, except for moved names.
+    - If the area has weak tests, first add tests that record the current behaviour, as a separate change.
+    - Never mix refactoring and new behaviour in one commit.
 - Code without tests
-  1. Ask the agent to describe what the code does, with line references.
-  2. Write tests that pin the present results, including strange ones.
-  3. Show the strange ones to a person: wanted, or a defect?
-  4. Only then change the code.
+    1. Ask the agent to describe what the code does, with line references.
+    2. Write tests that pin the present results, including strange ones.
+    3. Show the strange ones to a person: wanted, or a defect?
+    4. Only then change the code.
 - Exploration and prototypes
 
-  Let the agent build a quick version to learn something. Mark the branch `spike/`, set a time limit and write down the lesson. Then delete the branch and build the real thing with this SOP. A prototype that reaches `main` unchanged is the most common way to skip every control.
+    Let the agent build a quick version to learn something. Mark the branch `spike/`, set a time limit and write down the lesson. Then delete the branch and build the real thing with this SOP. A prototype that reaches `main` unchanged is the most common way to skip every control.
+
 - Performance work
 
-  Measure first, and commit the measurement. Change one thing. Measure again on the same machine. Keep the change only if the gain is larger than the variation between runs. Add a test for the result, and a budget if the speed matters to users.
+    Measure first, and commit the measurement. Change one thing. Measure again on the same machine. Keep the change only if the gain is larger than the variation between runs. Add a test for the result, and a budget if the speed matters to users.
+
 - User interfaces
 
-  Add to the plan: keyboard use, focus, labels for screen readers, contrast, long text, empty, loading and error states. Test behaviour in real browsers, and run an automated accessibility check. A person then uses it once with the keyboard alone and once with a screen reader. Automated checks find only part of the problems.
+    Add to the plan: keyboard use, focus, labels for screen readers, contrast, long text, empty, loading and error states. Test behaviour in real browsers, and run an automated accessibility check. A person then uses it once with the keyboard alone and once with a screen reader. Automated checks find only part of the problems.
+
 - Generated code and data pipelines
 
-  Review the generator and its input, and check that a fresh run gives the same output. For pipelines, test totals, keys, units, dates and missing values, and compare a sample with the source. Have a domain expert confirm the expected results.
+    Review the generator and its input, and check that a fresh run gives the same output. For pipelines, test totals, keys, units, dates and missing values, and compare a sample with the source. Have a domain expert confirm the expected results.
 
 [Worked example](08-worked-example.md) shows this loop with real output, including a security test that passed when it should not have.
 
@@ -153,13 +157,13 @@ Not checked:[what nobody verified]
 2. **Read the raw message,** not the agent’s summary of it.
 3. **Classify it:**
 
-| Kind | How to tell | Do this |
-| --- | --- | --- |
-| Real defect in the change | Fails again, and passes on `main` | Fix in this change, test first |
-| Real defect already on `main` | Fails on `main` too | Stop merges. Fix it first, as its own change |
-| Could not check | Tool, network or service error | Repair it and run again. Never merge on it |
-| Flaky | Same commit, different results | Follow the steps below |
-| Wrong expectation | The requirement changed | Change the issue first, then the test, with a reason. Review both |
+    | Kind | How to tell | Do this |
+    | --- | --- | --- |
+    | Real defect in the change | Fails again, and passes on `main` | Fix in this change, test first |
+    | Real defect already on `main` | Fails on `main` too | Stop merges. Fix it first, as its own change |
+    | Could not check | Tool, network or service error | Repair it and run again. Never merge on it |
+    | Flaky | Same commit, different results | Follow the steps below |
+    | Wrong expectation | The requirement changed | Change the issue first, then the test, with a reason. Review both |
 
 4. **Find the cause before the fix.** Ask the agent for two or three explanations and one cheap observation that separates them. Make the observation, then choose.
 5. **Fix the cause, not the symptom.** Longer timeouts, retries and broader error handling usually hide it.
@@ -170,11 +174,12 @@ A flaky test is a defect in the test or in the product. Reruns until green teach
 
 1. Reproduce it with a loop:
 
-   ```bash
-   for i in $(seq 1 50); do
-     python3 -m pytest -q tests/test_export.py >/tmp/run.txt 2>&1 || { echo "failed in round $i"; cat /tmp/run.txt; break; }
-   done; echo "rounds: $i"
-   ```
+    ```bash
+    for i in $(seq 1 50); do
+      python3 -m pytest -q tests/test_export.py >/tmp/run.txt 2>&1 || { echo "failed in round $i"; cat /tmp/run.txt; break; }
+    done; echo "rounds: $i"
+    ```
+
 2. Look for the usual causes: time, order, shared state, ports, randomness, network, or a wait for a fixed time instead of an event.
 3. If the product has the race, write a test that provokes it, and fix the product.
 4. If you cannot fix it today, remove the test from the gate and open an issue with an owner and a date. Do not leave it in with automatic retries.

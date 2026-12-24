@@ -17,23 +17,24 @@
 2. **Start a fresh read-only session** with the reviewer brief. For input, data, access, packages or workflows, also start the security reviewer.
 3. **Ask for findings in one form:**
 
-   ```text
-   Severity:  high (wrong result, data loss, exposure) | medium (fails in a realistic case) | low (clarity)
-   Where:     file:line
-   Trigger:   a realistic sequence that causes it
-   Evidence:  the code path, or a test that would fail
-   Harm:      who is affected, and how
-   Fix:       the smallest change
-   ```
+    ```text
+    Severity:  high (wrong result, data loss, exposure) | medium (fails in a realistic case) | low (clarity)
+    Where:     file:line
+    Trigger:   a realistic sequence that causes it
+    Evidence:  the code path, or a test that would fail
+    Harm:      who is affected, and how
+    Fix:       the smallest change
+    ```
+
 4. **Triage each finding yourself,** or have a second agent try to disprove it. That agent shows evidence for its verdict, whether it confirms or rejects. In one small study, in single cases, such an agent confirmed weak findings, and gave up a real objection when the reviewer argued back ([Evidence](12-evidence.md)).
 
-| Finding | Do this |
-| --- | --- |
-| Real, with a realistic trigger | Fix now, starting with a failing test |
-| Real, but not caused by this change | Fix next as its own change. Open an issue only if it needs more than a day |
-| Plausible, not shown | Ask for the failing test. If nobody can write one, reject it and say so |
-| Wrong | Reject, with the evidence in one line |
-| Style or wording | Collect in one list. It never starts a new round |
+    | Finding | Do this |
+    | --- | --- |
+    | Real, with a realistic trigger | Fix now, starting with a failing test |
+    | Real, but not caused by this change | Fix next as its own change. Open an issue only if it needs more than a day |
+    | Plausible, not shown | Ask for the failing test. If nobody can write one, reject it and say so |
+    | Wrong | Reject, with the evidence in one line |
+    | Style or wording | Collect in one list. It never starts a new round |
 
 5. **Review the fixes.** Read only the new diff and what it touches. A fix is new code, and it can be wrong too.
 6. **Stop** when a round brings nothing of medium severity or above.
@@ -89,9 +90,10 @@ If you did not understand a part, say so. “I could not follow this” is a fin
 3. Check that all review threads are resolved by a fix or by evidence, not by a click.
 4. Merge. Tie the merge to the reviewed commit:
 
-   ```bash
-   gh pr merge 34 --merge --match-head-commit <full-sha>
-   ```
+    ```bash
+    gh pr merge 34 --merge --match-head-commit <full-sha>
+    ```
+
 5. Watch the run on `main`. If it turns red, stop other merges and revert first. Investigate afterwards.
 6. Close the issue only if every “done when” holds. Remove the branch and the worktree.
 

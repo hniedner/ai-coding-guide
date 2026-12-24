@@ -28,12 +28,12 @@ Test quality and fit with the existing codebase were the weakest areas ([MergeRe
 **Evidence that points the other way.** One study compared 2,275 merged agent changes with as many human ones and reports [comparable or lower defect rates](https://arxiv.org/html/2607.21832v1), mostly without significant differences. Those changes had already been accepted by each project, so the result says little about code that nobody has filtered.
 
 - How far to trust these studies
-  - Several are preprints, and most show association rather than cause.
-  - The review studies cover mainly open-source projects. The enterprise study covers a single company with generous tool budgets.
-  - In MergeReady-Bench the reviewer and the judge were the same model, which may flatter the improved setup. Its judges were not checked against human maintainers.
-  - The improved setup in MergeReady-Bench was developed and measured on the same seven tasks of one repository. Its authors say that a gain on other tasks is untested.
-  - Veracode sells security testing. Trade press reported a rise to 62% in October 2026, which could not be confirmed at the source.
-  - Models change quickly. Expect the numbers to age faster than the pattern.
+    - Several are preprints, and most show association rather than cause.
+    - The review studies cover mainly open-source projects. The enterprise study covers a single company with generous tool budgets.
+    - In MergeReady-Bench the reviewer and the judge were the same model, which may flatter the improved setup. Its judges were not checked against human maintainers.
+    - The improved setup in MergeReady-Bench was developed and measured on the same seven tasks of one repository. Its authors say that a gain on other tasks is untested.
+    - Veracode sells security testing. Trade press reported a rise to 62% in October 2026, which could not be confirmed at the source.
+    - Models change quickly. Expect the numbers to age faster than the pattern.
 
 ### Agents suggest what was current when they were trained
 
@@ -119,11 +119,11 @@ OncoSpec and SvelteKG are days old. They show which practices were carried forwa
 The owner’s correction of 29 November sums up the pattern: remove everything that does not directly improve the code, the tests or how easily others can maintain and adopt the software.
 
 - Limits of this review
-  - It covers git history and files, not issue or pull request discussions.
-  - Agents commit under the owner’s name, so human and agent work cannot be separated reliably.
-  - There was no comparison group, and one owner led most of the work. The lessons are observations, not proof.
-  - Line counts include renames and rewrites.
-  - Versions read: SvelteDT `fb2a888c`, datatables-backend `c42fde3`, NCI SIP MCP `62f8d08`, OncoSpec `a75d731`, SvelteKG `5830d4b`.
+    - It covers git history and files, not issue or pull request discussions.
+    - Agents commit under the owner’s name, so human and agent work cannot be separated reliably.
+    - There was no comparison group, and one owner led most of the work. The lessons are observations, not proof.
+    - Line counts include renames and rewrites.
+    - Versions read: SvelteDT `fb2a888c`, datatables-backend `c42fde3`, NCI SIP MCP `62f8d08`, OncoSpec `a75d731`, SvelteKG `5830d4b`.
 
 ## Where the owner set the course of this project
 

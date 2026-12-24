@@ -59,16 +59,16 @@ Pick one standard tool per row. Do not write your own unless no tool exists, and
 
 - Tools by language
 
-  The Python and TypeScript rows follow the reviewed projects. The other rows are starting points to evaluate with SOP-03.
+    The Python and TypeScript rows follow the reviewed projects. The other rows are starting points to evaluate with SOP-03.
 
-  | Stack | Format, lint | Types | Tests, coverage | Architecture | Mutation |
-  | --- | --- | --- | --- | --- | --- |
-  | Python | Ruff | basedpyright | pytest-cov, diff-cover | import-linter | mutmut |
-  | TypeScript | Prettier, ESLint | tsc | Vitest | dependency-cruiser | StrykerJS |
-  | Java, Kotlin | Spotless, Error Prone | Compiler, warnings as errors | JUnit, JaCoCo | ArchUnit | PIT |
-  | Go | gofmt, golangci-lint | go vet | go test with `-race -cover` | depguard | gremlins |
-  | Rust | rustfmt, clippy | Compiler | cargo-llvm-cov | Crate boundaries | cargo-mutants |
-  | C# | dotnet format, analyzers | Nullable, warnings as errors | Coverlet | NetArchTest | Stryker.NET |
+    | Stack | Format, lint | Types | Tests, coverage | Architecture | Mutation |
+    | --- | --- | --- | --- | --- | --- |
+    | Python | Ruff | basedpyright | pytest-cov, diff-cover | import-linter | mutmut |
+    | TypeScript | Prettier, ESLint | tsc | Vitest | dependency-cruiser | StrykerJS |
+    | Java, Kotlin | Spotless, Error Prone | Compiler, warnings as errors | JUnit, JaCoCo | ArchUnit | PIT |
+    | Go | gofmt, golangci-lint | go vet | go test with `-race -cover` | depguard | gremlins |
+    | Rust | rustfmt, clippy | Compiler | cargo-llvm-cov | Crate boundaries | cargo-mutants |
+    | C# | dotnet format, analyzers | Nullable, warnings as errors | Coverlet | NetArchTest | Stryker.NET |
 
 **Proof:** each tool runs once by hand on the current code. Write down what it reports. If the code already has many findings, read “Existing codebases” in Setup C before you go on.
 
@@ -120,7 +120,7 @@ prove-gate:
 - `make static test` needs nothing to compare with. Use it to see whether the starting point is green.
 - `make gate` also compares with `BASE`, so it needs at least one commit after it.
 - `make audit` depends on what became known today, so CI runs it daily, and on every change to the lockfile.
-- The kit’s own gate has one more line, `neutral.sh`. It refuses the names of AI tools on a short list, because the kit belongs to none. Your project may name its tools, so leave it out.
+- The kit’s own gate has two more lines. `neutral.sh` refuses the names of AI tools on a short list, because the kit belongs to none. Your project may name its tools, so leave it out. `indent.sh` checks the lists of this guide, for the website.
 - Pylint is used for two things only: copied blocks and file length.
 - We dropped a separate dead-code tool. The linter and the type checker already caught everything it found.
 

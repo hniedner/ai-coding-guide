@@ -26,9 +26,9 @@ If it answers that the executable already exists, `--force` replaces that one.
 1. `uv sync --locked && make static test` proves that the starting point is green.
 2. Commit a change, then `make gate BASE=<commit to compare with>` runs every check. With nothing to compare, the
    secret scan answers "could not check" and fails: that is intended. `make audit` checks the packages.
-3. `make prove` plants 113 faults in throwaway clones, and requires the right check to catch each one (about a minute).
-   Fourteen more cases must pass: four ordinary commands that the agent guard lets run, an ordinary word that is also
-   the name of a tool, and nine good releases that must not be refused.
+3. `make prove` plants 118 faults in throwaway clones, and requires the right check to catch each one (about a minute).
+   Sixteen more cases must pass: four ordinary commands that the agent guard lets run, an ordinary word that is also
+   the name of a tool, two code blocks in the guide, and nine good releases that must not be refused.
    `make prove-gate` removes each line of the gate in turn, and requires `make prove` to notice (some minutes).
 
 ## Keep the guide, or drop it
@@ -38,13 +38,14 @@ If it answers that the executable already exists, `--force` replaces that one.
 
 **If you do not:**
 
-1. Delete `docs/guide`, `zensical.toml`, `pages.yml`, the `docs` group in `pyproject.toml` (then run `uv lock`) and
-   `make site` in the `Makefile`.
+1. Delete `docs/guide`, `zensical.toml`, `pages.yml`, the `docs` group in `pyproject.toml` (then run `uv lock`), and in
+   the `Makefile` the target `site` and the line `indent.sh`, with the scripts `gate/indent.sh` and `release/marks.sh`.
 2. In `release.yml` delete the jobs `publish` and `verify`, and in `check` the step about the approval and the last two
    steps; `release` then needs only `check`.
-3. In `scripts/prove.sh` delete the cases "name in a chapter of the guide", "site built without its version" and
-   "releases that cannot be read, in publish", and the loop with the case "refusal in publish that can be switched off".
-   Change `for where in check publish` to `for where in check`. All of them test what you deleted.
+3. In `scripts/prove.sh` delete the cases from the comment "The guide" up to the comment "Release", and also "name in a
+   chapter of the guide", "site built without its version" and "releases that cannot be read, in publish", and the loop
+   with the case "refusal in publish that can be switched off". Change `for where in check publish` to
+   `for where in check`. All of them test what you deleted.
 
 Nobody is asked before that release is created, unless you give `release` an environment with a required reviewer.
 

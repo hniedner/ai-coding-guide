@@ -100,22 +100,27 @@ A 90-day pilot with one team can show that the process works in practice and exp
 
 - "Reviewing this much code will slow us down."
 
-  It will, if people read everything. That is why risk levels come first, and why agents and checks remove ordinary faults before a person looks. In one company, pull requests per developer roughly doubled while the share of changes with any human review fell from 89% to 68%. The choice is between deciding what deserves attention and letting volume decide.
+    It will, if people read everything. That is why risk levels come first, and why agents and checks remove ordinary faults before a person looks. In one company, pull requests per developer roughly doubled while the share of changes with any human review fell from 89% to 68%. The choice is between deciding what deserves attention and letting volume decide.
+
 - "The next model will be good enough not to need this."
 
-  Better models help. They do not settle what should be built, who accepts the risk, or whether the evidence is independent. In the MergeReady study every agent lost more than half of its working fixes at the project’s own checks or review. In one repository, a better process around the same agent doubled its merge-ready rate, while more reasoning effort alone did not help significantly.
+    Better models help. They do not settle what should be built, who accepts the risk, or whether the evidence is independent. In the MergeReady study every agent lost more than half of its working fixes at the project’s own checks or review. In one repository, a better process around the same agent doubled its merge-ready rate, while more reasoning effort alone did not help significantly.
+
 - "Isn't it circular for AI to review AI?"
 
-  Partly, and the model must allow for it. Similar models share blind spots. So agent review is one layer among six. Fixed checks do not depend on a model’s opinion, planted faults measure how much review misses, and people keep the critical decisions.
+    Partly, and the model must allow for it. Similar models share blind spots. So agent review is one layer among six. Fixed checks do not depend on a model’s opinion, planted faults measure how much review misses, and people keep the critical decisions.
+
 - "Our engineers will lose their skills."
 
-  This is a real risk. Rotate people through directing, reviewing and incident work. Let engineers write some complex parts by hand. Have less experienced engineers explain agent-written designs to a senior colleague before approval.
+    This is a real risk. Rotate people through directing, reviewing and incident work. Let engineers write some complex parts by hand. Have less experienced engineers explain agent-written designs to a senior colleague before approval.
+
 - "This is too much process."
 
-  The reviewed projects made exactly that mistake and then deleted much of it. The core here is seven short procedures per change, one command for all checks and one evidence bundle. Everything else must earn its place, and the quarterly review exists to remove what does not.
+    The reviewed projects made exactly that mistake and then deleted much of it. The core here is seven short procedures per change, one command for all checks and one evidence bundle. Everything else must earn its place, and the quarterly review exists to remove what does not.
+
 - "Who is responsible when it goes wrong?"
 
-  The person who accepted the change, and the sponsor who set the risk level. Never the agent. That clarity is a benefit: every merge has a named owner and a record of what that owner knew.
+    The person who accepted the change, and the sponsor who set the risk level. Never the agent. That clarity is a benefit: every merge has a named owner and a record of what that owner knew.
 
 ---
 
