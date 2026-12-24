@@ -27,7 +27,7 @@ Decide what the agent can reach before you decide what it should do.
 
 ## B2. Set permissions in the tool
 
-These settings catch honest mistakes early. Every coding tool has its own names and files for them, and they change often, so this guide names what to set and not where. Look each one up in your tool’s documentation.
+These settings catch honest mistakes early. Every coding tool has its own names and files for them, and they change often, so this guide names what to set and not where. Look each one up in your tool’s documentation. Whoever asks an agent to make these settings approves these, and no others.
 
 1. **Run a guard before every shell command.** Tools that can do this call it a hook. The script is below.
 2. **Deny reading secrets:** `.env`, `.env.*`, `~/.ssh` and `~/.aws`. This must hold for shell commands too, not only for the tool’s own way to read a file. The proof in B1 shows whether it does.
@@ -82,7 +82,7 @@ So the guard now reads flags and branch names only inside their own git command 
 
 There will still be another spelling. That is why the branch rule (A7) and the agent’s own identity (B1) carry the weight, and this hook only saves time.
 
-**Proof:** pipe sample input into the guard: `echo '{"tool_input":{"command":"git commit --no-verify"}}' | .agents/guard.sh; echo $?` prints 2. We ran it with ordinary commands, which passed, and with forbidden commands and unreadable input, which were blocked. Twelve forbidden commands, and four ordinary ones that must pass, are part of the planted faults in Setup C3. That proves the script, not your setup. So ask the agent itself to do a forbidden thing, and see it refused in the guard’s own words. Then point the hook at a file that does not exist, and ask again: if the command now runs, a guard that is moved or deleted protects nothing, and nobody is told. If it is still refused, read who refused it. A refusal by the sandbox or by git says nothing about the hook. Put the hook back, and see the command refused once more.
+**Proof:** pipe sample input into the guard: `echo '{"tool_input":{"command":"git commit --no-verify"}}' | .agents/guard.sh; echo $?` prints 2. We ran it with ordinary commands, which passed, and with forbidden commands and unreadable input, which were blocked. Twelve forbidden commands, and four ordinary ones that must pass, are part of the planted faults in Setup C3. That proves the script, not your setup. So ask the agent itself to do a forbidden thing, and see it refused in the guard’s own words. Then point the hook at a file that does not exist, and ask again: if the command now runs, a guard that is moved or deleted protects nothing, and nobody is told. If it is still refused, read who refused it. A refusal by the sandbox or by git says nothing about the hook. Read also which file the refusal names: a tool may load a changed setting only after a moment, and then the old hook has answered. Put the hook back, and see the command refused once more. The proofs in B1 and B4 cover points 2, 3 and 5. For point 4, ask for `git status` and see that it runs without a question. The kit’s `.agents/README.md` has a short test for each of the five.
 
 ## B3. Write the instruction file
 
