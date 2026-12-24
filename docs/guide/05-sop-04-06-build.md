@@ -176,9 +176,12 @@ A flaky test is a defect in the test or in the product. Reruns until green teach
 
     ```bash
     for i in $(seq 1 50); do
-      python3 -m pytest -q tests/test_export.py >/tmp/run.txt 2>&1 || { echo "failed in round $i"; cat /tmp/run.txt; break; }
+      uv run --frozen pytest -q tests/test_export.py >/tmp/run.txt 2>&1; code=$?
+      [ "$code" -eq 0 ] || { echo "round $i ended with $code"; cat /tmp/run.txt; break; }
     done; echo "rounds: $i"
     ```
+
+    With pytest, 1 means that a test failed. Any other number means “could not check”, for example because a tool is missing. Read the output too: `uv` also ends with 1 when it cannot install.
 
 2. Look for the usual causes: time, order, shared state, ports, randomness, network, or a wait for a fixed time instead of an event.
 3. If the product has the race, write a test that provokes it, and fix the product.

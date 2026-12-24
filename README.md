@@ -19,7 +19,7 @@ Created with AI assistance, under the supervision, guidance and direction of R. 
 | You are | Read first | It answers |
 | --- | --- | --- |
 | A sponsor or manager | [Executive summary](docs/guide/13-executive-summary.md) | What this is worth, and what it does not promise |
-| A tech lead | [Setup A: Repository](docs/guide/01-setup-a-repository.md), then B and C | How to set up a repository in which agents can work safely |
+| A tech lead | [Make a copy your own](docs/adopting.md) if you use Python. Otherwise [Setup A](docs/guide/01-setup-a-repository.md), then B and C | How to set up a repository in which agents can work safely |
 | An engineer | [The shortest safe path](docs/guide/00-start-here.md#the-shortest-safe-path-for-a-standard-change) | How to bring one change from issue to merge |
 
 ## What stays in your hands

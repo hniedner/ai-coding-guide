@@ -245,7 +245,7 @@ def _cell(value):
     return FORMULA_START.sub(r"\1'", value) if isinstance(value, str) else value
 ```
 
-A second review round then found that a quotation mark before the formula hid it from the first fix. The suite grew from 16 to 32 tests. That makes four defects in about 60 lines, after tests, complete coverage and mutation testing: a partial file, wildcards, a shared temporary file and formulas inside a text. Each was found by a reader who had not written the code.
+A second review round then found that a quotation mark before the formula hid it from the first fix. The suite grew from 16 to 32 tests. That makes four defects in about 60 lines, after tests, complete coverage and mutation testing: a partial file, wildcards, a shared temporary file and formulas inside a text. The first was found by the standard question of the review, in the session that had written the code. Later readings found the other three.
 
 ## What to take from it
 

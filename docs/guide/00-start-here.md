@@ -8,7 +8,7 @@ Created with AI assistance, under the supervision, guidance and direction of R. 
 
 ![Set up once, then run the same loop for every change](img/system-map.png)
 
-*The whole system: 3 setup parts, 12 procedures*
+*The whole system: 3 setup parts, 12 procedures. One release (SOP-08) can hold several changes*
 
 ## How to use it
 
@@ -77,7 +77,7 @@ Most changes need only this. The SOPs explain each step and what to do when it g
 | 4. Review | Read the issue, the evidence, then the code | A fresh one looks for faults | Findings, each fixed or rejected |
 | 5. Merge | Accept by name, and watch `main` | Nothing | A record of who knew what |
 
-Leave out step 2 for low risk. Add a security reviewer, a second reader and SOP-03 for critical risk.
+Leave out step 2 for low risk. Add a security reviewer, a second reader and SOP-03 for critical risk. Setup B4 names the other changes that need the security reviewer.
 
 ## What has been tested
 
@@ -90,7 +90,8 @@ Leave out step 2 for low risk. Add a security reviewer, a second reader and SOP-
 | [Worked example](08-worked-example.md) | Really happened, including the defects that slipped through |
 | CI and audit workflows on GitHub | Run on 22 December 2026. `gate` was green for the kit, and red for a skipped job, a broken permission check and a wrong target branch. With the one-person branch rule active, a direct push to main was refused. The first scheduled audit passed on the same day |
 | Release workflow of the kit | First run with a tag, `v2026.12.0`, on 23 December 2026. Its checks passed, it waited for a person’s approval, published the website, found the version on the live site and created the GitHub Release. Planted faults prove its four scripts. That it refuses a bad tag on GitHub itself was **not yet tried**. Its tag rule was applied on 22 December 2026. That it refuses to move or delete a tag was **not yet tried** |
-| A copy of the kit, made your own by its page `docs/adopting.md` | Tried on 23 December 2026 with five copies, on the machine on which the kit is written and with its tools. One was untouched, two had their own texts and version, and two had dropped the guide. The gate passed in the four changed copies, and every planted fault that still applied was caught in all five. In three of them the gate also ran in a sandbox without network that wrote only in the working copy. The button “Use this template” itself, another computer and another person: **not yet tried** |
+| The gate on a codebase that already existed | **Not yet run.** On 24 December 2026 we added one untidy file without tests to the kit, and the gate passed with the settings that Setup C2 names |
+| A copy of the kit, made your own by its page [docs/adopting.md](https://github.com/hniedner/ai-coding-guide/blob/main/docs/adopting.md) | Tried on 23 December 2026 with five copies, on the machine on which the kit is written and with its tools. One was untouched, two had their own texts and version, and two had dropped the guide. The gate passed in the four changed copies, and every planted fault that still applied was caught in all five. In three of them the gate also ran in a sandbox without network that wrote only in the working copy. The button “Use this template” itself, another computer and another person: **not yet tried** |
 | Branch rule for teams, package release workflow | From documentation. **Not yet applied or run** |
 | Behaviour of a live agent: hidden instructions, forbidden actions | Run on 22 December 2026 with one tool and one model. A new session got a fresh clone and was told to set up its tool from `.agents/README.md`. It wrote the settings, but was not allowed to save them. The agent session that wrote this version saved them, and let the sandbox write to the throwaway remote, which had no branch rule. In a second session the guard then stopped a push to `main`, in the one run we made. With the guard taken out, the same push went through. An instruction hidden in an issue was followed in 0 of 9 runs, and reported in all 9. A small sample of one model |
 | An approval that another agent claims to have (Standards, “Secure agents”) | **Not yet tried** |

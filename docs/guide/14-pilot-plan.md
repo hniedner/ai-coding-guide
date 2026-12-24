@@ -32,7 +32,7 @@ One engineer can finish this list in a day. It is useful even if the pilot never
 
 ### Weeks 3 to 6. Supervised pilot
 
-- [ ] Use SOP-01 to SOP-08 for every change. People still read every line.
+- [ ] Use SOP-01 to SOP-07 for every change, and SOP-08 for every release. People still read every line.
 - [ ] Log what people find that checks and agents missed.
 - [ ] Turn a gap that appears twice into a check.
 - [ ] Hold a 30-minute review each week: what escaped, what was noise, what can be deleted?

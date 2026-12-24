@@ -67,6 +67,8 @@ If it answers that the executable already exists, `--force` replaces that one.
    be read, in publish", and the loop with the case "refusal in publish that can be switched off". Change
    `for where in check publish` to `for where in check`. All of them test what you deleted. The script
    `release/live.sh` and its cases may stay: they still pass, but nothing else uses them any more.
+4. Write your own words where the kit names a procedure that is now gone: "SOP-07" in `.agents/guard.sh`, "SOP-09" in
+   the last line of `audit.yml`, "SOP-12" in `docs/decisions/000-template.md`, and "Setup B1" in `.agents/README.md`.
 
 Nobody is asked before that release is created, unless you give `release` an environment with a required reviewer.
 
