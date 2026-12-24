@@ -13,6 +13,8 @@
 7. **Make failure visible.** Never turn an error into an empty result, or a missing value into a default.
 8. **Delay the abstraction.** Wait for the second real caller, and ask which requirement needs each option.
 
+**Agents mostly continue the pattern they find,** so a person reads the first module line by line. When a pattern has to change, name the new one in `AGENTS.md`, and say that it goes before the old one, until the old one is gone. Otherwise the rule there to use the patterns of the code keeps the old one alive. We infer this from one study ([Evidence](12-evidence.md)). Such a rule does not wait until an agent got something wrong twice (Setup B3).
+
 - Example: a question about cost that removed a system
 
   In OncoSpec, the coordinating agent proposed a search engine beside the database, for good technical reasons. The owner answered that it might be more expensive than using the database alone.
@@ -87,6 +89,12 @@ The limits and the tools that enforce them are in [Setup A: Repository](01-setup
 - **No unused code,** because abandoned attempts stay behind and the next agent believes them.
 - **No silenced checks,** because silencing is the shortest way to green.
 - **Coverage** finds untested code. It does not prove that tests are good.
+
+**A limit on complexity, size or style is a strong default, not a law.** Only a person makes an exception: the owner of the gate (Setup A7). An agent may ask for one. A good reason is code that belongs together: do not split a function only to meet a number, if the parts make sense only side by side. The exception stands in the tool’s configuration file with its reason (Setup A4, form in [Templates](11-templates.md)). If the same limit needs exceptions again and again, change the limit (SOP-03).
+
+With the kit’s tools an exception covers a whole file and lifts the limit there. So give such a function a small file of its own. An exception for the length of a file also stops the search for copied blocks in it.
+
+**No other check bends for convenience:** not tests and their coverage, security rules, boundaries, permission checks or secrets, and not the rule that a check that could not run is a failure.
 
 ## Tests worth having
 
