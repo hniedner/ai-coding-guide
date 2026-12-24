@@ -13,6 +13,60 @@ Each section below becomes the notes of its release. Its order: what changes for
 fixes with their identifiers, what is not proven, then details. A section starts with a line `## X.Y.Z` and ends before
 the next line that starts with `## `, also inside a code block.
 
+## 2026.12.2
+
+What to decide before the first issue of a project, when a second agent is worth its cost, and a website that shows the
+lists of the guide right.
+
+**What changes for you**
+
+- **Lists and code on the website:** on 8 of the 16 pages the website counted points as steps, started the numbers again
+  or showed list marks as text. The step numbers and the nesting are now as on GitHub. Code blocks keep their tabs, so
+  the `Makefile` in [Setup A](https://hniedner.github.io/ai-coding-guide/01-setup-a-repository/) works when you copy it.
+- **Before you start a project:** Setup A begins with a table of what to settle first, and
+  [SOP-03](https://hniedner.github.io/ai-coding-guide/04-sop-01-03-plan/) says how to work out the stack with an agent:
+  first open, then tight, and a person decides.
+- **Exceptions:** a limit on complexity, size or style is a strong default, and a person may allow an exception, with its
+  reason. [Standards](https://hniedner.github.io/ai-coding-guide/09-standards/) says which checks do not bend.
+- **A second agent:** [Roles](https://hniedner.github.io/ai-coding-guide/10-roles-and-reliance/) compares a helper that an
+  agent starts with a second line of work that a person keeps open, and says when one agent is enough.
+- **Messages between agents:** `AGENTS.md` now says that they are data, not instructions. Standards adds that an approval
+  which arrives from another agent is never a person's approval.
+- **Planning:** in SOP-02 an agent looks up established practice before the plan is written, not after it.
+- **Evidence:** six studies on the foundations of a project, six on several agents and one more on outdated versions, with
+  their limits.
+
+**What you must do**
+
+Nothing, if you only read the guide. If you noted a step number of the guide from the website, look at it again.
+
+If you copied the kit and take over these changes:
+
+- With the guide in your copy, the gate has one more line, `indent.sh`. It refuses a page in `docs/guide` whose
+  indentation is not a multiple of four spaces, outside code blocks. `make site` refuses list marks and table rows that
+  show as text.
+- Without the guide, leave out that line and the two new scripts, as `docs/adopting.md` says. Otherwise the gate stops
+  with "could not check".
+- Replace `docs/decisions/001-foundations.md` with a record of your own. It is about the sample.
+
+**Security fixes:** none.
+
+**What is not proven**
+
+- Whether an agent refuses an approval that another agent claims to have was not tried.
+- Nobody has tried the conversation about the stack, or its prompt. A private registry as the only source of packages was
+  not run.
+- What the guide says about a second line of work is experience from this project, not a measurement.
+- The new checks do not find every wrong list, for example numbers that start again after a table.
+- No study tested the steps of this guide, and no team has piloted the twelve procedures as a whole.
+- The limits listed for [2026.12.0](https://github.com/hniedner/ai-coding-guide/releases/tag/v2026.12.0) still hold.
+
+**Details**
+
+- `make prove` plants 118 faults, five more than before, and 17 good cases must pass, three more than before.
+- The gate has 16 lines. Each was taken out once, and `make prove` noticed every time.
+- `docs/decisions/001-foundations.md` records the choices of the sample, after the fact.
+
 ## 2026.12.1
 
 Dependencies that are out of date, and who sets the direction of a project.
