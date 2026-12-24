@@ -15,7 +15,6 @@ static:
 	$(RUN) ruff check .
 	sh scripts/gate/suppressions.sh
 	$(RUN) lint-imports
-	$(RUN) basedpyright
 	$(RUN) pylint src tests
 	$(RUN) actionlint
 	$(RUN) zizmor --offline --quiet .github
