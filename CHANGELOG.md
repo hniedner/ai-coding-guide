@@ -20,9 +20,10 @@ lists of the guide right.
 
 **What changes for you**
 
-- **Lists and code on the website:** on 8 of the 16 pages the website counted points as steps, started the numbers again
-  or showed list marks as text. The step numbers and the nesting are now as on GitHub. Code blocks keep their tabs, so
-  the `Makefile` in [Setup A](https://hniedner.github.io/ai-coding-guide/01-setup-a-repository/) works when you copy it.
+- **Lists and code on the website:** on 8 of the 16 pages the website lost the nesting of lists, counted points as steps,
+  started the numbers again or showed list marks as text. The step numbers and the nesting are now as on GitHub. Code
+  blocks keep their tabs, so the `Makefile` in
+  [Setup A](https://hniedner.github.io/ai-coding-guide/01-setup-a-repository/) works when you copy it.
 - **Before you start a project:** Setup A begins with a table of what to settle first, and
   [SOP-03](https://hniedner.github.io/ai-coding-guide/04-sop-01-03-plan/) says how to work out the stack with an agent:
   first open, then tight, and a person decides.
@@ -38,15 +39,17 @@ lists of the guide right.
 
 **What you must do**
 
-Nothing, if you only read the guide. If you noted a step number of the guide from the website, look at it again.
+If you noted a step number of the guide, look at it again: SOP-02 and Setup A8 are numbered anew, and on the website
+other numbers were wrong. Nothing else, if you only read the guide.
 
 If you copied the kit and take over these changes:
 
 - With the guide in your copy, the gate has one more line, `indent.sh`. It refuses a page in `docs/guide` whose
   indentation is not a multiple of four spaces, outside code blocks. `make site` refuses list marks and table rows that
-  show as text.
-- Without the guide, leave out that line and the two new scripts, as `docs/adopting.md` says. Otherwise the gate stops
-  with "could not check".
+  show as text. If you keep your own `zensical.toml`, take over the line `pymdownx.superfences.preserve_tabs = true` in
+  place of `pymdownx.superfences = {}`, or `make prove` turns red.
+- Without the guide, leave out that line, the two new scripts and their cases in `scripts/prove.sh`, as
+  `docs/adopting.md` says. Otherwise the gate and `make prove` turn red.
 - Replace `docs/decisions/001-foundations.md` with a record of your own. It is about the sample.
 
 **Security fixes:** none.
@@ -59,7 +62,8 @@ If you copied the kit and take over these changes:
 - What the guide says about a second line of work is experience from this project, not a measurement.
 - The new checks do not find every wrong list, for example numbers that start again after a table.
 - No study tested the steps of this guide, and no team has piloted the twelve procedures as a whole.
-- The limits listed for [2026.12.0](https://github.com/hniedner/ai-coding-guide/releases/tag/v2026.12.0) still hold.
+- The limits listed for [2026.12.0](https://github.com/hniedner/ai-coding-guide/releases/tag/v2026.12.0) and
+  [2026.12.1](https://github.com/hniedner/ai-coding-guide/releases/tag/v2026.12.1) still hold.
 
 **Details**
 
