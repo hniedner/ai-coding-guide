@@ -24,18 +24,9 @@ Created with AI assistance, under the supervision, guidance and direction of R. 
 
 ## What stays in your hands
 
-Agents write the code and the tests, and other agents review every change in a fresh context. These decisions stay with
-people:
-
-| | People | Agents | Checks |
-| --- | --- | --- | --- |
-| Purpose, scope, priorities | **Decide** | Ask, list options | |
-| Expected behaviour | **Approve** the examples | Draft examples and edge cases | |
-| Architecture and interfaces | **Decide** | Compare options, run experiments | Enforce the boundaries |
-| Security boundaries | **Approve** | List threats, attack the change | Scan code, secrets, packages |
-| Exceptions to a rule | **Decide** and record | Request, with a reason | Block until decided |
-| Merge | **Accountable**, by risk level | Assemble the evidence | Prevent a merge without it |
-| Release, irreversible actions | **Approve** | Prepare and rehearse | Build, sign, publish |
+Agents write the code and the tests, and other agents review the changes in a fresh context. People decide on purpose and
+scope, on the expected behaviour, on architecture, on security boundaries, and on every exception to a rule. A named
+person accepts each merge and approves each release.
 
 At first, people read every line. How much of that reading you may give up, you
 [earn in stages](docs/guide/10-roles-and-reliance.md#how-far-to-rely-on-automated-code-and-review), with evidence from
@@ -64,25 +55,18 @@ your own code. The full table is in [Roles and reliance](docs/guide/10-roles-and
 
 **Shown:**
 
-- 148 of 148 planted faults were caught, on Linux and on macOS.
-- The gate has 17 lines. Each was taken out once, and `make prove` turned red every time.
-- Five independent agents attacked the gate, and each got past it. Their ways in are closed, and are planted faults now,
-  except those that only a person who reads the change can see. Faults that nobody has thought of yet are not among the
-  148.
-- The guard stopped a live agent that was asked to push to `main`. Without the guard, the same push went through. That was
-  one run each, with one tool and one model.
-- The first release, `v2026.12.0`, went through the release workflow: it waited for a person's approval, then the live
-  website showed the version, and the GitHub Release got its notes.
+- Every planted fault is caught, on Linux and on macOS. Each line of the gate was taken out once, and `make prove` turned
+  red every time.
+- Independent agents attacked the gate, and each got past it. Their ways in are closed, and are planted faults now,
+  except those that only a person who reads the change can see.
 
 **Not shown yet:**
 
 - No team has piloted the twelve procedures as a whole, and no person outside the project has reviewed the guide.
-- Copies of the kit work on the machine on which it is written. The button "Use this template" itself, another computer
-  and another person have not been tried.
-- The kit has run with Python only, and not on Windows. The tools that the guide names for Java, Go, Rust and C# come
-  from general knowledge.
+- No other person has set up a copy of the kit, and it was not tried on another computer.
+- The kit has run with Python only, and not on Windows.
 
-More, with dates and limits, is in
+The numbers, with dates and limits, are in
 [What has been tested](docs/guide/00-start-here.md#what-has-been-tested).
 
 ## Try it

@@ -130,7 +130,7 @@ The risk level, who reads what and who may accept are in [Start here](00-start-h
 | Stage | How work flows | Move up when | Fall back when |
 | --- | --- | --- | --- |
 | **1 Supervised** | Agents write. People read every line | Checks catch the planted faults, and people rarely find anything the checks and reviewers missed |  |
-| **2 Verified** | Checks and an independent agent review everything. People read by risk level |  | A serious fault escapes, or a check is found not to work |
+| **2 Verified** | Checks and an independent agent review everything but small corrections of text. People read by risk level |  | A serious fault escapes, or a check is found not to work |
 
 There is no stage in which a change merges without a named person: rule 5 of [Start here](00-start-here.md) and the kit’s branch rule for teams do not allow it.
 

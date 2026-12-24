@@ -4,7 +4,7 @@ R. Hannes Niedner · first published in December 2026
 
 Created with AI assistance, under the supervision, guidance and direction of R. Hannes Niedner.
 
-**Follow the setup guide once, then run the SOPs for every change.** The guide is written for the engineers and tech leads who do the work. It covers architecture, code quality, testing, security, review, release and maintenance, and says at each step what a person must do and what can be left to agents and checks.
+**Follow the setup guide once, then take every change through the same five steps.** The guide is written for the engineers and tech leads who do the work. It covers architecture, code quality, testing, security, review, release and maintenance, and says at each step what a person must do and what can be left to agents and checks.
 
 ![Set up once, then run the same loop for every change](img/system-map.png)
 
@@ -67,7 +67,7 @@ Set it on the issue. Any **yes** in the first row makes the change critical. Whe
 
 ## The shortest safe path for a standard change
 
-Most changes need only this. The SOPs explain each step and what to do when it goes wrong.
+**This table is the way through a change.** The SOPs are for looking things up: they explain each step, and what to do when it goes wrong.
 
 | Step | You do | Agents do | You have |
 | --- | --- | --- | --- |
@@ -78,6 +78,8 @@ Most changes need only this. The SOPs explain each step and what to do when it g
 | 5. Merge | Accept by name, and watch `main` | Nothing | A record of who knew what |
 
 Leave out step 2 for low risk. Add a security reviewer, a second reader and SOP-03 for critical risk. Setup B4 names the other changes that need the security reviewer.
+
+**A small correction has a shorter way.** It corrects the wording of a text: no code, no test, no rule, command, number or claim, and no file that `CODEOWNERS` lists as part of the gate. It needs an issue, where one line is enough, a green gate, and a person who did not write it and reads all of it. It needs no review by an agent, and no “In production” and “Undo” in the pull request. When in doubt, it is not a small correction.
 
 ## What has been tested
 
