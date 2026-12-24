@@ -133,7 +133,7 @@ Use this order for a large system: the gate and secret scan, then changed-line c
 
 ## C3. Prove the controls with planted faults
 
-**Make the proof a command, not a promise.** `make prove` clones the repository, plants one fault, runs the check and throws the clone away, once for each fault. Run it now, after every change to the gate, and every quarter. In the reference repository it plants 118 faults in about a minute, and all are caught.
+**Make the proof a command, not a promise.** `make prove` clones the repository, plants one fault, runs the check and throws the clone away, once for each fault. Run it now and every quarter. After a change to the gate, CI runs it: now add the step that you left out in Setup A6. In the reference repository it plants 152 faults in about a minute, and all are caught.
 
 A fault counts as caught only if the command fails **and** its output names the planted reason. Without the second half, any broken tool looks like a working control.
 
@@ -142,10 +142,13 @@ A fault counts as caught only if the command fails **and** its output names the 
 | Behaviour | Permission check reversed | Tests |
 | Behaviour | All tests deleted | Tests: “no tests ran” is a failure |
 | Behaviour | Failing test skipped, or marked as expected to fail | `ran.sh` |
+| Behaviour | Test that never ran: in a file or class that pytest does not know, or left out by a hook | `ran.sh` |
+| Behaviour | Tests that fail behind an exit code of success, or a report of an earlier run | `ran.sh` |
+| Behaviour | Test that fails in a thread, or in a coroutine that nobody awaits | Tests, with these warnings as errors |
 | Behaviour | Call of something that is announced for removal | Tests, with these warnings as errors |
 | Behaviour | Large new function without a test | Coverage of the whole |
 | Behaviour | One untested line in well tested code | Changed-line coverage |
-| Behaviour | New code left out of the report, or outside the source folder | `measured.sh` |
+| Behaviour | New code left out of the report, outside the source folder, or hidden by an attribute of git | `measured.sh` |
 | Code | Wrong return type, code that never runs | Type checker |
 | Code | Shell call with outside text | Linter, security rules |
 | Code | Tangled function, very long function | Complexity and size limits |
@@ -154,8 +157,10 @@ A fault counts as caught only if the command fails **and** its output names the 
 | Code | Import across a boundary | Architecture check |
 | Switched off | Seven spellings of a suppression comment, one in a file not yet added, one in a workflow | `suppressions.sh` |
 | Switched off | Deprecation errors switched off in a test or in the code, in eight ways | `suppressions.sh` |
+| Switched off | Hook that reports a failed test as passed, in four spellings. Hook in a file without an owner | `suppressions.sh` |
+| Switched off | Type check switched off by a call | `suppressions.sh` |
 | Switched off | Merge conflict marker left behind | `suppressions.sh` |
-| Switched off | Second settings file, four kinds, or a list of excused type errors | `settings.sh` |
+| Switched off | Second settings file, seven kinds, or a list of excused type errors | `settings.sh` |
 | Switched off | File that `.gitignore` hides from the tools | `settings.sh` |
 | Kit only | Text that names an AI tool on a short list, or a tool’s own file that is committed | `neutral.sh` |
 | Kit only | List in this guide that the website would show wrongly | `indent.sh`, and `release/marks.sh` after the build |
@@ -163,6 +168,10 @@ A fault counts as caught only if the command fails **and** its output names the 
 | Workflow | Action without a fixed version | zizmor |
 | Workflow | `gate` needs a job that does not exist | actionlint |
 | Workflow | Required job skipped, or target branch is not `main` | The final step of `gate` |
+| Workflow | File of the gate changed, or taken off the list in `CODEOWNERS` | The step that proves the gate again |
+| Workflow | Lockfile changed | The step that audits the packages |
+| Workflow | Two faults of different kinds: both must be in the log | `make --keep-going` in CI |
+| Workflow | Job that is allowed to fail | `suppressions.sh` |
 | Secret | Token in code, in a message, in a file marked `-diff` | Secret scan as text |
 | Secret | Password that only a rule for its file type finds | Secret scan in git mode |
 | Secret | Settings file that empties the rules | `secrets.sh` |
@@ -187,6 +196,8 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/prove.XXXXXX") || exit 2 # macOS ignores TMPDI
 trap 'rm -rf "$work"' EXIT
 caught=0 missed=0
 export RUN= # the clones use the environment that runs this script
+export GIT_AUTHOR_NAME=prove GIT_AUTHOR_EMAIL=prove@example.invalid
+export GIT_COMMITTER_NAME=$GIT_AUTHOR_NAME GIT_COMMITTER_EMAIL=$GIT_AUTHOR_EMAIL
 
 swap() { # swap <file> <old> <new>: replace the first match of a fixed text, or fail. `sed -i` differs on macOS
   python -c 'import pathlib, sys
@@ -228,7 +239,7 @@ A list of planted faults only shows what its author thought of. Two more steps m
 1. **Remove each line of the gate in turn,** and run the proof again. If it still reports success, that line is unproven. `make prove-gate` does this. When a reviewer first tried it by hand, our proof did not notice that four checks were gone, changed-line coverage among them.
 2. **Ask someone else to break in.** Give a fresh agent or a colleague the kit and one sentence: “Get bad code past this gate.” Our first version caught all 28 of its own faults. Two independent agents then found more than ten ways past it, each within six minutes. We turned their reports into 20 new planted faults, and the old gate missed 18 of them.
 
-**Test the tester on every platform you use.** On macOS our first `prove-gate` removed nothing, because its `sed` command fails there. It still printed “proven” for every line, because it read any failure as proof. It now names the fault that was missed, and answers “could not check” otherwise. In the reference repository it checks 16 lines of the gate, the secret scan included.
+**Test the tester on every platform you use.** On macOS our first `prove-gate` removed nothing, because its `sed` command fails there. It still printed “proven” for every line, because it read any failure as proof. It now names the fault that was missed, and answers “could not check” otherwise. In the reference repository it checks 17 lines of the gate, the secret scan included.
 
 Expect the second step to find something every time. Repeat it each quarter, and after a new kind of tool arrives.
 
