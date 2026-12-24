@@ -19,7 +19,7 @@
 5. **Write the failure cases.** What happens with wrong input, missing permission, too much data, or a dependency that is down?
 6. **Write what is out of scope.** Agents like to help. This line is what stops them.
 7. **Set the risk level** with the table in [Start here](00-start-here.md).
-8. **Ask an agent for gaps:** “List what is ambiguous or missing in this issue. Give each question with the answer you recommend. Do not write code.”
+8. **Ask an agent for gaps,** with the prompt “Find gaps in an issue” from [Templates](11-templates.md#find-gaps-in-an-issue-sop-01).
 9. **Answer the questions** in the issue itself, not in a chat.
 10. **Estimate and split.** Aim for less than one day of agent work.
 
@@ -67,7 +67,7 @@ Each part must be useful or safe on its own. Do not cut by layer, such as “dat
 ### Steps
 
 1. **Look up established practice** for anything not trivial, before there is a plan. Start a short read-only session for it. It reads the standard or the documentation of a leading library, and returns links with the passages that matter. Put them into the issue. Memory is not a source. We infer, and have not measured, that a plan written first decides what gets looked up.
-2. **Start the author agent read-only.** Prompt: “Read the issue, the code it touches and these sources: [links and passages, or “none”]. Write a plan, and cite the source where the plan relies on it. Change nothing.”
+2. **Start the author agent read-only,** with the prompt “Write a plan” from [Templates](11-templates.md#write-a-plan-sop-02). Give it the links and passages of step 1.
 3. **Check that the plan contains** all of these:
     - the approach in a few sentences, and one alternative with the reason it lost
     - what already exists and will be reused

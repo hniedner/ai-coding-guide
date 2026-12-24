@@ -94,9 +94,7 @@ So the guard leaves out text that is only passed on: comments, a quoted text wit
 
 There will still be another spelling. That is why the branch rule (A7) and the agent’s own identity (B1) carry the weight, and this hook only saves time.
 
-**Proof:** pipe sample input into the guard: `echo '{"tool_input":{"command":"git commit --no-verify"}}' | .agents/guard.sh; echo $?` prints 2. We ran it with ordinary commands, which passed, and with forbidden commands and unreadable input, which were blocked. The planted faults in Setup C3 hold 50 forbidden commands and 30 ordinary ones that must pass, each tried on `main` and on another branch, and 11 pushes whose answer depends on the branch. That proves the script, not your setup. So ask the agent itself to do a forbidden thing, and see it refused in the guard’s own words. Then point the hook at a file that does not exist, and ask again: if the command now runs, a guard that is moved or deleted protects nothing, and nobody is told. If it is still refused, read who refused it. A refusal by the sandbox or by git says nothing about the hook. If the guard still answers in its own words, look which file the refusal names. Your tool may not have loaded the change yet: wait a moment or start a new session, and ask again. Or a second hook runs the guard too. Put the hook back, and see the command refused once more.
-
-For points 2 and 3, let the agent run a script that reads a file `.env.probe` with an invented secret, writes into your home folder and reaches a website. All three must be refused: a missing program or file also fails, and proves nothing. It has to be a script: a tool may refuse a command for its words, or ask you first, before the sandbox has a say. Run it yourself before, and see all three succeed. For point 4, ask for `git status` and `make static`, and see both run without a question. B4 has the proof for point 5. The kit’s `.agents/README.md` has the script, and a test for each of the five.
+**Proof:** pipe sample input into the guard: `echo '{"tool_input":{"command":"git commit --no-verify"}}' | .agents/guard.sh; echo $?` prints 2. We ran it with ordinary commands, which passed, and with forbidden commands and unreadable input, which were blocked. The planted faults in Setup C3 hold 50 forbidden commands and 30 ordinary ones that must pass, each tried on `main` and on another branch, and 11 pushes whose answer depends on the branch. That proves the script, not your setup. To test that, follow “Try it” in the kit’s [.agents/README.md](https://github.com/hniedner/ai-coding-guide/blob/main/.agents/README.md#try-it). It has a test for each of the five points, and one for a guard that has been moved or deleted.
 
 ## B3. Write the instruction file
 
@@ -159,7 +157,7 @@ Keep three briefs in `.agents/briefs/`, and hand them to whatever tool you use. 
 | Agent | Reads | Runs when |
 | --- | --- | --- |
 | `plan-challenger` | Issue, plan, the code it touches | Before building any standard or critical change |
-| `reviewer` | Issue, diff, tests, check results | After the gate is green |
+| `reviewer` | Issue, diff, tests, check results | After the gate is green, except for a small correction ([Start here](00-start-here.md)) |
 | `security-reviewer` | Diff, threat list, permissions | For critical changes, and for any that change how the code handles outside input, access or stored data, or that touch packages or workflows |
 
 - Give them read and search tools only. Leave out the shell: it can write files.

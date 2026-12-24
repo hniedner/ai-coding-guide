@@ -8,7 +8,7 @@
 
 ## Start today
 
-One engineer can finish this list in a day. It is useful even if the pilot never happens.
+We estimate one day for one engineer, without the last point: that change also needs somebody else to review it. The list is useful even if the pilot never happens.
 
 - [ ] Pick one active repository with a committed owner and moderate risk.
 - [ ] Put every existing check behind one command, and run the same command in continuous integration.

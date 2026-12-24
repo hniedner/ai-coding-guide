@@ -10,7 +10,7 @@
 - **Not checked:** <!-- what nobody verified -->
 
 ## In production
-<!-- How we would notice that this is wrong. -->
+<!-- How we would notice that this is wrong. A small correction leaves out this part and the next. -->
 
 ## Undo
 <!-- How to roll back, and whether data changes are reversible. -->

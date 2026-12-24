@@ -148,11 +148,6 @@ passed, rerun all jobs: that builds the site again and asks you again. If you sh
 
 ## What has run on GitHub, and what is not controlled
 
-`ci.yml` and `audit.yml` have run on GitHub. A skipped job, a reversed permission check and a pull request into
-another branch each turned `gate` red. The job `check` of `release.yml` has run on a pull request, as a rehearsal:
-without its steps that need a tag, and with the pull request's own commit in place of `main`. The first version tag,
-`v2026.12.0`, ran those steps and the jobs `publish`, `verify` and `release` on 23 December 2026, and all of them passed.
-No bad tag was pushed to GitHub: only the planted faults show that the scripts refuse one. The tag rule was applied on
-22 December 2026. That it refuses to move or delete a tag was not yet tried.
+See [What has been tested](https://hniedner.github.io/ai-coding-guide/00-start-here/#what-has-been-tested).
 
 Not controlled here: build scripts and licences of packages, and a second reader for critical changes. Do these by hand.

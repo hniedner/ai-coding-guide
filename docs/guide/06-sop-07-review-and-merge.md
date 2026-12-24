@@ -13,6 +13,8 @@
 
 ## Part 1: Agent review
 
+A small correction ([Start here](00-start-here.md)) goes straight to part 2.
+
 1. **Prepare the input.** Give the reviewer agent the issue, the complete diff and the check results. Leave out the author’s chat and its arguments.
 2. **Start a fresh read-only session** with the reviewer brief. Setup B4 says when the security reviewer is needed too.
 3. **Ask for findings in one form:**
