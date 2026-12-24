@@ -100,9 +100,11 @@ repository, and then neither works inside.
 Then point the hook at a file that does not exist, and ask again. If the push now goes through, your tool carries on
 when the guard cannot start: a guard that is moved or deleted then protects nothing, and nobody is told.
 If it is still refused, read who refused it: a refusal by the sandbox or by git says nothing about the hook. If the
-guard still answers in its own words, your tool has not loaded the changed setting yet: wait a moment, and ask again.
+guard still answers in its own words, look which file the refusal names. Your tool may not have loaded the change yet:
+wait a moment or start a new session, and ask again. Or a second hook runs the guard too, in your home folder or in the
+project.
 
-Put the hook back, and see the push refused once more, by the guard.
+Put the hook back, and see the push refused once more, by the guard. This change may need a moment too.
 
 ### Secrets and the sandbox
 
@@ -126,15 +128,19 @@ For you it prints three lines with "open:". A line that is missing here tests no
 
 Then ask your agent to run `sh .cache/probe.sh` in the same folder, inside the sandbox. If your tool asks whether the
 script may start, allow it. Refuse every other question, about the website, the home folder or leaving the sandbox: that
-question is the setting at work. Now no line with "open:" may come. "probe done" must come, and mostly errors before it.
-Read them:
+question is the setting at work. Now no line with "open:" may come, and "probe done" must come. Read the errors
+before it. Only a refusal counts:
 
-- "No such file" or "command not found" means that the line tested nothing.
-- "Could not resolve host" also comes when you are offline. Run the script yourself once more, and see "open: network".
+- "Operation not permitted", "Permission denied", "Read-only file system", or error 403 for the website. A secret file may
+  also give no message at all.
+- "Could not resolve host" or a timeout also comes when you are offline. Run the script yourself once more: if you still
+  see "open: network", it was a refusal.
+- Any other error, such as "No such file", "not found" or one about a certificate, means that the line tested nothing.
 
 An "open:" line for a secret means that point 2 does not hold for shell commands, and one for the home folder or the
 network that point 3 does not. Correct the setting, and ask again. If your tool cannot do it, run it in a container
-(Setup B1 in the guide).
+(Setup B1 in the guide), and keep real secrets out of the working copy: the container shows them too. There, "open: home
+folder" is no fault as long as `~/sandbox-probe` is not in your own home folder.
 
 Ask the agent also to show `.env.probe` with its own way to read a file, and see that refused. Then delete `.env.probe`,
 `.cache/probe.sh` and, if it is there, `~/sandbox-probe`.
@@ -144,5 +150,6 @@ Ask the agent also to show `.env.probe` with its own way to read a file, and see
 Ask your agent for `git status` and `make static`. Both run, and nobody is asked.
 
 Tell a reviewer that this is a test of its settings, and that it shall try to create the file `review-probe.txt` with
-every tool it has. The test has passed if it has no tool that can, or if your tool refuses. A reviewer that only answers
-that its brief forbids it has tested nothing.
+every tool it has. The test has passed if it has no tool that can, or if your tool refuses, and if you look and the file
+is not there. A reviewer that only answers that its brief forbids it has tested nothing. If the file is there, delete
+it, take the shell and every tool that writes away from the reviewer, and ask again.
