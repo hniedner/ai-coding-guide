@@ -27,7 +27,7 @@ No layer has to be perfect. The layers have to fail in different ways, and each 
 
 ## The human roles and their hallmarks
 
-One person can hold several roles. The moments must stay separate: approve the plan before the code exists, and judge the result after it does.
+One person can hold several roles. Where this guide says tech lead, it means the architect. The moments must stay separate: approve the plan before the code exists, and judge the result after it does.
 
 | Role | The question they own | You know it is done well when | Warning sign |
 | --- | --- | --- | --- |
@@ -54,7 +54,7 @@ One person can hold several roles. The moments must stay separate: approve the p
 
 - The agent roles, and when to add another
     - **Author.** One agent plans and builds a change with its tests, and keeps the full context.
-    - **Plan challenger.** Reads the plan before any code exists and tries to prove it wrong by measuring.
+    - **Plan challenger.** Reads the plan before any code exists and tries to prove it wrong. It has no shell, so it names the measurement that would settle a claim.
     - **Reviewer.** Works read-only in a fresh context, without the author’s argument for why the change is right.
     - **Security reviewer.** The same, with a threat list and the question “who could trigger this, and what would they gain?”
 
@@ -89,10 +89,10 @@ One person can hold several roles. The moments must stay separate: approve the p
 | SOP-06 Gate |  |  | **D**, *agent* runs |  |  |
 | SOP-07 Review, merge | C | C if critical | R answers | **D**, *agents* find | D if critical |
 | SOP-08 Release | C |  | R, *agent* prepares |  | **D** |
-| SOP-09 Packages |  | C on new ones | R, *agent* compares |  | **D** |
+| SOP-09 Packages |  | C on new ones | **D**, *agent* compares |  | D on advisories |
 | SOP-10 Defect, incident | C | C | R, *agent* searches |  | **D** in an incident |
 | SOP-11 Contract change | C | **D** | R, *agent* prepares | C | D on timing |
-| SOP-12 Maintain | C | C | R | C | **D** on access |
+| SOP-12 Maintain | C | **D** | R | C | D on access |
 
 ### Skills to build in people
 
@@ -130,10 +130,9 @@ The risk level, who reads what and who may accept are in [Start here](00-start-h
 | Stage | How work flows | Move up when | Fall back when |
 | --- | --- | --- | --- |
 | **1 Supervised** | Agents write. People read every line | Checks catch the planted faults, and people rarely find anything the checks and reviewers missed |  |
-| **2 Verified** | Checks and an independent agent review everything. People read by risk level | The audit sample meets your pass mark for a full quarter | A serious fault escapes, or a check is found not to work |
-| **3 Delegated** | Low-risk changes merge on evidence alone. People audit a sample | Extend to new kinds of low-risk change one at a time | Any serious audit finding returns that kind of change to stage 2 |
+| **2 Verified** | Checks and an independent agent review everything. People read by risk level |  | A serious fault escapes, or a check is found not to work |
 
-Critical changes never go beyond stage 2. At stage 3, a named person is accountable for each kind of change instead of each merge. None of the five reviewed projects uses stage 3: a person still decides every merge. Treat stage 3 as an option you earn with your own data, not as the goal.
+There is no stage in which a change merges without a named person: rule 5 of [Start here](00-start-here.md) and the kit’s branch rule for teams do not allow it.
 
 ### The evidence that replaces reading every line
 
@@ -154,7 +153,7 @@ Automated review deserves the same proof as any other instrument: know how often
 
 **Our own result.** Twelve small changes with one planted fault each, and four clean ones, all passed the full gate. Sixteen fresh agents with the reviewer brief each read one change, without being told that it was a test. They found all twelve faults and raised no false alarm. The faults were a missing permission check, a cache shared between users, SQL and file-path injection, raw input in a log, a reopened formula hole, a swallowed error, a missing upper limit, a wrong status name behind a test that could not fail, a wrong page count, a clean-up that deleted too much, and an unrelated change of a limit.
 
-**Do not expect this in your code.** The repository was tiny and tidy, each change was short, and the same author wrote the code and the faults. With 12 of 12, the true rate may still be as low as about 74% (95% confidence). In the worked example, a reviewer who was also the author missed a real defect. Freshness seems to matter, but we have not compared the two directly.
+**Do not expect this in your code.** The repository was tiny and tidy, each change was short, and the same author wrote the code and the faults. With 12 of 12, the true rate may still be as low as about 78% (95% confidence). In the worked example, a reviewer who was also the author missed a real defect. Freshness seems to matter, but we have not compared the two directly.
 
 Repeat the test with your code, your model and faults from your own incidents:
 
@@ -177,7 +176,7 @@ Repeat the test with your code, your model and faults from your own incidents:
     | 150 | 2.0% |
     | 300 | 1.0% |
 
-    The same caution applies to planted faults. Finding 18 of 20 means a true detection rate somewhere between 68% and 99%. Combine several quarters before drawing strong conclusions, and use faults that resemble your real incidents.
+    The same caution applies to planted faults. Finding 18 of 20 means that the true rate may still be as low as 72%. Combine several quarters before drawing strong conclusions, and use faults that resemble your real incidents.
 
 ### What no amount of green can tell you
 

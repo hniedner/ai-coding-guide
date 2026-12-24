@@ -23,6 +23,7 @@ every script and workflow that the guide prints is a file here, except the packa
 
 ## Where this text comes from
 
-These files are an export of the document in which the guide is written, taken on 22 December 2026. They describe
-the kit in the same commit. Change the guide there, then export again. An edit made only here is lost with the next export.
+The guide is written in a document of its own, and these files hold the same text. They describe the kit in the same
+commit. To propose a change, open an issue and then a pull request against these files. The owner brings what is merged
+into that document, so it is not lost.
 The pictures in `img/` are screenshots of its diagrams and charts.

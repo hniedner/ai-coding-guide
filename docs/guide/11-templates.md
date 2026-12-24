@@ -85,7 +85,8 @@ tool enforces that.
 
 Try to prove the plan wrong. Read the issue, the plan and the code it touches.
 
-- Re-check the plan's claims in the code. Mark each MEASURED, READ (with its source) or INFERRED.
+- Re-check the plan's claims in the code. Mark each READ (with its source) or INFERRED. Where only a measurement can
+  settle a claim, name the command. MEASURED is for output that you were given.
 - Find checks that could pass without checking: empty input, wrong path, skipped step.
 - Find tests that could not fail: a red that is an import error, a value the test wrote itself, a mock of the
   thing under test, a "nothing is returned" test without a row that must be returned.
@@ -189,6 +190,8 @@ Do not change code yet.
 4. Say which observation you would make first, and why.
 ```
 ### Disprove a finding (SOP-07)
+
+For a session that can run tests in a throwaway copy. The reviewers of Setup B4 cannot: they have no shell.
 
 ```text
 A reviewer claims: [finding]. Try to show that it is wrong.

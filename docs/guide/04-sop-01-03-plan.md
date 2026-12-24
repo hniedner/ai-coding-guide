@@ -111,7 +111,7 @@ Each part must be useful or safe on its own. Do not cut by layer, such as “dat
 ### Steps
 
 1. **Write the question** in one sentence, and the date by which it must be answered.
-2. **List at least two options,** including “do nothing” or “use what we have”.
+2. **List at least two options,** including “do nothing” or “use what we have”. A record that is written after the fact says so, and adds no option that nobody considered.
 3. **Ask the plain questions first.** Do we need this part at all? What does it cost to run? How would we get rid of it?
 4. **Collect evidence** for each option. Label it measured, read (with a link) or inferred.
 5. **If the evidence is not enough, run an experiment** (below).

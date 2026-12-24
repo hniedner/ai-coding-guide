@@ -144,7 +144,7 @@ At least one began with a plain question. This is one project with one owner: it
 
 - **Supported by measurements and by the projects:** independent review with a clear workflow, and project checks beyond tests.
 - **Observed in the projects only:** standard tools over home-made ones, planted faults, the size limits, and fewer agent roles.
-- **Proposed by this guide and not yet tested as a whole:** the risk levels, the three stages of autonomy, the three-round rule, the twelve SOPs as a set, the 90-day plan, the 15-minute review and the pass marks. The pilot is designed to test them.
+- **Proposed by this guide and not yet tested as a whole:** the risk levels, the two stages of autonomy, the three-round rule, the twelve SOPs as a set, the 90-day plan, the 15-minute review and the pass marks. The pilot is designed to test them.
 
 ## How this guide was reviewed
 

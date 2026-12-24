@@ -46,7 +46,7 @@ Pick one standard tool per row. Do not write your own unless no tool exists, and
 | Formatter | Noise in every diff | No differences |
 | Linter with security rules | Likely bugs, unsafe calls | No findings |
 | Types or compiler | Wrong shapes, missing cases | Strict mode, warnings fail |
-| Complexity | Functions nobody can review | 5 in core code, 8 elsewhere |
+| Complexity | Functions nobody can review | 5 a function |
 | Size | Files that no longer fit in one reading | 30 statements a function, 300 lines a file |
 | Duplication | Copied blocks | No block of 8 lines or more |
 | Dead code | Leftovers of abandoned attempts | None |
@@ -70,7 +70,7 @@ Pick one standard tool per row. Do not write your own unless no tool exists, and
     | Rust | rustfmt, clippy | Compiler | cargo-llvm-cov | Crate boundaries | cargo-mutants |
     | C# | dotnet format, analyzers | Nullable, warnings as errors | Coverlet | NetArchTest | Stryker.NET |
 
-**Proof:** each tool runs once by hand on the current code. Write down what it reports. If the code already has many findings, read “Existing codebases” in Setup C before you go on.
+**Proof:** each tool runs once by hand on the current code. Write down what it reports. If the code already has many findings, read C2, “Bring in an existing codebase”, in [Setup C](03-setup-c-release-and-proof.md) before you go on.
 
 ## A3. Put the checks behind one command
 

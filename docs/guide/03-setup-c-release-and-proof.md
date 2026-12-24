@@ -114,7 +114,7 @@ The workflow file passed `actionlint` and `zizmor`. We ran the build, and the te
 Do not start with a clean-up. Stop the decline first, then improve what you touch.
 
 1. **Record today’s findings as a baseline,** using the tool’s own feature where it has one.
-2. **Fail on anything new.** Changed-line coverage at 95% works from the first day, even when the total is 30%.
+2. **Fail on anything new.** Changed-line coverage at 95% works from the first day, even when the total is 30%, once the limit for the total is set to that.
 3. **Set size and complexity limits at the current worst value,** then lower them as files improve.
 4. **Add tests around code before you change it.** Capture what it does now, including odd behaviour, and ask a person which oddities are wanted.
 5. **Lower the baseline only.** Review rejects any increase.
@@ -127,9 +127,20 @@ Do not start with a clean-up. Stop the decline first, then improve what you touc
 | detekt, PHPStan | Baseline file |
 | Any other | Store the count of findings, and fail when it rises |
 
+**What the kit refuses, and who changes it.** The kit was made for new code. Its gate has not been run on a codebase that already existed. With the old code already on `main`, the gate owner makes these changes in one pull request, before the first real one:
+
+- **Total coverage:** set `fail_under` in `pyproject.toml` to today’s total, and from then on only raise it.
+- **Formatter:** list the old files under `exclude` in `[tool.ruff.format]`. Formatting them would count every line as changed.
+- **Linter, complexity and length:** list the old files under `per-file-ignores`, each with only the rules that it breaks today. In such a file a new finding of the same rule passes, so review has to see it. Comments that switch a rule off stay refused.
+- **File length and copied blocks:** set `max-module-lines` and `min-similarity-lines` to today’s worst value.
+- **Type checker:** the kit refuses its baseline file, because anybody could write a new error into it. To allow it, take `.basedpyright/` out of `scripts/gate/settings.sh` and the case “type errors excused by a baseline” out of `scripts/prove.sh`, and give the file a gate owner in `CODEOWNERS`.
+- **Planted faults:** “new code without a test”, “copied block” and “file that is too long” are planted against the kit’s limits. Change them to yours, or `make prove` misses them.
+
+Several packages in one repository are not supported as it stands: `settings.sh` refuses a second `pyproject.toml`.
+
 Use this order for a large system: the gate and secret scan, then changed-line coverage, then boundaries around the part that changes most, then everything else.
 
-**Proof:** a pull request that touches old code passes without unrelated fixes. A pull request that adds one new finding fails.
+**Proof:** a pull request that touches old code passes without unrelated fixes. A pull request that adds one new finding fails, unless you lifted that rule for that file.
 
 ## C3. Prove the controls with planted faults
 
@@ -259,7 +270,7 @@ The tech lead signs off when every box is ticked. Keep the list with its date in
 - [ ] The agent cannot reach keys, production or unlisted hosts.
 - [ ] A new agent session can name the gate command and the actions that need a person.
 - [ ] A reviewer agent found a planted fault and could not edit the code.
-- [ ] A pre-release was published, verified and rolled back.
+- [ ] A first release was published, verified and rolled back. For a package, use a pre-release.
 - [ ] Owners are named for the gate, security, releases and each critical area.
 
 Now run your first change, starting with [SOP 01–03: Plan](04-sop-01-03-plan.md).

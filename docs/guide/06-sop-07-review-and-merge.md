@@ -14,7 +14,7 @@
 ## Part 1: Agent review
 
 1. **Prepare the input.** Give the reviewer agent the issue, the complete diff and the check results. Leave out the author’s chat and its arguments.
-2. **Start a fresh read-only session** with the reviewer brief. For input, data, access, packages or workflows, also start the security reviewer.
+2. **Start a fresh read-only session** with the reviewer brief. Setup B4 says when the security reviewer is needed too.
 3. **Ask for findings in one form:**
 
     ```text
@@ -31,7 +31,7 @@
     | Finding | Do this |
     | --- | --- |
     | Real, with a realistic trigger | Fix now, starting with a failing test |
-    | Real, but not caused by this change | Fix next as its own change. Open an issue only if it needs more than a day |
+    | Real, but not caused by this change | Fix next as its own change, with an issue of its own. One line is enough |
     | Plausible, not shown | Ask for the failing test. If nobody can write one, reject it and say so |
     | Wrong | Reject, with the evidence in one line |
     | Style or wording | Collect in one list. It never starts a new round |
@@ -108,7 +108,7 @@ If you did not understand a part, say so. “I could not follow this” is a fin
 
 | Situation | Rule |
 | --- | --- |
-| Production is down | Merge the smallest fix or a revert with one reviewer. The gate still runs. Complete the review within one working day (SOP-10) |
+| Production is down | Merge the smallest fix or a revert with one reviewer. The gate still runs. Follow SOP-10, and complete the review within one working day |
 | The gate itself is broken | Repair the gate first, as a critical change. Do not bypass it for something else |
 | Solo developer | Agent review, a break of at least a few hours, then your own reading. Ask a second person for critical changes |
 | Reviewer and author disagree | Look for a test or measurement that decides. If there is none, the architect decides and records it (SOP-03) |
