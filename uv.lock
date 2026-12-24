@@ -1260,7 +1260,7 @@ wheels = [
 
 [[package]]
 name = "records"
-version = "2026.12.1"
+version = "2026.12.2"
 source = { editable = "." }
 
 [package.dev-dependencies]
