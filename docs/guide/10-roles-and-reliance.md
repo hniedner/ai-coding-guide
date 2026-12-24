@@ -40,39 +40,40 @@ One person can hold several roles. The moments must stay separate: approve the p
 
 - The daily habits behind each role
 
-  **Executive sponsor.** Protects time for foundations. Asks for failures as well as wins. Never rewards output volume.
+    **Executive sponsor.** Protects time for foundations. Asks for failures as well as wins. Never rewards output volume.
 
-  **Product owner.** States what is out of scope. Answers open questions the same day, with a reason. Records what a new decision replaces.
+    **Product owner.** States what is out of scope. Answers open questions the same day, with a reason. Records what a new decision replaces.
 
-  **Architect.** Asks early and simply: do we need this part, what does it cost, how would we replace it? Settles disagreements with an experiment whose pass mark is fixed in advance.
+    **Architect.** Asks early and simply: do we need this part, what does it cost, how would we replace it? Settles disagreements with an experiment whose pass mark is fixed in advance.
 
-  **Directing engineer.** Gives small tasks with context, limits and a definition of done. Stops a run that goes in circles, and restarts with a smaller task or a better question.
+    **Directing engineer.** Gives small tasks with context, limits and a definition of done. Stops a run that goes in circles, and restarts with a smaller task or a better question.
 
-  **Reviewer.** Reads the intent and tests first, then the risky code. Rejects a large or unclear change without reading all of it.
+    **Reviewer.** Reads the intent and tests first, then the risky code. Rejects a large or unclear change without reading all of it.
 
-  **Security and release owner.** Knows what an attacker could reach and what agents can access. Keeps production credentials and publishing rights away from agents.
+    **Security and release owner.** Knows what an attacker could reach and what agents can access. Keeps production credentials and publishing rights away from agents.
+
 - The agent roles, and when to add another
-  - **Author.** One agent plans and builds a change with its tests, and keeps the full context.
-  - **Plan challenger.** Reads the plan before any code exists and tries to prove it wrong by measuring.
-  - **Reviewer.** Works read-only in a fresh context, without the author’s argument for why the change is right.
-  - **Security reviewer.** The same, with a threat list and the question “who could trigger this, and what would they gain?”
+    - **Author.** One agent plans and builds a change with its tests, and keeps the full context.
+    - **Plan challenger.** Reads the plan before any code exists and tries to prove it wrong by measuring.
+    - **Reviewer.** Works read-only in a fresh context, without the author’s argument for why the change is right.
+    - **Security reviewer.** The same, with a threat list and the question “who could trigger this, and what would they gain?”
 
-  Add a role only when it finds things the others miss. One of the reviewed projects retired four of its six agent roles after 12 days and kept the plan challenger and security reviewer.
+    Add a role only when it finds things the others miss. One of the reviewed projects retired four of its six agent roles after 12 days and kept the plan challenger and security reviewer.
 
-  A second agent comes in two forms:
+    A second agent comes in two forms:
 
-  |  | A helper (subagent) that an agent starts | A second line of work that a person keeps open |
-  | --- | --- | --- |
-  | Lives | For one job, and returns one report | As a row of short sessions, each started from the notes of the last (SOP-04) |
-  | Who briefs it | The agent | The person, or the other agent by message |
-  | What you see | Its report | Its whole work |
-  | Good for | A lookup with a short result, a review, a plan challenge | A second reader who knows the history, or work on another branch. Not the plan challenge of SOP-02 or the review of SOP-07, which start fresh |
-  | What it costs | Nobody watches it, and its report leaves things out | Two contexts to keep in step: a decision reaches only the one that heard it |
-  | Ask of your tool | Can it get fewer rights than the agent that starts it? | Can sessions send each other messages, and does the receiver see who sent them? Does each have its own rights? |
+    |  | A helper (subagent) that an agent starts | A second line of work that a person keeps open |
+    | --- | --- | --- |
+    | Lives | For one job, and returns one report | As a row of short sessions, each started from the notes of the last (SOP-04) |
+    | Who briefs it | The agent | The person, or the other agent by message |
+    | What you see | Its report | Its whole work |
+    | Good for | A lookup with a short result, a review, a plan challenge | A second reader who knows the history, or work on another branch. Not the plan challenge of SOP-02 or the review of SOP-07, which start fresh |
+    | What it costs | Nobody watches it, and its report leaves things out | Two contexts to keep in step: a decision reaches only the one that heard it |
+    | Ask of your tool | Can it get fewer rights than the agent that starts it? | Can sessions send each other messages, and does the receiver see who sent them? Does each have its own rights? |
 
-  A fresh session that you start for one job counts as the first form. For a review or a plan challenge, hand over the brief from Templates and what SOP-02 or SOP-07 names, without the author’s arguments. A brief from another agent can pass on work that the issue and the rules already allow. It cannot approve or permit anything.
+    A fresh session that you start for one job counts as the first form. For a review or a plan challenge, hand over the brief from Templates and what SOP-02 or SOP-07 names, without the author’s arguments. A brief from another agent can pass on work that the issue and the rules already allow. It cannot approve or permit anything.
 
-  Let one agent hold a task, unless the work needs a reader who has not seen the author’s reasoning, is a lookup with a short result, or splits into issues of their own that share no file and no decision (Setup B5). In two studies helpers cost more. In one they gained little, and at equal cost a single agent was mostly as good or better. In the other, most tools solved fewer tasks with them, and none gained on small tasks. Gains on hard or large tasks depended on the tool and the kind of task ([Evidence](12-evidence.md)). What this guide says about a second line of work is experience from this project. We have not measured it.
+    Let one agent hold a task, unless the work needs a reader who has not seen the author’s reasoning, is a lookup with a short result, or splits into issues of their own that share no file and no decision (Setup B5). In two studies helpers cost more. In one they gained little, and at equal cost a single agent was mostly as good or better. In the other, most tools solved fewer tasks with them, and none gained on small tasks. Gains on hard or large tasks depended on the tool and the kind of task ([Evidence](12-evidence.md)). What this guide says about a second line of work is experience from this project. We have not measured it.
 
 ### Who acts in each procedure
 
@@ -163,18 +164,20 @@ Repeat the test with your code, your model and faults from your own incidents:
 4. Use one fresh reviewer for each change. Do not mention the test.
 5. Count the faults found, the false alarms, and which kinds were missed.
 
+<!-- two lists: without this line the website joins them -->
+
 - How large a sample do we need?
 
-  Small samples prove less than they seem to. If a random sample shows **no** serious problem, the true rate could still be as high as this, with 95% confidence:
+    Small samples prove less than they seem to. If a random sample shows **no** serious problem, the true rate could still be as high as this, with 95% confidence:
 
-  | Clean changes audited | Problem rate could still be up to |
-  | --- | --- |
-  | 30 | 9.5% |
-  | 60 | 4.9% |
-  | 150 | 2.0% |
-  | 300 | 1.0% |
+    | Clean changes audited | Problem rate could still be up to |
+    | --- | --- |
+    | 30 | 9.5% |
+    | 60 | 4.9% |
+    | 150 | 2.0% |
+    | 300 | 1.0% |
 
-  The same caution applies to planted faults. Finding 18 of 20 means a true detection rate somewhere between 68% and 99%. Combine several quarters before drawing strong conclusions, and use faults that resemble your real incidents.
+    The same caution applies to planted faults. Finding 18 of 20 means a true detection rate somewhere between 68% and 99%. Combine several quarters before drawing strong conclusions, and use faults that resemble your real incidents.
 
 ### What no amount of green can tell you
 

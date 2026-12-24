@@ -192,6 +192,18 @@ plant "tool folder added although .gitignore hides it" "\.claude/added\.json" \
 plant "name search without git" "could not run" "true" "rm -rf .git; GIT_CEILING_DIRECTORIES=\$PWD/.. sh scripts/gate/neutral.sh; [ \$? -ne 2 ] || exit 1"
 plant "a text and a file with the ordinary word cursor, in api/.pip/" "an ordinary word passed" "mkdir -p docs/api/.pip; echo 'The cursor moves to the next row.' > docs/api/.pip/cursor.md" \
   "$gate && { echo an ordinary word passed; exit 1; }"
+# The guide: GitHub shows these lists right, and the website does not
+plant "nested point indented by three spaces" "${chapter//./\\.}:[0-9]+:   - Nested" "printf '\n1. One\n   - Nested\n' >> $chapter" "$gate"
+plant "code block with free indentation inside, in a list item" "free inside a code block" \
+  "printf '%s\n' '' '1. One' '' '    \`\`\`\`text' '   three' '    \`\`\`' '  two' '    \`\`\`\`' '' '    ~~~' ' one' '    ~~~' >> $chapter" \
+  "$gate && { echo free inside a code block; exit 1; }"
+plant "indentation search without a page" "could not check" "git rm -qr docs/guide" "sh scripts/gate/indent.sh; [ \$? -ne 2 ] || exit 1"
+# Each must be found: one match alone would already turn the check red
+plant "no empty line above a list or a table, in four ways" "all four refused" "printf '\nText:\n%s\n' '- One' '* Two' '7. Three' '| Four | 4 |' >> $chapter" \
+  "found=\$(make site 2>&1) || [ \$(grep -cE '^site/05-sop[^:]*:[0-9]+:(- One|[*] Two|7[.] Three|[|] Four )' <<<\"\$found\") -ne 4 ] || echo all four refused; exit 1"
+plant "code block that shows a list and a table, on the website" "a code block may show them" "printf '%s\n' '' '\`\`\`text' '- One' '7. One' '| One | Two |' '\`\`\`' >> $chapter" \
+  "make site && { echo a code block may show them; exit 1; }"
+plant "website page without its text" "could not check" "mkdir web; echo '<p>- One</p>' > web/index.html" "sh scripts/release/marks.sh web; [ \$? -ne 2 ] || exit 1"
 # Release
 check="bash scripts/release/check.sh v\$(uv version --short)" live="served web bash scripts/release/live.sh URL v\$(uv version --short)"
 site="mkdir web; echo v\$(uv version --short) > web/version.txt; echo ok > web/index.html"

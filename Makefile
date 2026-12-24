@@ -9,6 +9,7 @@ gate: static test changed secrets
 static:
 	sh scripts/gate/neutral.sh
 	sh scripts/gate/settings.sh
+	sh scripts/gate/indent.sh
 	$(RUN) ruff format --check .
 	$(RUN) ruff check .
 	sh scripts/gate/suppressions.sh
@@ -46,5 +47,6 @@ prove-gate:
 # Python writes the address of the folder: a path may hold a space or a sign that an address cannot
 site:
 	uv run --frozen --group docs zensical build --clean --strict
+	sh scripts/release/marks.sh site
 	printf 'v%s\n' "$$(uv version --short)" > site/version.txt
 	bash scripts/release/live.sh "$$(uv run --frozen python -c 'import pathlib; print(pathlib.Path("site").resolve().as_uri())')" "v$$(uv version --short)" 1 0

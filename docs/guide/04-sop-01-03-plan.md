@@ -46,14 +46,15 @@ Each part must be useful or safe on its own. Do not cut by layer, such as “dat
 
 * Weak and strong versions of the same issue
 
-  **Weak:** “Add CSV export to search. Should be fast and secure.”
+    **Weak:** “Add CSV export to search. Should be fast and secure.”
 
-  **Strong:**
-  - **Behaviour:** a signed-in user downloads the rows their current filter shows, in the same order.
-  - **Example:** given Ana belongs to team red, when she filters by “Alpha” and “open” and exports, then the file holds a header and the two red rows, not the blue one.
-  - **Failure cases:** text starting with `=`, `+`, `-` or `@` arrives as text. Above 50,000 rows the file stops and says so. If the database fails halfway, no file appears.
-  - **Out of scope:** scheduled exports, other formats, choosing columns.
-  - **Risk level:** critical, because it moves data out in bulk.
+    **Strong:**
+
+    - **Behaviour:** a signed-in user downloads the rows their current filter shows, in the same order.
+    - **Example:** given Ana belongs to team red, when she filters by “Alpha” and “open” and exports, then the file holds a header and the two red rows, not the blue one.
+    - **Failure cases:** text starting with `=`, `+`, `-` or `@` arrives as text. Above 50,000 rows the file stops and says so. If the database fails halfway, no file appears.
+    - **Out of scope:** scheduled exports, other formats, choosing columns.
+    - **Risk level:** critical, because it moves data out in bulk.
 
 ## SOP-02 Plan and challenge
 

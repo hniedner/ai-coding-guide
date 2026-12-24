@@ -17,11 +17,11 @@
 
 - Example: a question about cost that removed a system
 
-  In OncoSpec, the coordinating agent proposed a search engine beside the database, for good technical reasons. The owner answered that it might be more expensive than using the database alone.
+    In OncoSpec, the coordinating agent proposed a search engine beside the database, for good technical reasons. The owner answered that it might be more expensive than using the database alone.
 
-  The advisor agent then compared both designs. The team fixed 101 queries and their time limits before testing, and agreed that the search engine would come back if the database missed a limit. The database answered completion in 107.5 ms against a limit of 200 ms, and search in 223.4 ms against 1,000 ms (95th percentile). One system was enough.
+    The advisor agent then compared both designs. The team fixed 101 queries and their time limits before testing, and agreed that the search engine would come back if the database missed a limit. The database answered completion in 107.5 ms against a limit of 200 ms, and search in 223.4 ms against 1,000 ms (95th percentile). One system was enough.
 
-  The record also lists what stayed slow: completing the single letter “a” took 217 ms at the 95th percentile. That honesty is what makes the decision safe to build on.
+    The record also lists what stayed slow: completing the single letter “a” took 217 ms at the 95th percentile. That honesty is what makes the decision safe to build on.
 
 ### Design a component, step by step
 
@@ -107,19 +107,21 @@ With the kit’s tools an exception covers a whole file and lifts the limit ther
 
 * How to spot a test that cannot fail
 
-  Reject a test that:
-  - has no assertion, or only shows that nothing crashed
-  - asserts a value the test itself wrote
-  - replaces the thing under test with an imitation
-  - fails before the change only because a file or name is missing
-  - would still pass if you deleted the line it claims to protect
+    Reject a test that:
 
-  Ask the author for the one-line fault that turns the test red. If there is no answer, there is no test.
+    - has no assertion, or only shows that nothing crashed
+    - asserts a value the test itself wrote
+    - replaces the thing under test with an imitation
+    - fails before the change only because a file or name is missing
+    - would still pass if you deleted the line it claims to protect
+
+    Ask the author for the one-line fault that turns the test red. If there is no answer, there is no test.
+
 * Where mutation testing fits
 
-  Mutation testing plants small faults in the code and shows which ones the tests miss. It is the best available measure of whether tests can detect anything.
+    Mutation testing plants small faults in the code and shows which ones the tests miss. It is the best available measure of whether tests can detect anything.
 
-  It is also slow and hard to run as a merge gate. The MCP server project made it mandatory, needed custom tooling to keep it running, and then removed 12,043 lines of that tooling. Run a standard tool on critical modules on a schedule, and treat the surviving faults as a reading list.
+    It is also slow and hard to run as a merge gate. The MCP server project made it mandatory, needed custom tooling to keep it running, and then removed 12,043 lines of that tooling. Run a standard tool on critical modules on a schedule, and treat the surviving faults as a reading list.
 
 ## Secure code
 
