@@ -133,7 +133,7 @@ Use this order for a large system: the gate and secret scan, then changed-line c
 
 ## C3. Prove the controls with planted faults
 
-**Make the proof a command, not a promise.** `make prove` clones the repository, plants one fault, runs the check and throws the clone away, once for each fault. Run it now and every quarter. After a change to the gate, CI runs it: now add the step that you left out in Setup A6. In the reference repository it plants 152 faults in about a minute, and all are caught.
+**Make the proof a command, not a promise.** `make prove` clones the repository, plants one fault, runs the check and throws the clone away, once for each fault. Run it now and every quarter. After a change to the gate, CI runs it: now add the step that you left out in Setup A6. In the reference repository it plants 152 faults in about two minutes, and all are caught.
 
 A fault counts as caught only if the command fails **and** its output names the planted reason. Without the second half, any broken tool looks like a working control.
 

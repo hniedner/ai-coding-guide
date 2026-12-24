@@ -481,6 +481,8 @@ The very first push to `main` has no earlier commit, so the comparison steps fai
 | `secrets` skipped by a condition | Red, although `checks` was green |
 | Permission check reversed | Red |
 
+On 24 December 2026 we took one line out of the `Makefile` in a throwaway pull request, with the workflow above. `checks` stayed green, `proof` was red, and so was `gate`.
+
 For the skipped job, use a condition such as `if: github.event_name == 'push'`. With `if: false` the workflow linter fails too, and you learn nothing about the skip.
 
 ## A7. Protect the main branch

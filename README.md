@@ -96,7 +96,7 @@ uv sync --locked && make static test   # every check that needs no earlier commi
 make prove                             # one line for each fault, and for good cases that must pass
 ```
 
-`make prove` works in throwaway copies and leaves your files alone. It takes about a minute on a quiet machine.
+`make prove` works in throwaway copies and leaves your files alone. It takes about two minutes on a quiet machine.
 
 ## Make it yours
 
