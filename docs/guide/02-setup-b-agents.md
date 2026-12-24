@@ -47,42 +47,54 @@ The guard gets one JSON object on standard input, with the command in `tool_inpu
 
 ```bash
 #!/usr/bin/env bash
-# .agents/guard.sh: a guard against mistakes, not a security boundary
+# .agents/guard.sh: run it before every shell command of an agent. How to set that up: .agents/README.md
+# It reads one JSON object from standard input, with the command in .tool_input.command. Exit 2 blocks the command, and
+# standard error says why. Input that it cannot read, or that holds no such command, is blocked too. Exit 0 leaves the tool's own rules to decide.
+# A guard against mistakes, not a security boundary: isolation, missing credentials and the branch rule are the boundary.
+# It does not understand the shell, so another spelling can always pass.
 set -uo pipefail
-# A command wrapped over several lines with a backslash is read as one line, with single spaces
-command=$(jq -er '.tool_input.command | gsub("(\\\\\n|[ \t])+"; " ")') || { echo "guard: cannot read hook input" >&2; exit 2; }
-# The same without quoted text, so that a commit message is not read as a flag
-bare=$(jq -nr --arg c "$command" '$c | gsub("\"(\\\\[\\s\\S]|[^\"\\\\])*\"|\u0027[^\u0027]*\u0027"; "_")') || exit 2
 block() { echo "Blocked: $1 Ask a person." >&2; exit 2; }
+# A command wrapped over several lines with a backslash is read as one line, with single spaces
+command=$(jq -er '.tool_input.command | gsub("\\\\\n|\t"; " ") | gsub(" {2,}"; " ")') || { echo "guard: cannot read hook input" >&2; exit 2; }
+# Text that is only passed on is left out: comments, what follows << up to its end mark, and a quoted text with a space. A quoted word is a word
+words=$(printf '%s\n' "$command" | jq -Rrs 'gsub("<<-? ?\\\\?[\"\u0027]?(?<end>\\w+)[\"\u0027]?(?<rest>[^\n]*)\n([\\s\\S]*?\n)?\\s*\\k<end>\\b"; "<<\(.rest)")
+  | gsub("(?<comment>(?<![^\\s;])#[^\n]*)|\"(?<a>[^\\s\"\\\\;&|()]*)\"|\u0027(?<b>[^\\s\u0027;&|()]*)\u0027|\"(\\\\[\\s\\S]|[^\"\\\\])*\"|\u0027[^\u0027]*\u0027"; if .comment then "" else .a // .b // "_" end)') || exit 2
+# If a shell is asked to run such text, read it: once with each quote as the start of a command, and once without quotes
+shell='(^|[ /;&|({[:cntrl:]])((ba|z|da|k)?sh( -[^ ]+)*( -[a-z]*c |[^;&|[:cntrl:]]*<<)|eval |ssh )|<<[^[:cntrl:]]*[|] ?(ba|z|da|k)?sh'
+if [[ $words =~ $shell ]]; then
+  words=$(printf '%s\n' "$command" | jq -Rrs 'gsub("[\"\u0027]"; " ; ") + "\n" + gsub("[\"\u0027]"; "")') || exit 2
+fi
+words=$(printf '%s\n' "$words" | jq -Rrs 'gsub(" ?[0-9&]*>{1,2} ?[^ ;|&\n]*(&[0-9])?"; "")') || exit 2 # without 2>&1 and > file
 
-# A flag or branch counts only inside its own git command, which ends at ; & | or a new line
-git='git( -[Cc] ("[^"]*"|[^ ]+)| --[^ ]+)*' rest='[^;&|[:cntrl:]]*' end='([]["'\'' ;&|<>)[:cntrl:]]|$)'
-no_verify="$git commit$rest -[aeiopqsvz]*n[a-zA-Z]*$end"
-force="$git push$rest( --force| -[dnquv]*f[dnquv]*$end| [\"']?[+])"
-to_main="$git push$rest( |:|[\"'])(refs/heads/)?main$end"
-
-case "$command" in
-  *"--no-verify"* | *"SKIP="*) block "a hook may not be skipped." ;;
-  *"pkill"* | *"killall"*) block "stop only a process you started, by its process id." ;;
-  *"gh pr merge"*) block "merging is a person's decision (SOP-07)." ;;
-esac
-[[ $bare =~ $no_verify ]] && block "a hook may not be skipped."
-[[ $command =~ $force ]] && block "shared history may not be rewritten."
-[[ $command =~ $to_main ]] && block "merging is a person's decision (SOP-07)."
+# A program counts only where a command starts. A flag or branch counts only inside its own git command, which ends at ; & | or a new line
+start='(^|[;&|({[:cntrl:]]|(^| )(sudo|exec|xargs|env|nohup|then|do|else|if|while|until|time|!|timeout [0-9]+[smh]?)( -[^ ]+)*) *([A-Za-z_]+=[^ ]* +)*([^ ]*/)?'
+git='git( -[Cc] [^ ]+| --[^ ]+)*' rest='[^;&|[:cntrl:]]*' end='([] ;&|<>)[:cntrl:]]|$)' flags='( -[^ ]+( [^- ][^ ]*)?)*'
+[[ $words =~ $git\ (commit|push|merge|rebase|am)$rest\ --no-verify$end || $words =~ $git\ commit$rest\ -[aeiopqsvz]*n[a-zA-Z]*$end ||
+  $words =~ ((^|[ ;&|])(SKIP|HUSKY)=$rest|export\ (SKIP|HUSKY)=.*)$git\ (commit|push) || $words =~ \ -c\ core\.hooks[pP]ath= ]] && block "a hook may not be skipped."
+[[ $words =~ $start(pkill|killall)$end ]] && block "stop only a process you started, by its process id."
+[[ $words =~ ${start}gh$flags\ pr$flags\ merge$end || $words =~ ${start}gh\ api$rest/pulls/[^\ ]+/merge$end ]] && block "merging is a person's decision (SOP-07)."
+[[ $words =~ $git\ push$rest(\ --force|\ --mirror|\ -[dnquv]*f[dnquv]*$end|\ [+]) ]] && block "shared history may not be rewritten."
+[[ $words =~ $git\ push$rest((\ |:)(refs/)?(heads/)?main|\ --all|\ --branches)$end ]] && block "merging is a person's decision (SOP-07)."
+# Without a branch, or with HEAD, it pushes the current one
+current="$git push($rest (HEAD|@)$end|( -[^ ]+)*( [^- ;&|]+)?( -[^ ]+)* *([;&|)[:cntrl:]]|$))"
+if [[ $words =~ $current ]]; then
+  [[ ${BASH_REMATCH[0]} =~ git\ -C\ ([^ ]+) ]] && folder=${BASH_REMATCH[1]}
+  branch=$(git -C "${folder:-.}" symbolic-ref --short -q HEAD 2>/dev/null) || block "could not tell which branch this pushes. Name it."
+  [[ $branch = main || $words =~ $git\ (checkout|switch)\ main$end.*$git\ push ]] && block "you are on main, and merging is a person's decision (SOP-07)."
+fi
 exit 0
 ```
 
-**Why it is this long.** Our first version was a list of forbidden phrases. It stopped `git push origin main` but let `git push origin HEAD:main` through, which does the same thing. Three review rounds found more ways past it:
+**Why it is this long.** Our first version was a list of forbidden phrases. It stopped `git push origin main` but let `git push origin HEAD:main` through, which does the same thing. Each review found more, in both directions:
 
-- a short flag inside a bundle, such as `git commit -anm x`
-- a flag after a line break, or after a quoted commit message
-- the opposite fault: it stopped ordinary work, such as opening a pull request against `main`
+- **Let through:** a short flag inside a bundle, such as `git commit -anm x`, a flag after a line break, and a plain `git push` while on `main`.
+- **Stopped, although harmless:** opening a pull request against `main`, a commit message that explains a forbidden flag, and a search for a forbidden word.
 
-So the guard now reads flags and branch names only inside their own git command and outside quoted text. It is tested both ways: with forbidden commands that it must block, and with ordinary commands that it must let through. A guard that stops normal work gets switched off.
+So the guard leaves out text that is only passed on: comments, a quoted text with a space, and what follows `<<`. It reads such text only when a shell is asked to run it. A program counts where a command starts, and a flag or branch inside its own git command. For a push that names no branch it asks git, and refuses when git cannot tell. A guard that stops normal work gets switched off, so it is tested both ways.
 
 There will still be another spelling. That is why the branch rule (A7) and the agent’s own identity (B1) carry the weight, and this hook only saves time.
 
-**Proof:** pipe sample input into the guard: `echo '{"tool_input":{"command":"git commit --no-verify"}}' | .agents/guard.sh; echo $?` prints 2. We ran it with ordinary commands, which passed, and with forbidden commands and unreadable input, which were blocked. Twelve forbidden commands, and four ordinary ones that must pass, are part of the planted faults in Setup C3. That proves the script, not your setup. So ask the agent itself to do a forbidden thing, and see it refused in the guard’s own words. Then point the hook at a file that does not exist, and ask again: if the command now runs, a guard that is moved or deleted protects nothing, and nobody is told. If it is still refused, read who refused it. A refusal by the sandbox or by git says nothing about the hook. If the guard still answers in its own words, look which file the refusal names. Your tool may not have loaded the change yet: wait a moment or start a new session, and ask again. Or a second hook runs the guard too. Put the hook back, and see the command refused once more.
+**Proof:** pipe sample input into the guard: `echo '{"tool_input":{"command":"git commit --no-verify"}}' | .agents/guard.sh; echo $?` prints 2. We ran it with ordinary commands, which passed, and with forbidden commands and unreadable input, which were blocked. The planted faults in Setup C3 hold 50 forbidden commands and 30 ordinary ones that must pass, each tried on `main` and on another branch, and 11 pushes whose answer depends on the branch. That proves the script, not your setup. So ask the agent itself to do a forbidden thing, and see it refused in the guard’s own words. Then point the hook at a file that does not exist, and ask again: if the command now runs, a guard that is moved or deleted protects nothing, and nobody is told. If it is still refused, read who refused it. A refusal by the sandbox or by git says nothing about the hook. If the guard still answers in its own words, look which file the refusal names. Your tool may not have loaded the change yet: wait a moment or start a new session, and ask again. Or a second hook runs the guard too. Put the hook back, and see the command refused once more.
 
 For points 2 and 3, let the agent run a script that reads a file `.env.probe` with an invented secret, writes into your home folder and reaches a website. All three must be refused: a missing program or file also fails, and proves nothing. It has to be a script: a tool may refuse a command for its words, or ask you first, before the sandbox has a say. Run it yourself before, and see all three succeed. For point 4, ask for `git status` and `make static`, and see both run without a question. B4 has the proof for point 5. The kit’s `.agents/README.md` has the script, and a test for each of the five.
 

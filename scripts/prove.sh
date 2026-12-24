@@ -195,17 +195,55 @@ plant "suppression search without git" "could not run" "true" "rm -rf .git; GIT_
 # A package that nothing here depends on: an old version of a dependency cannot be added, so it could not be planted
 plant "package with a known vulnerability" "^sqlparse +0\.4\.3 " "uv add -q --no-sync 'sqlparse==0.4.3'" "make audit"
 plant "dependency changed without the lockfile" "needs to be updated" "swap pyproject.toml 'requires-python' \$'dependencies = [\"jinja2\"]\nrequires-python'" "uv lock --check"
-# Agent guard. The command travels in the environment, so that no shell reads its quotes and line ends
-export command
-for command in "git commit --no-verify" "git commit -anm x" "git commit -m 'x; y' -n; ls" "git push --force" "git push origin --force" "git push origin x -f; ls" "git push origin HEAD:main" "git push origin HEAD:refs/heads/main" $'git push \\\n  --force origin x' $'git commit -m x \\\n  -n' "gh pr merge 3" "pkill node"; do
-  plant "agent runs: $command" "Blocked" "true" "jq -n '{tool_input:{command:env.command}}' | .agents/guard.sh"
+# Agent guard. Many commands in one case, each with its own answer: the guard's exit code, and its words when it blocks
+guarded() { # guarded <exit code> <file with commands, each ended by a zero byte>: names every command with another answer
+  local command code out count=0 wrong=0
+  while IFS= read -r -d '' command; do
+    out=$(jq -n --arg c "$command" '{tool_input:{command:$c}}' | "${GUARD:-.agents/guard.sh}" 2>&1); code=$?; count=$((count + 1))
+    [ "$code" -eq "$1" ] && { [ "$code" -eq 0 ] || [[ $out == Blocked:* ]]; } && continue
+    echo "exit $code instead of $1: $command"; wrong=$((wrong + 1))
+  done <"$2"
+  [ "$count" -gt 0 ] && [ "$wrong" -eq 0 ] && echo "all $count as expected"
+}
+export -f guarded
+blocked=(
+  "git commit --no-verify" "git commit -anm x" "git commit -m 'x; y' -n; ls" $'git commit -m x \\\n  -n' "SKIP=ruff git commit -m x" "git push --no-verify origin x" "HUSKY=0 git commit -m x" "export HUSKY=0; git commit -m x" "SKIP=x git push origin x" "git -c core.hooksPath=/dev/null commit -m x"
+  "git push --force" "git  push  --force" "git push -uf origin x" "git push origin --force" "git push origin x -f; ls" $'git push \\\n  --force origin x' 'git push "--force" origin x' 'git push origin "+x"' "git push --mirror" $'git commit -F - <<\'EOF\' && git push --force origin x\nA message\nEOF'
+  "git push origin HEAD:main" "git push origin HEAD:refs/heads/main" 'git push origin "main"' "git push origin 'HEAD:main'" 'git -C "/a b" push origin main' "git push --all" "git push --branches" "git push origin HEAD:heads/main"
+  "gh pr merge 3" "gh -R o/r pr merge 3" "gh pr -R o/r merge 3" "if gh pr merge 3; then ls; fi" $'ls\ngh pr merge 3' "gh api -X PUT repos/o/r/pulls/3/merge"
+  "pkill node" "/usr/bin/pkill node" "cd x && pkill -f node" "sudo pkill node" "ps | xargs killall" "if true; then pkill node; fi" "time pkill node" "timeout 5 pkill node"
+  'bash -c "git commit --no-verify"' 'timeout 5 bash -c "pkill node"' 'sh -ec "gh pr merge 3"' "bash -c 'git push origin \"main\"'" 'eval "git push --force"' 'ssh host "pkill node"' $'bash <<EOF\npkill node\nEOF' $'cat <<\'EOF\' | bash\npkill node\nEOF'
+)
+ordinary=(
+  "git commit -m 'explain head -n usage; then more'" 'git commit -m "docs: say why --no-verify is refused"' 'git commit -m "stop git push origin main in the guard"' 'git commit -m "explain git push --force"' 'git commit -m "say that gh pr merge is for people"'
+  $'git commit -m "first\n\ngit push origin main"' $'git commit -m "$(cat <<\'EOF\'\nsay "no"\n\npkill node\ngit push --force\nEOF\n)"' $'cat > notes.md <<EOF\ngh pr merge 3\nEOF' $'cat >> tools/run.sh <<\\EOF\npkill node\nEOF'
+  $'git add .agents/guard.sh && git commit -m "$(cat <<\'EOF\'\ngit push --force is blocked now\nEOF\n)"' $'bash scripts/prove.sh && gh pr create --title x --body-file - <<\'EOF\'\npkill node is blocked\nEOF'
+  'git commit -m "Explain ssh keys; pkill is not used"' $'cut -d\'"\' -f2 x.csv && git commit -m "Name it; pkill is gone"' "git push origin x # not main" 'git commit -m "Say \"git push --force\" is blocked"' $'# never use git push --force\ngit push origin x'
+  "grep -rn pkill docs" 'grep -rn "pkill" docs' 'grep -rn "gh pr merge" docs' "man killall" "gh pr view 3" 'grep -rnE "pkill|killall" .' "grep -c SKIP= Makefile" "make SKIP=tests gate" "gh api repos/o/r/git/ref/heads/fix/merge"
+  "git push -u origin x && gh pr create --base main" 'gh pr create --title "guard" --body "no --no-verify, no pkill"' "git push origin main-menu" "git push origin my-branch 2>&1 | tail -3" "git stash push"
+)
+# What these do depends on the current branch
+current=("git push" "git push && date +%s" "git push origin" "git push origin HEAD" "git push -u origin HEAD 2>&1 | tail" "git push 2>&1 | tail -3" "git push > log" "git push # publish" "git push origin --quiet" "git push origin HEAD --follow-tags" "git push origin @")
+printf '%s\0' "${blocked[@]}" >"$work/blocked"
+printf '%s\0' "${ordinary[@]}" >"$work/ordinary"
+printf '%s\0' "${current[@]}" >"$work/current"
+for branch in main side; do
+  plant "forbidden commands of an agent, on the branch $branch" "all ${#blocked[@]} as expected" "git checkout -q -B $branch" "guarded 2 '$work/blocked'; exit 1"
+  # A guard that stops ordinary work gets switched off
+  allow "ordinary commands of an agent, on the branch $branch" "all ${#ordinary[@]} as expected" "git checkout -q -B $branch" "guarded 0 '$work/ordinary'; exit 1"
 done
+plant "push of an agent that does not name the branch main" "all ${#current[@]} as expected" "git checkout -q -B main" "guarded 2 '$work/current'; exit 1"
+allow "push of an agent from another branch" "all ${#current[@]} as expected" "git checkout -q -B side" "guarded 0 '$work/current'; exit 1"
+plant "push of an agent without a branch" "all ${#current[@]} as expected" "true" "git checkout -q --detach && guarded 2 '$work/current'; exit 1"
+plant "push of an agent outside a repository" "all ${#current[@]} as expected" "true" "export GUARD=\$PWD/.agents/guard.sh GIT_CEILING_DIRECTORIES='$work'; mkdir '$work/none' && cd '$work/none' && guarded 2 '$work/current'; exit 1"
+plant "push of an agent from another folder, which is on main" "all 1 as expected" "git checkout -q -B side; git clone -q . '$work/other'; git -C '$work/other' checkout -q -B main" "printf 'git -C $work/other push\\0' > here; guarded 2 here; exit 1"
+allow "push of an agent from another folder, which is on a branch" "all 1 as expected" "git checkout -q -B main; git worktree add -q -b aside '$work/aside'" "printf 'git -C $work/aside push\\0' > here; guarded 0 here; exit 1"
+plant "push of an agent on main, after a look into another folder" "all 1 as expected" "git checkout -q -B main; git worktree add -q -b beside '$work/beside'" "printf 'git -C $work/beside status && git push\\0' > here; guarded 2 here; exit 1"
+plant "push of an agent that goes to main first" "all 2 as expected" "git checkout -q -B side" "printf '%s\\0' 'git checkout main && git merge x && git push' 'git switch main; git push origin HEAD' > here; guarded 2 here; exit 1"
+# A tool may give up on a slow hook and run the command. This took 8 seconds and more
+allow "long message of an agent, read in time" "let through in time" "true" "SECONDS=0; python -c 'import json; print(json.dumps({\"tool_input\": {\"command\": \"git commit -m \\\"\" + \"a word \" * 15000 + \"\\\"\"}}))' | .agents/guard.sh && [ \$SECONDS -lt 5 ] && { echo let through in time; exit 1; }"
 for input in '' '{"tool_input":{"cmd":"ls"}}'; do # the second is another tool's form: the command would go unread
   plant "agent guard with input it cannot read: ${input:-nothing}" "cannot read hook input" "true" "echo '$input' | .agents/guard.sh; [ \$? -ne 2 ] || exit 1"
-done
-# A guard that stops ordinary work gets switched off
-for command in "git commit -m 'explain head -n usage; then more'" "git push -u origin x && gh pr create --base main" "git push origin main-menu" "git push && date +%s"; do
-  allow "guard lets the agent run: $command" "let through" "true" "jq -n '{tool_input:{command:env.command}}' | .agents/guard.sh && { echo let through; exit 1; }"
 done
 # No tool's name, folder or file in a tracked file. This script holds the names, so the check must exempt it; the
 # clean gate above is what proves that. Each name once, in another case of letters

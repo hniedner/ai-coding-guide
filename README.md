@@ -64,11 +64,11 @@ your own code. The full table is in [Roles and reliance](docs/guide/10-roles-and
 
 **Shown:**
 
-- 152 of 152 planted faults were caught, on Linux and on macOS.
+- 148 of 148 planted faults were caught, on Linux and on macOS.
 - The gate has 17 lines. Each was taken out once, and `make prove` turned red every time.
 - Five independent agents attacked the gate, and each got past it. Their ways in are closed, and are planted faults now,
   except those that only a person who reads the change can see. Faults that nobody has thought of yet are not among the
-  152.
+  148.
 - The guard stopped a live agent that was asked to push to `main`. Without the guard, the same push went through. That was
   one run each, with one tool and one model.
 - The first release, `v2026.12.0`, went through the release workflow: it waited for a person's approval, then the live

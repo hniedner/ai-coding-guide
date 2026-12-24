@@ -83,10 +83,10 @@ Leave out step 2 for low risk. Add a security reviewer, a second reader and SOP-
 
 | Part | State |
 | --- | --- |
-| Gate, scripts, limits, package audit | Run in a small Python and SQLite repository. 152 of 152 planted faults caught on Linux and on macOS, and each of the 17 gate lines proven |
+| Gate, scripts, limits, package audit | Run in a small Python and SQLite repository. 148 of 148 planted faults caught on Linux and on macOS, and each of the 17 gate lines proven |
 | Attack on the gate by independent agents | Two attacked it on 22 December 2026 and three more on 24 December. Each of them got past it. Their ways in are closed and are now planted faults, except those that only a person who reads the change can see (Setup A3) |
 | Reviewer agents | Found 12 of 12 planted faults, with no false alarm on 4 clean changes. Small and easy sample, see Evidence |
-| Guard hook for agents | Run with allowed, forbidden and unreadable input |
+| Guard hook for agents | Run with allowed, forbidden and unreadable input. A review with 470 sample commands on 24 December 2026 found faults in both directions. Those that daily work meets are fixed, and other spellings still pass |
 | [Worked example](08-worked-example.md) | Really happened, including the defects that slipped through |
 | CI and audit workflows on GitHub | Run on 22 December 2026. `gate` was green for the kit, and red for a skipped job, a broken permission check and a wrong target branch. With the one-person branch rule active, a direct push to main was refused. The first scheduled audit passed on the same day |
 | Release workflow of the kit | First run with a tag, `v2026.12.0`, on 23 December 2026. Its checks passed, it waited for a person’s approval, published the website, found the version on the live site and created the GitHub Release. Planted faults prove its four scripts. That it refuses a bad tag on GitHub itself was **not yet tried**. Its tag rule was applied on 22 December 2026. That it refuses to move or delete a tag was **not yet tried** |
