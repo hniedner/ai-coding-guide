@@ -193,15 +193,22 @@ plant "name search without git" "could not run" "true" "rm -rf .git; GIT_CEILING
 plant "a text and a file with the ordinary word cursor, in api/.pip/" "an ordinary word passed" "mkdir -p docs/api/.pip; echo 'The cursor moves to the next row.' > docs/api/.pip/cursor.md" \
   "$gate && { echo an ordinary word passed; exit 1; }"
 # The guide: GitHub shows these lists right, and the website does not
-plant "nested point indented by three spaces" "${chapter//./\\.}:[0-9]+:   - Nested" "printf '\n1. One\n   - Nested\n' >> $chapter" "$gate"
+# Each must be found: one match alone would already turn the check red
+plant "wrong indentation inside a list item, in four ways" "all four refused" "printf '%s\n' '' '1. One' '  - Two' '  Text' '  | Cell |' '   ~~~' '    ~~~' >> $chapter" \
+  "found=\$($gate 2>&1) || [ \$(grep -cE '^${chapter//./\\.}:[0-9]+: +(- Two|Text|[|] Cell|~~~)' <<<\"\$found\") -ne 4 ] || echo all four refused; exit 1"
+# A page with an umlaut in its name, one with the line ends of Windows, and a code block that opens beside its number
+plant "wrong indentation where a search can lose it, in three places" "all three refused" \
+  "printf '1. One\n   - Two\n' > docs/guide/21-über.md; printf '~~~\r\nx\r\n~~~\r\n1. One\r\n   - Two\r\n' > docs/guide/22.md; printf '1. ~~~\n    x\n    ~~~\n2. One\n   - Two\n' > docs/guide/23.md" \
+  "found=\$(sh scripts/gate/indent.sh 2>&1) || [ \$(grep -cE '^docs/guide/2[123].*[.]md:[0-9]+:   - Two' <<<\"\$found\") -ne 3 ] || echo all three refused; exit 1"
 plant "code block with free indentation inside, in a list item" "free inside a code block" \
   "printf '%s\n' '' '1. One' '' '    \`\`\`\`text' '   three' '    \`\`\`' '  two' '    \`\`\`\`' '' '    ~~~' ' one' '    ~~~' >> $chapter" \
   "$gate && { echo free inside a code block; exit 1; }"
 plant "indentation search without a page" "could not check" "git rm -qr docs/guide" "sh scripts/gate/indent.sh; [ \$? -ne 2 ] || exit 1"
-# Each must be found: one match alone would already turn the check red
-plant "no empty line above a list or a table, in four ways" "all four refused" "printf '\nText:\n%s\n' '- One' '* Two' '7. Three' '| Four | 4 |' >> $chapter" \
-  "found=\$(make site 2>&1) || [ \$(grep -cE '^site/05-sop[^:]*:[0-9]+:(- One|[*] Two|7[.] Three|[|] Four )' <<<\"\$found\") -ne 4 ] || echo all four refused; exit 1"
-plant "code block that shows a list and a table, on the website" "a code block may show them" "printf '%s\n' '' '\`\`\`text' '- One' '7. One' '| One | Two |' '\`\`\`' >> $chapter" \
+# The website also knows no list with brackets. One mark is indented, so that blanks stand before it in the page
+plant "list or table that the website shows as text, in five ways" "all five refused" "printf '\nText:\n%b\n' '- One' '    * Two' '7. Three' '|Four|4|' '\n5) Five' >> $chapter" \
+  "found=\$(make site 2>&1) || [ \$(grep -cE '^site/05-sop[^:]*:[0-9]+:(- One|[*] Two|7[.] Three|[|]Four|5[)] Five)' <<<\"\$found\") -ne 5 ] || echo all five refused; exit 1"
+# Indented by four and without a fence: only there do the lines of a code block start with the bare mark
+plant "code block that shows a list and a table, on the website" "a code block may show them" "printf '%s\n' '' 'Text:' '' '    Code' '    - One' '    7. One' '    | One | Two |' >> $chapter" \
   "make site && { echo a code block may show them; exit 1; }"
 plant "website page without its text" "could not check" "mkdir web; echo '<p>- One</p>' > web/index.html" "sh scripts/release/marks.sh web; [ \$? -ne 2 ] || exit 1"
 # Release

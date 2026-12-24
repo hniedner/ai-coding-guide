@@ -13,11 +13,11 @@ found=$(awk '
   /<\/article>/ { text = 0 }
   text && !code {
     line = $0; sub(/^[ \t]*(<(p|li)( [^>]*)?>)*/, "", line)
-    if (line ~ /^([-*+]|[0-9][0-9]?[.)]|\|)[ \t]/) print FILENAME ":" FNR ":" line
+    if (line ~ /^(([-*+]|[0-9][0-9]?[.)])[ \t]|\|)/) print FILENAME ":" FNR ":" line
   }
   /<pre/ { code = 1 }
   /<\/pre>/ { code = 0 }
   END { if (seen < ARGC - 1) exit 2 }' $pages) || { echo "marks: a page without its text: could not check" >&2; exit 2; }
 [ -z "$found" ] && exit 0
-printf '%s\n' "marks: the website shows these as plain text. Is an empty line missing above them?" "$found" >&2
+printf '%s\n' "marks: the website shows these as plain text. Is an empty line missing above them, or is it 1) and not 1.?" "$found" >&2
 exit 1

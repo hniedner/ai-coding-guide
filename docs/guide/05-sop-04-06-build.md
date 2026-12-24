@@ -157,13 +157,13 @@ Not checked:[what nobody verified]
 2. **Read the raw message,** not the agent’s summary of it.
 3. **Classify it:**
 
-| Kind | How to tell | Do this |
-| --- | --- | --- |
-| Real defect in the change | Fails again, and passes on `main` | Fix in this change, test first |
-| Real defect already on `main` | Fails on `main` too | Stop merges. Fix it first, as its own change |
-| Could not check | Tool, network or service error | Repair it and run again. Never merge on it |
-| Flaky | Same commit, different results | Follow the steps below |
-| Wrong expectation | The requirement changed | Change the issue first, then the test, with a reason. Review both |
+    | Kind | How to tell | Do this |
+    | --- | --- | --- |
+    | Real defect in the change | Fails again, and passes on `main` | Fix in this change, test first |
+    | Real defect already on `main` | Fails on `main` too | Stop merges. Fix it first, as its own change |
+    | Could not check | Tool, network or service error | Repair it and run again. Never merge on it |
+    | Flaky | Same commit, different results | Follow the steps below |
+    | Wrong expectation | The requirement changed | Change the issue first, then the test, with a reason. Review both |
 
 4. **Find the cause before the fix.** Ask the agent for two or three explanations and one cheap observation that separates them. Make the observation, then choose.
 5. **Fix the cause, not the symptom.** Longer timeouts, retries and broader error handling usually hide it.

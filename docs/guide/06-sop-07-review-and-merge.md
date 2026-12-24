@@ -28,13 +28,13 @@
 
 4. **Triage each finding yourself,** or have a second agent try to disprove it. That agent shows evidence for its verdict, whether it confirms or rejects. In one small study, in single cases, such an agent confirmed weak findings, and gave up a real objection when the reviewer argued back ([Evidence](12-evidence.md)).
 
-| Finding | Do this |
-| --- | --- |
-| Real, with a realistic trigger | Fix now, starting with a failing test |
-| Real, but not caused by this change | Fix next as its own change. Open an issue only if it needs more than a day |
-| Plausible, not shown | Ask for the failing test. If nobody can write one, reject it and say so |
-| Wrong | Reject, with the evidence in one line |
-| Style or wording | Collect in one list. It never starts a new round |
+    | Finding | Do this |
+    | --- | --- |
+    | Real, with a realistic trigger | Fix now, starting with a failing test |
+    | Real, but not caused by this change | Fix next as its own change. Open an issue only if it needs more than a day |
+    | Plausible, not shown | Ask for the failing test. If nobody can write one, reject it and say so |
+    | Wrong | Reject, with the evidence in one line |
+    | Style or wording | Collect in one list. It never starts a new round |
 
 5. **Review the fixes.** Read only the new diff and what it touches. A fix is new code, and it can be wrong too.
 6. **Stop** when a round brings nothing of medium severity or above.
