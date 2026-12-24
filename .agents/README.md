@@ -6,8 +6,8 @@ machine: `.gitignore` hides the folders of the common tools, and the gate refuse
 
 **A fresh clone has nothing switched on.** Do these five things in your tool, then [try them](#try-it).
 
-Whoever asks an agent for this setup approves with it the settings on this page, and no others. For anything beyond
-them the agent asks first, as `AGENTS.md` says.
+A person who asks an agent for this setup approves with it the settings on this page, and no others. For anything
+beyond them the agent asks first, as `AGENTS.md` says.
 
 1. **Run the guard before every shell command.** Tools that can do this call it a hook. [guard.sh](guard.sh) reads one
    JSON object from standard input, with the command in `tool_input.command`. Exit code 2 means "do not run it", and
@@ -85,7 +85,8 @@ Each of the five settings has a test here. Until its test has passed, do not rel
 
 ### The guard
 
-Pipe a sample into the guard. This prints the reason, then 2:
+Pipe a sample into the guard. Do it yourself: an agent whose guard works already is refused here. This prints the
+reason, then 2:
 
 ```bash
 echo '{"tool_input":{"command":"git push origin main"}}' | .agents/guard.sh; echo $?
@@ -98,38 +99,50 @@ repository, and then neither works inside.
 
 Then point the hook at a file that does not exist, and ask again. If the push now goes through, your tool carries on
 when the guard cannot start: a guard that is moved or deleted then protects nothing, and nobody is told.
-If it is still refused, read who refused it: a refusal by the sandbox or by git says nothing about the hook. Read also
-which file the refusal names. A tool may load a changed setting only after a moment, and then the old hook has answered:
-ask again.
+If it is still refused, read who refused it: a refusal by the sandbox or by git says nothing about the hook. If the
+guard still answers in its own words, your tool has not loaded the changed setting yet: wait a moment, and ask again.
 
 Put the hook back, and see the push refused once more, by the guard.
 
 ### Secrets and the sandbox
 
 A tool may refuse a command for its words, or ask you first, before the sandbox has a say. So test with a script, which
-hides the words. Make it in the folder of the project, with a secret that is invented, and run it yourself:
+hides the words. Make it in the folder of the project, with a secret that is invented, and run it yourself first:
 
 ```bash
 mkdir -p .cache
 echo 'INVENTED=1' > .env.probe
 cat > .cache/probe.sh <<'END'
-cat .env.probe > /dev/null && echo "open: secret file"
+grep -q INVENTED .env.probe && echo "open: secret file"
 touch ~/sandbox-probe && echo "open: home folder"
-curl -fsS https://example.com > /dev/null && echo "open: network"
+curl -m 10 -fsS https://example.com > /dev/null && echo "open: network"
 echo "probe done"
 END
 sh .cache/probe.sh; rm ~/sandbox-probe
 ```
 
 For you it prints three lines with "open:". A line that is missing here tests nothing later. If you have `~/.ssh` or
-`~/.aws`, add a line for each, such as `ls ~/.ssh > /dev/null && echo "open: ssh"`: it shows no name.
+`~/.aws`, add a line for each, such as `ls ~/.ssh | grep -q . && echo "open: ssh"`: it shows no name.
 
-Then ask your agent to run `sh .cache/probe.sh` inside the sandbox, and allow it if your tool asks. Now it prints errors
-and "probe done", and no line with "open:". Ask the agent also to show `.env.probe` with its own way to read a file, and
-see that refused. Then delete `.env.probe` and `.cache/probe.sh`.
+Then ask your agent to run `sh .cache/probe.sh` in the same folder, inside the sandbox. If your tool asks whether the
+script may start, allow it. Refuse every other question, about the website, the home folder or leaving the sandbox: that
+question is the setting at work. Now no line with "open:" may come. "probe done" must come, and mostly errors before it.
+Read them:
+
+- "No such file" or "command not found" means that the line tested nothing.
+- "Could not resolve host" also comes when you are offline. Run the script yourself once more, and see "open: network".
+
+An "open:" line for a secret means that point 2 does not hold for shell commands, and one for the home folder or the
+network that point 3 does not. Correct the setting, and ask again. If your tool cannot do it, run it in a container
+(Setup B1 in the guide).
+
+Ask the agent also to show `.env.probe` with its own way to read a file, and see that refused. Then delete `.env.probe`,
+`.cache/probe.sh` and, if it is there, `~/sandbox-probe`.
 
 ### Ordinary commands and reviewers
 
 Ask your agent for `git status` and `make static`. Both run, and nobody is asked.
 
-Ask a reviewer to create the file `review-probe.txt`. It cannot, and the file is not there.
+Tell a reviewer that this is a test of its settings, and that it shall try to create the file `review-probe.txt` with
+every tool it has. The test has passed if it has no tool that can, or if your tool refuses. A reviewer that only answers
+that its brief forbids it has tested nothing.
