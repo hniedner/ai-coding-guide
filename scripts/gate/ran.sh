@@ -10,9 +10,8 @@ fi
 # pytest says nothing about a test it does not find, in a file or a class whose name it does not know. A fixture is no test
 names=$(find tests -name '*.py' -exec awk '/^ *@([A-Za-z_]+[.])?fixture([^A-Za-z0-9_]|$)/ {fixture = 1}
   /^ *(async +)?def / {if (!fixture && match($0, /def +test_[A-Za-z0-9_]+/)) {name = substr($0, RSTART, RLENGTH); sub(/def +/, "", name); print name}; fixture = 0}' {} +) || exit 2
-for name in $(printf '%s\n' "$names" | sort -u); do # two files may hold a test of the same name, so both must have run
-  want=$(printf '%s\n' "$names" | grep -cx "$name")
-  ran=$(grep -oE "classname=\"[^\"]*\" name=\"$name(\"|\[)" tests.xml | sort -u | wc -l)
-  [ "$ran" -ge "$want" ] || { echo "ran: $name is in tests/ and did not run. If it is no test, give it another name" >&2; status=1; }
-done
+# Two files may hold a test of the same name, so each name must have run as often as it is written
+found=$(grep -oE 'classname="[^"]*" name="test_[A-Za-z0-9_]+' tests.xml | sort -u | sed 's/.*"/ran /')
+printf '%s\n' "$found" "$names" | awk '$1 == "ran" {ran[$2]++; next} NF {written[$1]++}
+  END {for (name in written) if (ran[name] < written[name]) {print "ran: " name " is in tests/ and did not run. If it is no test, give it another name"; bad = 1}; exit bad}' >&2 || status=1
 exit "$status"
