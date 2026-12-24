@@ -1,9 +1,18 @@
-from records.model import Filter
+import pytest
+
+from records.model import Filter, User
 from records.store import search
 
 
 def test_a_user_sees_only_the_records_of_their_teams(conn, ana):
     assert [row[0] for row in search(conn, ana, Filter("Alpha"), limit=10)] == [1, 2, 3]
+
+
+@pytest.mark.parametrize(
+    ("teams", "ids"), [((), []), (("blue",), [4]), (("blue", "red"), [1, 2, 3, 4])]
+)
+def test_the_teams_decide_what_a_user_sees(conn, teams, ids):
+    assert [row[0] for row in search(conn, User("bo", teams), Filter("Alpha"), limit=10)] == ids
 
 
 def test_a_page_holds_at_most_the_limit(conn, ana):

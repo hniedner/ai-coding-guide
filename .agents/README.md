@@ -44,7 +44,7 @@ Git ignores `.cache`. `pylint` may still say that it cannot write its own cache:
 in your home folder to the agent instead: every project on the machine installs from it, so a file changed there reaches
 them all.
 
-`make gate` also needs a commit that `origin/main` does not have. In a fresh copy its last check answers "could not
+`make gate` also needs a commit that `origin/main` does not have. In a fresh copy its first check answers "could not
 check" and fails, until you commit a change. `make static test` runs without one.
 
 Run the two commands again, outside the sandbox:
