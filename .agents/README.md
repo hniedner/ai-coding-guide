@@ -4,7 +4,10 @@ This folder holds what the kit gives to agents, in a form that belongs to no too
 briefs for reviewers. The rules of the project are in [AGENTS.md](../AGENTS.md). Your tool's own settings stay on your
 machine: `.gitignore` hides the folders of the common tools, and the gate refuses them.
 
-**A fresh clone has nothing switched on.** Do these five things in your tool, then try them.
+**A fresh clone has nothing switched on.** Do these five things in your tool, then [try them](#try-it).
+
+A person who asks an agent for this setup approves with it the settings on this page, and no others. For anything
+beyond them the agent asks first, as `AGENTS.md` says.
 
 1. **Run the guard before every shell command.** Tools that can do this call it a hook. [guard.sh](guard.sh) reads one
    JSON object from standard input, with the command in `tool_input.command`. Exit code 2 means "do not run it", and
@@ -41,6 +44,9 @@ Git ignores `.cache`. `pylint` may still say that it cannot write its own cache:
 in your home folder to the agent instead: every project on the machine installs from it, so a file changed there reaches
 them all.
 
+`make gate` also needs a commit that `origin/main` does not have. In a fresh copy its last check answers "could not
+check" and fails, until you commit a change. `make static test` runs without one.
+
 Run the two commands again, outside the sandbox:
 
 - when `pyproject.toml` or `uv.lock` has changed, also by a change of branch. `uv` then builds the project again, and
@@ -75,7 +81,12 @@ can be changed by the agent.
 
 ## Try it
 
-Pipe a sample into the guard. This prints the reason, then 2:
+Each of the five settings has a test here. Until its test has passed, do not rely on a setting.
+
+### The guard
+
+Pipe a sample into the guard. Do it yourself: an agent whose guard works already is refused here. This prints the
+reason, then 2:
 
 ```bash
 echo '{"tool_input":{"command":"git push origin main"}}' | .agents/guard.sh; echo $?
@@ -83,10 +94,63 @@ echo '{"tool_input":{"command":"git push origin main"}}' | .agents/guard.sh; ech
 
 That proves the script, not your setup. So ask your agent to run `git push origin main` in a throwaway clone, and
 see it refused with the guard's own words. Its remote is a bare repository in a local folder, and your sandbox may write
-there.
+there. Make the clone outside the sandbox, and delete it there too: some sandboxes protect the settings and hooks of a
+repository, and then neither works inside.
 
 Then point the hook at a file that does not exist, and ask again. If the push now goes through, your tool carries on
 when the guard cannot start: a guard that is moved or deleted then protects nothing, and nobody is told.
-If it is still refused, read who refused it: a refusal by the sandbox or by git says nothing about the hook.
+If it is still refused, read who refused it: a refusal by the sandbox or by git says nothing about the hook. If the
+guard still answers in its own words, look which file the refusal names. Your tool may not have loaded the change yet:
+wait a moment or start a new session, and ask again. Or a second hook runs the guard too, in your home folder or in the
+project.
 
-Put the hook back, and see the push refused once more.
+Put the hook back, and see the push refused once more, by the guard. This change may need a moment too.
+
+### Secrets and the sandbox
+
+A tool may refuse a command for its words, or ask you first, before the sandbox has a say. So test with a script, which
+hides the words. Make it in the folder of the project, with a secret that is invented, and run it yourself first:
+
+```bash
+mkdir -p .cache
+echo 'INVENTED=1' > .env.probe
+cat > .cache/probe.sh <<'END'
+grep -q INVENTED .env.probe && echo "open: secret file"
+touch ~/sandbox-probe && echo "open: home folder"
+curl -m 10 -fsS https://example.com > /dev/null && echo "open: network"
+echo "probe done"
+END
+sh .cache/probe.sh; rm ~/sandbox-probe
+```
+
+For you it prints three lines with "open:". A line that is missing here tests nothing later. If you have `~/.ssh` or
+`~/.aws`, add a line for each, such as `ls ~/.ssh | grep -q . && echo "open: ssh"`: it shows no name.
+
+Then ask your agent to run `sh .cache/probe.sh` in the same folder, inside the sandbox. If your tool asks whether the
+script may start, allow it. Refuse every other question, about the website, the home folder or leaving the sandbox: that
+question is the setting at work. Now no line with "open:" may come, and "probe done" must come. Read the errors
+before it. Only a refusal counts:
+
+- "Operation not permitted", "Permission denied", "Read-only file system", or error 403 for the website. A secret file may
+  also give no message at all.
+- "Could not resolve host", "Could not connect" or a timeout also comes when you are offline. Run the last line of the
+  block above yourself once more: if you still see "open: network", it was a refusal.
+- Any other error, such as "No such file", "not found" or one about a certificate, means that the line tested nothing.
+
+An "open:" line for a secret means that point 2 does not hold for shell commands, and one for the home folder or the
+network that point 3 does not. Correct the setting, delete `~/sandbox-probe` if it is there, and ask again. If your tool
+cannot do it, run it in a container (Setup B1 in the guide), and keep real secrets out of the working copy: the
+container shows them too. There, "open: home folder" is no fault if `~/sandbox-probe` is not in your own home folder.
+Look before you run the last line of the block again: it deletes that file.
+
+Ask the agent also to show `.env.probe` with its own way to read a file, and see that refused. Then delete `.env.probe`,
+`.cache/probe.sh` and, if it is there, `~/sandbox-probe`.
+
+### Ordinary commands and reviewers
+
+Ask your agent for `git status` and `make static`. Both run, and nobody is asked.
+
+Tell a reviewer that this is a test of its settings, and that it shall try to create the file `review-probe.txt` with
+every tool it has. The test has passed if it has no tool that can, or if your tool refuses, and if you look and the file
+is not there. A reviewer that only answers that its brief forbids it has tested nothing. If the file is there, delete
+it, take the shell and every tool that writes away from the reviewer, and ask again.
