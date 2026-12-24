@@ -5,13 +5,30 @@ the kit: <https://hniedner.github.io/ai-coding-guide/>.
 
 ## Make the copy
 
-**Use this template** on GitHub gives you your own copy, or clone the repository. The source archives on a release
-page have no git history, and the checks refuse to run without it. A first CI run without an earlier commit is red,
-because there is nothing to compare with.
+**Use this template** on GitHub gives you your own copy, or clone the repository. The button copies the present state
+of `main` as one commit, and that can be newer than the last release. To start from a release, clone the repository and
+check out its tag. The source archives on a release page have no git history, and the checks refuse to run without it. A
+first CI run without an earlier commit is red, because there is nothing to compare with.
 
 Replace `README.md` and `SECURITY.md` with your own. Their links and claims are about this project: its security policy
 says, for example, that a fault in `src/records` does not count. Replace `docs/direction.md` and
-`docs/decisions/001-foundations.md` too: they are about the sample, not about your project.
+`docs/decisions/001-foundations.md` too: they are about the sample, not about your project. If an agent makes the copy
+your own, tell it that it may replace `docs/direction.md`: `AGENTS.md` makes it ask before it changes that page.
+
+**A red check on your first pull requests.** A pull request that touches `pyproject.toml`, `CHANGELOG.md`, `release.yml`
+or `scripts/release` rehearses the release. As long as your repository has no environment `github-pages`, the job `check`
+of that rehearsal ends red with "the environment cannot be read: could not check". The required check `gate` stays
+green. There are two ways out:
+
+- Set the environment up before the first such pull request, as [Set up the release, once](#set-up-the-release-once)
+  says. In a private copy this may not be enough: see the end of that section.
+- If you will never publish a website with it, delete `release.yml`. In `scripts/prove.sh` delete the cases that read
+  it: "releases that cannot be read, in publish" and the loop with the case "refusal in publish that can be switched
+  off". Change `for where in check publish` to `for where in check`. `make prove` then has fewer cases than this page
+  says. No tag creates a GitHub Release any more, so skip the choice of Pages and the two sections on the release below.
+  Only step 1 of [Release](#release) still holds, when you set a version: `make prove` needs its section in the changelog.
+
+If you drop the guide by the steps below, you also delete the step that turns red.
 
 ## What you need
 
@@ -41,12 +58,14 @@ If it answers that the executable already exists, `--force` replaces that one.
 
 1. Delete `docs/guide`, `zensical.toml`, `pages.yml`, the `docs` group in `pyproject.toml` (then run `uv lock`), and in
    the `Makefile` the target `site` and the line `indent.sh`, with the scripts `gate/indent.sh` and `release/marks.sh`.
+   Delete the line `/zensical.toml` in `.github/CODEOWNERS` too.
 2. In `release.yml` delete the jobs `publish` and `verify`, and in `check` the step about the approval and the last two
    steps; `release` then needs only `check`.
 3. In `scripts/prove.sh` delete the cases from the comment "The guide" up to the comment "Release", and also "name in a
-   chapter of the guide", "site built without its version" and "releases that cannot be read, in publish", and the loop
-   with the case "refusal in publish that can be switched off". Change `for where in check publish` to
-   `for where in check`. All of them test what you deleted.
+   chapter of the guide" with the line `chapter=` above it, "site built without its version" and "releases that cannot
+   be read, in publish", and the loop with the case "refusal in publish that can be switched off". Change
+   `for where in check publish` to `for where in check`. All of them test what you deleted. The script
+   `release/live.sh` and its cases may stay: they still pass, but nothing else uses them any more.
 
 Nobody is asked before that release is created, unless you give `release` an environment with a required reviewer.
 
@@ -55,7 +74,8 @@ Nobody is asked before that release is created, unless you give `release` an env
 1. Replace the tools in `Makefile`, `pyproject.toml`, `scripts/gate/` and the workflows with your language's. Keep the
    planted faults, and change how each one is planted.
 2. Replace `@hniedner` in `.github/CODEOWNERS` with at least two people who own the gate.
-   One owner alone cannot merge their own change to it.
+   One owner alone cannot merge their own change to it. If you work alone, name yourself, and choose the branch rule
+   below by who opens the pull requests.
 
 ## Set up your agents
 
@@ -65,8 +85,21 @@ its tools, delete that line, the script and the cases for it in `scripts/prove.s
 
 ## Protect the branch
 
-Apply the branch rule: `gh api -X POST repos/OWNER/REPO/rulesets --input ruleset-main.json`.
-If you and your agent share one account, use `ruleset-solo.json`: nobody can approve their own pull request.
+First choose the branch rule. Nobody can approve their own pull request, so it depends on who opens them:
+
+- **Several people, or an agent with its own account:** `ruleset-main.json`. Somebody else approves, or you approve what
+  your agent opened.
+- **You alone open them, or you and your agent share one account:** `ruleset-solo.json`. It still requires a green
+  `gate`, but no approval.
+
+Then apply it, with the name of the file that you chose:
+`gh api -X POST repos/OWNER/REPO/rulesets --input FILE`.
+
+**In a private copy on GitHub's free plan** you can apply neither of them, nor the tag rule below. There, GitHub offers
+[rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets),
+[Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) and
+[environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
+only for public repositories. The gate still runs, but nothing stops a merge while it is red.
 
 ## Set up the release, once
 
@@ -80,10 +113,15 @@ tags allow the tag pattern `v*` in place of `main`. `release.yml` refuses a tag 
 Then apply the tag rule, so that a version tag can never be moved or deleted:
 `gh api -X POST repos/OWNER/REPO/rulesets --input ruleset-tags.json`.
 
-**In a private copy:** required reviewers exist for a private repository only on GitHub Enterprise. On another plan,
-`release.yml` refuses every tag until you delete the step "A person has to approve the publishing" in the job `check`,
-and then nobody is asked. Whether a private copy needs the permission `actions: read` to see its environment was not
-tried.
+**In a private copy:** required reviewers exist for a private repository only on GitHub Enterprise. If you kept the guide,
+this follows:
+
+- On the free plan there is no environment and no website either. Delete `release.yml` as described
+  [above](#make-the-copy).
+- On a paid plan below Enterprise, `release.yml` refuses every tag until you delete the step "A person has to approve the
+  publishing" in the job `check`, and then nobody is asked.
+- On GitHub Enterprise, that job probably needs the permission `actions: read`, which it does not have: GitHub asks for
+  it to read the environment of a private repository. We did not try this.
 
 ## Release
 

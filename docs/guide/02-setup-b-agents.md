@@ -31,7 +31,7 @@ These settings catch honest mistakes early. Every coding tool has its own names 
 
 1. **Run a guard before every shell command.** Tools that can do this call it a hook. The script is below.
 2. **Deny reading secrets:** `.env`, `.env.*`, `~/.ssh` and `~/.aws`. This must hold for shell commands too, not only for the tool’s own way to read a file. The proof in B1 shows whether it does.
-3. **Switch the sandbox on:** writing only in the working copy, no network by default, and a question before anything leaves it. When nobody is there to answer, it must refuse.
+3. **Switch the sandbox on:** writing only in the working copy, no network by default, and a question before anything leaves it. When nobody is there to answer, it must refuse. In such a sandbox the package manager cannot reach its cache in your home folder, so give it one inside the working copy, and the same for temporary files. Do not open the cache in your home folder to the agent: every project on the machine installs from it. The kit’s `.agents/README.md` has the two settings for `make gate`. A person runs `make prove` outside the sandbox, because it needs the network.
 4. **Let the ordinary commands run without a question:** `make gate`, `make static`, `make test`, `git status`, `git diff` and `git log`. A person who is asked about everything stops reading. Allow the `make` commands only for projects that you trust: they run that project’s own `Makefile`.
 5. **Give reviewers a fresh context and no tool that writes** (B4).
 

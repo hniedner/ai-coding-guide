@@ -424,7 +424,7 @@ For the skipped job, use a condition such as `if: github.event_name == 'push'`. 
 
 ## A7. Protect the main branch
 
-Save this as `ruleset-main.json`, then have an administrator run `gh api -X POST repos/OWNER/REPO/rulesets --input ruleset-main.json`. You can also import the file under Settings, Rules, Rulesets. We applied the variant for one person this way on 22 December 2026, and GitHub refused a direct push. The version for teams, below, has not been applied yet.
+Save this as `ruleset-main.json`, then have an administrator run `gh api -X POST repos/OWNER/REPO/rulesets --input ruleset-main.json`. You can also import the file under Settings, Rules, Rulesets. We applied the variant for one person this way on 22 December 2026, and GitHub refused a direct push. The version for teams, below, has not been applied yet. For a private repository, GitHub offers these rules only on a paid plan ([rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets)). Without them the gate still runs, but nothing stops a merge while it is red.
 
 ```json
 {

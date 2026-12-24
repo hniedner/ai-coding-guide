@@ -20,16 +20,46 @@ machine: `.gitignore` hides the folders of the common tools, and the gate refuse
 5. **Give reviewers a fresh context and no tool that writes:** a subagent, or a new read-only session. Hand it one of the
    [briefs](briefs/). A brief says "read-only", but only the setting of your tool enforces it.
 
+**In that sandbox, `make gate` needs two settings.** `uv` keeps its cache in your home folder, and the tests write
+temporary files outside the working copy. The sandbox refuses both. Without the first setting the gate fails. Without
+the second, the tests may leave a folder `pytest-of-...` in the working copy, and `make prove` then refuses to start. So
+install the packages first, outside the sandbox, and make the folder for the temporary files. Run both commands in the
+folder of the project:
+
+```bash
+uv sync --locked
+mkdir -p .cache/tmp
+```
+
+Then set these two variables for your agent's commands, with the full path of the working copy:
+
+```bash
+export UV_CACHE_DIR="$PWD/.cache/uv" TMPDIR="$PWD/.cache/tmp"
+```
+
+Git ignores `.cache`. `pylint` may still say that it cannot write its own cache: that is harmless. Do not open the cache
+in your home folder to the agent instead: every project on the machine installs from it, so a file changed there reaches
+them all.
+
+Run the two commands again, outside the sandbox:
+
+- when `pyproject.toml` or `uv.lock` has changed, also by a change of branch. `uv` then builds the project again, and
+  needs the network for it. If you changed `pyproject.toml` yourself, run `uv lock` before them, also outside.
+- after `make site`, which empties `.cache`.
+
+**`make prove` is for a person, outside the sandbox.** It starts a small web server on the machine itself, and one
+planted fault downloads a package. Without network it cannot run.
+
 A forced push and a commit that skips its hooks need no rule of their own: the guard stops the usual spellings.
 
 If your tool does not read `AGENTS.md`, give it a local file that points there. Do not commit that file.
 
 ## For one project or for all
 
-Set all this once, for all your projects, in your home folder, the `make` commands of point 4 excepted. A
-new clone or worktree has none of your local files, and settings inside the working copy lie where the agent may write:
-it can switch off its own guard, and because git ignores the file, no pull request shows it. Check whether your tool
-lets settings in a project override yours.
+Set all this once, for all your projects, in your home folder, except the `make` commands of point 4 and the two
+variables, which name one working copy. A new clone or worktree has none of your local files, and settings inside the
+working copy lie where the agent may write: it can switch off its own guard, and because git ignores the file, no pull
+request shows it. Check whether your tool lets settings in a project override yours.
 
 Let such a hook run **your own copy**, for example in `~/.config/agents/guard.sh`, and never a file of whatever
 project is open: that would run a stranger's script with your rights. `cmp ~/.config/agents/guard.sh .agents/guard.sh`
