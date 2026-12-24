@@ -26,6 +26,7 @@ green. There are two ways out:
   it: "releases that cannot be read, in publish" and the loop with the case "refusal in publish that can be switched
   off". Change `for where in check publish` to `for where in check`. `make prove` then has fewer cases than this page
   says. No tag creates a GitHub Release any more, so skip the choice of Pages and the two sections on the release below.
+  Only step 1 of [Release](#release) still holds, when you set a version: `make prove` needs its section in the changelog.
 
 If you drop the guide by the steps below, you also delete the step that turns red.
 
@@ -73,8 +74,8 @@ Nobody is asked before that release is created, unless you give `release` an env
 1. Replace the tools in `Makefile`, `pyproject.toml`, `scripts/gate/` and the workflows with your language's. Keep the
    planted faults, and change how each one is planted.
 2. Replace `@hniedner` in `.github/CODEOWNERS` with at least two people who own the gate.
-   One owner alone cannot merge their own change to it. If you work alone, name yourself, and choose the branch rule for
-   one person below.
+   One owner alone cannot merge their own change to it. If you work alone, name yourself, and choose the branch rule
+   below by who opens the pull requests.
 
 ## Set up your agents
 
@@ -117,9 +118,10 @@ this follows:
 
 - On the free plan there is no environment and no website either. Delete `release.yml` as described
   [above](#make-the-copy).
-- On another plan, `release.yml` refuses every tag until you delete the step "A person has to approve the publishing" in
-  the job `check`, and then nobody is asked. To read the environment of a private repository, GitHub asks for the
-  permission `actions: read`, which that job does not have. We did not try this.
+- On a paid plan below Enterprise, `release.yml` refuses every tag until you delete the step "A person has to approve the
+  publishing" in the job `check`, and then nobody is asked.
+- On GitHub Enterprise, that job probably needs the permission `actions: read`, which it does not have: GitHub asks for
+  it to read the environment of a private repository. We did not try this.
 
 ## Release
 

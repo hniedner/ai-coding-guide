@@ -44,7 +44,7 @@ them all.
 Run the two commands again, outside the sandbox:
 
 - when `pyproject.toml` or `uv.lock` has changed, also by a change of branch. `uv` then builds the project again, and
-  needs the network for it. `uv lock` needs the network too.
+  needs the network for it. If you changed `pyproject.toml` yourself, run `uv lock` before them, also outside.
 - after `make site`, which empties `.cache`.
 
 **`make prove` is for a person, outside the sandbox.** It starts a small web server on the machine itself, and one
@@ -57,9 +57,9 @@ If your tool does not read `AGENTS.md`, give it a local file that points there. 
 ## For one project or for all
 
 Set all this once, for all your projects, in your home folder, except the `make` commands of point 4 and the two
-variables, which name one working copy. A new clone or worktree has none of your local files, and settings inside the working copy lie where the agent may write:
-it can switch off its own guard, and because git ignores the file, no pull request shows it. Check whether your tool
-lets settings in a project override yours.
+variables, which name one working copy. A new clone or worktree has none of your local files, and settings inside the
+working copy lie where the agent may write: it can switch off its own guard, and because git ignores the file, no pull
+request shows it. Check whether your tool lets settings in a project override yours.
 
 Let such a hook run **your own copy**, for example in `~/.config/agents/guard.sh`, and never a file of whatever
 project is open: that would run a stranger's script with your rights. `cmp ~/.config/agents/guard.sh .agents/guard.sh`
