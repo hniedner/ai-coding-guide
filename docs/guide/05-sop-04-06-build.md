@@ -87,7 +87,7 @@ Not checked:[what nobody verified]
 
 ### Then the code, for each behaviour
 
-1. **Start the author’s session** with the issue, the plan and the note. `make static test` is red in the tests that the note names, and in nothing else.
+1. **Start the author’s session** with the issue, the plan and the note. The gate ran before the tests were written (SOP-04, step 2). Now run `make test`: it is red in the tests that the note names, and in nothing else. `make static` can complain about a stub until its code is there.
 2. **Write the smallest code** that turns the tests of one behaviour green.
 3. **Name the fault.** Say which one-line change would turn the test red again. For critical behaviour, make that change, watch the test fail, and undo it.
 4. **Simplify** while these tests stay green: names, duplication, unused parts.
