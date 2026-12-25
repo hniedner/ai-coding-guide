@@ -106,6 +106,10 @@ A 90-day pilot with one team can show that the process works in practice and exp
 
     Better models help. They do not settle what should be built, who accepts the risk, or whether the evidence is independent. In the MergeReady study every agent lost more than half of its working fixes at the project’s own checks or review. In one repository, a better process around the same agent doubled its merge-ready rate, while more reasoning effort alone did not help significantly.
 
+- "Others run factories where nobody reads the code."
+
+    Some say so, and none of the accounts we read gives its rate of defects. This guide has none yet either. What is measured supports strong checks from outside. It does not support a model’s approval in place of a person’s. This guide lets you read less by risk, on your own counts. [Roles and reliance](10-roles-and-reliance.md) compares the set-ups.
+
 - "Isn't it circular for AI to review AI?"
 
     Partly, and the model must allow for it. Similar models share blind spots. So agent review is one layer among six. Fixed checks do not depend on a model’s opinion, planted faults measure how much review misses, and people keep the critical decisions.
