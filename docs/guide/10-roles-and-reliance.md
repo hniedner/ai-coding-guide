@@ -141,23 +141,23 @@ There is no stage in which a change merges without a named person: rule 5 of [St
 
 ### Software factories
 
-The word has no fixed meaning. Today it mostly means that agents work through a queue of issues behind automatic checks, and people write what is wanted. The set-ups that are told in public differ in how much code a person still reads:
+The word has no fixed meaning. Today it mostly means that agents work through a queue of issues behind automatic checks, and people write what is wanted. The public accounts differ in how much code a person still reads:
 
 |  | A person reads every change | A person reads by risk | Nobody has to read code |
 | --- | --- | --- | --- |
-| **In this guide** | Stage 1, and critical changes at every stage | Stage 2: a low-risk change is accepted on its evidence, and a sample is read later | Not described |
-| **Told in public** | A payments company: over 1,300 merged changes a week with no code written by people, each reviewed by a person | A data company: a written mandate lets small bug fixes and test improvements merge without a person. A person merges features | A security company’s team: by its rules, people neither write nor review code. A maker of agent tools tried this in 2025, and now says that engineers must read the code |
-| **Rate of defects** | None in the accounts we read | None | None |
+| **This guide** | Stage 1, and critical changes at every stage | Stage 2: a person accepts a low-risk change on its evidence, and reads the tests, the interfaces and the flagged code of a standard one. A sample is read in full later | Outside this guide: a named person accepts each merge, and reads at least parts of every standard change |
+| **What operators tell** | A payments company: over 1,300 merged changes a week, none with code written by people, each reviewed by a person | A data company: small bug fixes and test improvements can merge without a person | A security company’s team: people neither write nor review code. A model vendor’s team: about 1,500 merged changes in five months, review by people optional. A maker of agent tools tried it, and now says that engineers must read the code |
+| **Published rate of defects** | Not given | Not given | Not given |
 
-These are the operators’ own words, and nobody has checked them ([Evidence](12-evidence.md)).
+These are claims of operators, two of them second-hand, and we know of no independent check ([Evidence](12-evidence.md), “What operators tell”). This guide has no rate of defects either: no team has piloted its stages yet.
 
-The measurements say three things:
+The measurements say three things ([Evidence](12-evidence.md), “Agents left alone, and after the merge”):
 
-- **Checks from outside matter.** In one small study, agents solved 15% and 17% of long tasks alone. With up to three tries and the results of tests that people had written, they solved 40% and 55%.
-- **Models judge each other’s work poorly.** As reviewers, seven of ten models accepted 77% to 95% of the wrong implementations, and the other three rejected 41% to 58% of the correct ones. Alone, agents finished 95% of single requests, but only about half of the chains of 20.
-- **After the merge, the picture is mixed.** In two studies of open source, agent changes needed somewhat more fixes than those of people. A third found comparable or lower defect rates, for changes that the projects had already accepted. In one company, reverts did not rise while review fell.
+- **Checks from outside matter.** In one small study, the best of three tries alone solved 20% and 25% of the long tasks. With the results of tests that people had written, after each of up to three tries, it was 40% and 55%. A plan from a person did about as well.
+- **Models judge each other’s work poorly.** As reviewers, seven of ten models accepted 77% to 95% of the wrong implementations, and the other three rejected 41% to 58% of the correct ones. These were real mistakes that an agent had handed in as done. In our own small test, reviewers did far better on planted faults (below). Agent review is a layer, not the approval.
+- **After the merge, the picture is mixed.** In two studies of open source, agent changes needed somewhat more fixes than those of people, and one of the two also found more security weaknesses in them. A third found comparable or lower defect rates. All three looked only at changes that had been merged. In one company, the share of reverts did not rise while review fell. Where projects merged more without review, agent code was changed again somewhat more often, which is a weak association.
 
-Nobody has compared the same work with and without a reader. So where this guide stops is a judgement about accountability, not a measured result: a named person answers for each merge, and reads by its risk level. How much reading you give up is decided by your own counts, the escaped faults and the audit sample of your pilot ([Pilot plan](14-pilot-plan.md)), not by an operator’s account and not by ours.
+We found no study that compares the same work with and without a reader. So where this guide stops is a judgement about accountability, not a measured result: a named person answers for each merge, and reads by its risk level. Within that limit, your own counts decide how much you read. Before you read less, count the planted faults that were caught, and what people still find. Afterwards, count the escaped faults, and what the audit sample shows ([Pilot plan](14-pilot-plan.md)).
 
 ### The evidence that replaces reading every line
 

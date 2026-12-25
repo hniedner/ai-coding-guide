@@ -108,7 +108,7 @@ A 90-day pilot with one team can show that the process works in practice and exp
 
 - "Others run factories where nobody reads the code."
 
-    Some say so, and none of the accounts we read gives its rate of defects. What is measured supports strong checks from outside. It does not support a model’s approval in place of a person’s. This guide lets you read less by risk, on your own counts. [Roles and reliance](10-roles-and-reliance.md) compares the set-ups.
+    Some say so, and none of the accounts we read gives its rate of defects. This guide has none yet either. What is measured supports strong checks from outside. It does not support a model’s approval in place of a person’s. This guide lets you read less by risk, on your own counts. [Roles and reliance](10-roles-and-reliance.md) compares the set-ups.
 
 - "Isn't it circular for AI to review AI?"
 
