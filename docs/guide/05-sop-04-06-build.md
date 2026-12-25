@@ -69,7 +69,7 @@ Not checked:[what nobody verified]
 
 ### The loop, for each behaviour in the plan
 
-1. **Write one test** at the outermost layer that can prove the behaviour. Its expected values come from the issue, such as its example, not from the code ([Standards](09-standards.md), “Tests worth having”).
+1. **Write one test** at the outermost layer that can prove the behaviour. Its expected values come from the issue, such as its example, or from another independent reference, not from the code ([Standards](09-standards.md), “Tests worth having”).
 2. **Run only that test,** and read the failure.
 3. **Judge the red.** It counts only if the test failed on its own assertion because the behaviour is missing:
 
@@ -91,10 +91,10 @@ Not checked:[what nobody verified]
 
 A reviewer, an uncovered line or a surviving mutant (a small fault that mutation testing planted and no test caught) can ask for a test when the code is already there. If a mutant changes nothing that a caller can observe, explain it and add no test ([Worked example](08-worked-example.md), part 5).
 
-1. **Take the expected value from the issue,** or from another independent reference ([Standards](09-standards.md)). A mutant or an uncovered line says only where to look.
-2. **If neither gives it, ask a person** whether the behaviour is wanted and what it should be. Write the answer in the issue. Do not guess, and do not copy what the code returns. The exception is a test that pins present behaviour before a change (Special cases, below).
-3. **Run the test.** If it fails on its assertion, the code or the expectation is wrong. Classify it with the table in SOP-06.
-4. **If it passes, it was never red.** Plant the fault that it should catch, watch the test fail, and undo the fault. A surviving mutant is already that fault: run the new test against it. Name the fault in the pull request.
+1. **Take the expected value from the issue,** from a written rule of the project or from another independent reference ([Standards](09-standards.md)). A mutant or an uncovered line says only where to look.
+2. **If none of them gives it, ask a person** whether the behaviour is wanted and what it should be. Write the answer in the issue, or in a new one if the code is older. If the behaviour is not wanted, remove the code instead. Do not guess, and do not copy what the code returns. The exception is a test that pins present behaviour before a change (Special cases, below).
+3. **Run the test.** If it fails on its assertion, compare its value with the source again. If the test misread it, correct the test. If the issue is out of date, change the issue first. Otherwise the code has a defect: treat it like a finding of a review ([SOP-07](06-sop-07-review-and-merge.md), part 1, step 4).
+4. **If it passes, it was never red.** Plant the fault that it should catch, watch the test fail, and undo the fault. A surviving mutant is already that fault: run the new test against it, and see it fail. Name the fault in the pull request.
 
 ### Which layer should the test use?
 
