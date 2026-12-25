@@ -86,8 +86,8 @@
 
 ### The defect
 
-1. **Reproduce it** in a test that fails as the user described.
-2. **Find the first cause.** Ask “which change made this possible, and which layer should have caught it?” Use `git bisect` with that test if the cause is not clear.
+1. **Reproduce it** in a test that fails as the user described. SOP-05 says which session writes it.
+2. **Find the first cause.** Ask “which change made this possible, and which layer should have caught it?” Use `git bisect start --first-parent` with that test if the cause is not clear. It skips the commits inside a branch, which can be red on purpose (SOP-05).
 3. **Search for relatives.** Ask an agent to find the same pattern elsewhere. Check its list. If the result depends on the input, also try the neighbouring inputs: a test with generated inputs beside the user’s case, which asserts what must hold for all of them ([Standards](09-standards.md)). In the [worked example](08-worked-example.md), the first fix stopped a spreadsheet formula inside a text, but not one with a quotation mark before it.
 4. **Fix the cause** with SOP-05. Keep the fix free of other improvements.
 5. **Review** at one risk level higher than the code normally has.

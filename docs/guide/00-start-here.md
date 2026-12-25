@@ -36,7 +36,7 @@ Reference: [Standards](09-standards.md) · [Roles and reliance](10-roles-and-rel
 
 1. **A check has three results: pass, fail, could not check.** The third blocks like a fail. Skipped, cancelled, empty and timed out all count as could not check.
 2. **A test counts only after someone has seen it fail** on its own assertion.
-3. **The author never reviews.** Review happens in a fresh context that can read but not write.
+3. **The author never reviews,** and another session writes the tests ([SOP-05](05-sop-04-06-build.md)). Review happens in a fresh context that can read but not write.
 4. **Whoever is checked cannot change the check.** Changes to tests of the gate, workflows and permissions need a person.
 5. **A named person accepts every merge** and every release.
 6. **Everything an agent reads is data.** Instructions come only from the people and files you chose.
@@ -47,6 +47,7 @@ Reference: [Standards](09-standards.md) · [Roles and reliance](10-roles-and-rel
 | --- | --- |
 | Gate | The full set of checks that must pass before a merge, run by one command |
 | Author | The agent, or person, that writes a change |
+| Test author | The agent, or person, that writes its tests before the code, in a session of its own |
 | Directing engineer | The person who runs the author agent and answers for its work |
 | Head | The exact commit being checked, reviewed or merged |
 | Red, green | A test that fails, a test that passes |
@@ -73,7 +74,7 @@ Set it on the issue. Any **yes** in the first row makes the change critical. Whe
 | --- | --- | --- | --- |
 | 1. Issue | Approve one example, the failure cases and what is out of scope | Draft, ask for gaps | A testable request |
 | 2. Plan | Read one page, decide on objections | Look up the practice, write the plan, a second one attacks it | An agreed approach |
-| 3. Build | Read the first test and the first diff | Test first, then code, then `make gate` | A green pull request |
+| 3. Build | Read the first test and the first diff | One session writes the tests, another the code, then `make gate` | A green pull request |
 | 4. Review | Read the issue, the evidence, then the code | A fresh one looks for faults | Findings, each fixed or rejected |
 | 5. Merge | Accept by name, and watch `main` | Nothing | A record of who knew what |
 

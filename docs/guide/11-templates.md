@@ -110,6 +110,9 @@ Check in this order:
 1. Does it do what the issue asks, and nothing else?
 2. Silent failures: swallowed errors, partial output that looks complete, empty results, hidden defaults.
 3. Tests: for each, name the one-line fault that would turn it red. What behaviour is untested?
+   Does the code treat the inputs of a test as a special case?
+   If you got the history of the tests: does the issue hold a person's decision for each test that was changed or
+   removed in or after the first commit of code? Where does the expected value of each test added since come from?
 4. Design: boundaries, duplication, options or layers nobody asked for.
 5. Currency: packages or calls that are deprecated or replaced. Judge by the documentation or the installed source
    of the locked version, not from memory. If you can read neither, say so.
@@ -157,20 +160,50 @@ Read the issue, the code it touches and these sources: [links and passages, or �
 Write a plan of at most one page, and cite the source where the plan relies on it. Change no file.
 Include: the approach and one rejected alternative; what you reuse; files to change and files that must
 not change; who else uses the code or shares its state, with the search; each test with the behaviour it
-proves and its layer; failure handling, limits and permissions; expected size and order of commits; what
-you do not know.
+proves, its layer and the names it calls; failure handling, limits and permissions; expected size and
+order of commits; what you do not know.
 Mark each statement about the code as measured, read or inferred.
+```
+### Write the failing tests (SOP-05)
+
+For a fresh session. Fill in the brackets and add nothing else.
+
+For tests added after the code (SOP-05), replace the second sentence with: “Write a test for each of these places: [places]. You may read the code to find them. If a test passes at once, plant the fault that it should catch, show me the failing assertion, and undo the fault.” Leave out the sentence on the gate.
+
+```text
+Read the description of [issue], but not its comments: they hold the plan, and you must not know it.
+Write the failing tests for each behaviour and each failure case in the description.
+The tests call these names: [names]. Where a name does not exist yet, add an empty stub, or
+the new parameter or field without any effect. Change no other code.
+Test at the outermost layer that can prove the behaviour.
+Take every expected value from the issue or from another independent reference, never from the code. If you
+find none, stop and ask.
+Look for older tests that contradict the issue. Change them to what the issue says, and list them.
+Give each negative test a positive partner: something that must be returned.
+Run the whole suite. An import error or crash does not count as a failing test.
+Format the tests and run the static checks on them, because nobody may repair them later. A complaint about a
+stub may stay.
+Commit the tests and the stubs, and nothing else. Do not run the gate and do not write code to turn it green:
+it stays red until another session has written the code.
+At the end give me the commit, each red test with its failing assertion and the sentence of the issue that it
+proves, and what you could not test.
 ```
 ### Build a change (SOP-05)
 
+For a fix that one session may write with its test (SOP-05), replace the sentence on the commit and the paragraph “Change no test” with: “Write the test first, and show me its failing assertion before you write code.”
+
 ```text
-Build [issue] following [plan]. Work on one behaviour at a time.
+Build [issue] following [plan]. The failing tests are in [commit]. Work on one behaviour at a time.
 
 For each behaviour:
-1. Write one test. Run it. Show me the failing assertion. An import error or crash does not count.
-2. Write the smallest code that passes. Run the test, then the whole suite.
+1. Run its tests. Show me the failing assertions.
+2. Write the smallest code that passes. Run these tests, then the whole suite: no other test may turn red.
 3. Name the one-line fault that would turn the test red.
-4. Simplify with tests green. Commit test and code together.
+4. Simplify while these tests stay green. Commit the code.
+
+Change no test and add none. If a test of the behaviour in hand looks wrong, stop at once and commit no code
+for it. If another test looks wrong or one is missing, finish the behaviour in hand, then stop and tell me.
+Write no code that has no test.
 
 Files you may change: [list]. Do not add a dependency, an option or a layer that the plan does not name.
 Use the documentation or the installed source of the locked version of each package, not your memory. If you

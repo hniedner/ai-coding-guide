@@ -13,8 +13,8 @@
 
 1. Create a worktree and a branch for the issue (Setup B5).
 2. Run the gate **before any change.** With nothing to compare yet, use make static test. If it is red now, stop. You cannot tell your faults from old ones.
-3. Open a new session. One session handles one issue.
-4. Give it four things: the issue, the agreed plan, the files that matter and the limits. Use the author brief in Templates.
+3. Open a new session. A session handles only one issue.
+4. Give it four things: the issue, the agreed plan, the files that matter and the limits. Use the author brief in Templates. A session that writes the tests gets no plan (SOP-05).
 5. Ask it to repeat the goal, the first step and what it will not touch. Correct it now.
 
 **Set a budget before you start:** a time and a cost for this session. Stop when either is used up, and treat it like a doubled estimate (below).
@@ -24,7 +24,7 @@
 1. **Read the first test and the first diff.** Most wrong turns are visible there.
 2. **Ask for evidence, not for confidence.** “Show the command and its output” is better than “Are you sure?”
 3. **Correct with facts:** the failing output, the line, the rule. Do not add several new wishes at once.
-4. **Commit after each green step.** Going back is then cheap.
+4. **Commit after each behaviour that turns green.** Going back is then cheap.
 5. **Keep the session small.** Long sessions lose early instructions. End one at a natural point, when the agent repeats itself, or when it contradicts the plan.
 
 ### Stop the run when
@@ -64,35 +64,65 @@ Not checked:[what nobody verified]
 
 | **Trigger** | A plan is agreed, or the issue is of low risk |
 | --- | --- |
-| **Owner** | Author agent, watched by the directing engineer |
+| **Owner** | First a test author, then the author, each in a session of its own. The directing engineer watches both |
 | **Result** | One change with its tests, green locally, ready for review |
 
-### The loop, for each behaviour in the plan
+**One session writes the tests, another writes the code.** This is a judgement from practice, not a measured result. [Roles and reliance](10-roles-and-reliance.md) says why, and what it costs. We strongly recommend test-driven development. In the kit it is a rule of `AGENTS.md`.
 
-1. **Write one test** at the outermost layer that can prove the behaviour. Its expected values come from the issue, such as its example, or from another independent reference, not from the code ([Standards](09-standards.md), “Tests worth having”).
-2. **Run only that test,** and read the failure.
-3. **Judge the red.** It counts only if the test failed on its own assertion because the behaviour is missing:
+### First the tests
 
-    | What you see | Counts? | Do this |
+1. **Start a fresh session** in the worktree of the issue, with the prompt “Write the failing tests” from [Templates](11-templates.md). A helper agent will do.
+    - **It gets** the description of the issue, and the names that the tests call, such as functions, routes or tables. Take the names from the plan. If there is none, choose them yourself.
+    - **It does not get** the plan, the comments on the issue, where the plan stands, or anything else that the author wrote.
+2. **It writes the tests** for each behaviour and failure case of the issue, at the outermost layer that can prove the behaviour. The expected values come from the issue, such as its example, or from another independent reference, not from the code ([Standards](09-standards.md), “Tests worth having”). If an older test contradicts the issue, it corrects that test too.
+3. **It gives negative tests a positive partner.** “Ana does not see blue’s record” also passes when nothing is returned at all. Assert that she sees her own three records **and** not the fourth.
+4. **It commits the tests and the stubs,** and nothing else. The tests themselves pass the static checks, because the author may not repair them. The hand-over note names this commit and every red test. The gate stays red until the code is there.
+5. **Judge each red yourself,** before any code. It counts only if the test failed on its own assertion because the behaviour is missing. If one does not count, the test session corrects it, commits again and names the new commit in its note:
+
+    | What you see | Counts? | What the test needs |
     | --- | --- | --- |
-    | Assertion shows expected and actual values | Yes | Go on |
-    | Import error, missing file, syntax error | No | Add an empty stub, and run again |
-    | Crash before the assertion, such as an index error | No | Make the test compare whole results |
-    | The test passes | No | It proves nothing yet. Strengthen it (step 4) |
+    | Assertion shows expected and actual values | Yes | Nothing |
+    | Import error, missing file, syntax error | No | Add an empty stub, and run it again |
+    | Crash before the assertion, such as an index error | No | Compare the whole result, not one element of it |
+    | The test passes | No | It proves nothing yet. Strengthen it (step 3). If the issue says that this behaviour stays as it is, an older test that holds it is enough |
 
-4. **Give negative tests a positive partner.** “Ana does not see blue’s record” also passes when nothing is returned at all. Assert that she sees her own three records **and** not the fourth.
-5. **Write the smallest code** that turns it green.
-6. **Name the fault.** Say which one-line change would turn this test red again. For critical behaviour, make that change, watch the test fail, and undo it.
-7. **Simplify** with all tests green: names, duplication, unused parts.
-8. **Commit** the test and code together. Say in the message what was red and what breaks it.
-9. **Repeat** for the next behaviour.
+### Then the code, for each behaviour
+
+1. **Start the author’s session** with the issue, the plan and the note. Run `make test`. The tests that the note names are red. If any other test is red, stop. `make static` can complain about a stub until its code is there.
+2. **Write the smallest code** that turns the tests of one behaviour green.
+3. **Name the fault.** Say which one-line change would turn the test red again. For critical behaviour, make that change, watch the test fail, and undo it.
+4. **Simplify** while these tests stay green: names, duplication, unused parts.
+5. **Commit** the code. Say in the message which tests it turned green and what breaks them.
+6. **Repeat** for the next behaviour.
+
+**The author changes no test and adds none.** Make the tests read-only for its session if your tool can.
+
+| What the author finds | It does this |
+| --- | --- |
+| A test of the behaviour in hand looks wrong | Stops at once, and undoes its code for it |
+| Another test looks wrong, or one is missing | Finishes the behaviour in hand, then stops. It writes no code that has no test |
+
+Then you decide:
+
+1. Write the decision into the description of the issue. A test session does not read the comments.
+2. If a test misread the issue or is missing, a test session corrects or adds it. If the issue itself is wrong, follow “Wrong expectation” in SOP-06.
+3. The author goes on from the new commit of the tests.
+
+### When one session may write both
+
+This is less than we recommend. Only in two cases:
+
+- **A fix that needs one test and is not critical.** See the test fail first, all the same.
+- **Tests that record present behaviour before a refactoring** (Special cases, below). They are read off the code on purpose.
 
 ### A test added after the code
 
 A reviewer, an uncovered line or a surviving mutant (a small fault that mutation testing planted and no test caught) can ask for a test when the code is already there. If a mutant changes nothing that a caller can observe, explain it and add no test ([Worked example](08-worked-example.md), part 5).
 
+A fresh session writes these tests, unless one of the two cases above applies. One session can write all that are missing at that moment. It may read the code to find the places. [Templates](11-templates.md) says how the prompt “Write the failing tests” changes for it.
+
 1. **Take the expected value from the issue,** from a written rule of the project or from another independent reference ([Standards](09-standards.md)). A mutant or an uncovered line says only where to look.
-2. **If none of them gives it, ask a person** whether the behaviour is wanted and what it should be. Write the answer in the issue, or in a new one if the code is older. If the behaviour is not wanted, remove the code instead, as its own change if it is older. Do not guess, and do not copy what the code returns. The exception is a test that pins present behaviour before a change (Special cases, below).
+2. **If none of them gives it, ask a person** whether the behaviour is wanted and what it should be. Write the answer into the description of the issue, or of a new one if the code is older. If the behaviour is not wanted, remove the code instead, as its own change if it is older. Do not guess, and do not copy what the code returns. The exception is a test that pins present behaviour before a change (Special cases, below).
 3. **Run the test.** If it fails on its assertion, compare its value with the source again. If the test misread it, correct the test. If you think that the issue is out of date, ask a person. If they agree, follow “Wrong expectation” in SOP-06. Otherwise the code has a defect: treat it like a finding of a review ([SOP-07](06-sop-07-review-and-merge.md), part 1, step 4). If the defect is older than your change, the test goes with its fix.
 4. **If it passes, it was never red.** Plant the fault that it should catch, watch the test fail, and undo the fault. A surviving mutant is already that fault: run the new test against it, and see it fail. Name the fault in the pull request.
 
@@ -111,7 +141,7 @@ A reviewer, an uncovered line or a surviving mutant (a small fault that mutation
 
 1. Read the complete diff once yourself. Remove debug output, leftovers and unrelated edits.
 2. Update the documentation in the same change.
-3. Run mutation testing on changed critical modules. Kill or explain each survivor.
+3. Run mutation testing on changed critical modules. We strongly recommend it. Kill or explain each survivor.
 4. Run the gate (SOP-06).
 5. Fill in the evidence section of the pull request, and open it as a draft.
 
@@ -143,11 +173,11 @@ A reviewer, an uncovered line or a surviving mutant (a small fault that mutation
 
     Review the generator and its input, and check that a fresh run gives the same output. For pipelines, test totals, keys, units, dates and missing values, and compare a sample with the source. Have a domain expert confirm the expected results.
 
-[Worked example](08-worked-example.md) shows this loop with real output, including a security test that passed when it should not have.
+[Worked example](08-worked-example.md) shows these steps with real output, in one session, including a security test that passed when it should not have.
 
 ## SOP-06 Run the gate and handle failures
 
-| **Trigger** | Before every hand-over, push for review, and merge |
+| **Trigger** | Before every hand-over, push for review, and merge. Not when a session hands over failing tests (SOP-05) |
 | --- | --- |
 | **Owner** | Author runs it locally. CI’s run on the exact commit is the record |
 | **Result** | Green on this commit, or a diagnosed failure |

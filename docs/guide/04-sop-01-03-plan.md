@@ -66,14 +66,14 @@ Each part must be useful or safe on its own. Do not cut by layer, such as “dat
 
 ### Steps
 
-1. **Look up established practice** for anything not trivial, before there is a plan. Start a short read-only session for it. It reads the standard or the documentation of a leading library, and returns links with the passages that matter. Put them into the issue. Memory is not a source. We infer, and have not measured, that a plan written first decides what gets looked up.
+1. **Look up established practice** for anything not trivial, before there is a plan. Start a short read-only session for it. It reads the standard or the documentation of a leading library, and returns links with the passages that matter. Put them into the description of the issue. Memory is not a source. We infer, and have not measured, that a plan written first decides what gets looked up.
 2. **Start the author agent read-only,** with the prompt “Write a plan” from [Templates](11-templates.md#write-a-plan-sop-02). Give it the links and passages of step 1.
 3. **Check that the plan contains** all of these:
     - the approach in a few sentences, and one alternative with the reason it lost
     - what already exists and will be reused
     - files to change, and files that must not change
     - how far the change reaches (below)
-    - the tests, each with the behaviour it proves and the layer it runs at
+    - the tests, each with the behaviour it proves, the layer it runs at and the names it calls
     - failure handling, limits and permissions
     - expected size in lines, and the order of commits
     - what is still unknown
@@ -84,7 +84,8 @@ Each part must be useful or safe on its own. Do not cut by layer, such as “dat
 5. **Read the objections yourself.** For each one decide: change the plan, reject with a reason, or ask the owner.
 6. **Look for a decision** that needs SOP-03: a new interface, dependency, data format, service or security boundary.
 7. **Check the size.** If the plan expects more than about 400 changed lines without tests, go back and split.
-8. **Post the final plan** in the issue. The author agent will build from that text.
+8. **Bring the issue up to date first.** If the plan or an objection added a behaviour, a limit or a failure case, write it into the description of the issue. The tests are written from there.
+9. **Post the final plan** as a comment on the issue. The author agent will build from that text. The session that writes the tests must not see it (SOP-05).
 
 ### How far does it reach?
 

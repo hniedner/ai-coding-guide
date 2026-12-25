@@ -15,7 +15,7 @@
 
 A small correction ([Start here](00-start-here.md)) goes straight to part 2.
 
-1. **Prepare the input.** Give the reviewer agent the issue, the complete diff and the check results. Leave out the author’s chat and its arguments.
+1. **Prepare the input.** Give the reviewer agent the issue, the complete diff and the check results. Leave out the author’s chat and its arguments. If a session of its own wrote the tests (SOP-05), add what the branch changed in them: `git log -p --cc --full-history origin/main..HEAD -- tests`. If it shows nothing, the tests are gone: stop. If a test was changed or removed in or after the first commit of code, the decision of a person stands in the issue. A test that was added then names the source of its expected value. If a merge of `main` brings a conflict in a test, a person decides that too.
 2. **Start a fresh read-only session** with the reviewer brief. Setup B4 says when the security reviewer is needed too.
 3. **Ask for findings in one form:**
 
