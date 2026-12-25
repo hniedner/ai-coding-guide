@@ -100,7 +100,7 @@ With the kit’s tools an exception covers a whole file and lifts the limit ther
 
 - **Test what a caller can observe,** through the public interface.
 - **Give each behaviour one owning test.** Repeating a proof adds maintenance, not confidence.
-- **Use an independent reference where one exists:** a slower but obvious implementation, recorded real answers or a published standard.
+- **Use an independent reference where one exists:** a slower but obvious implementation, recorded real answers or a published standard. The code under test is not one: a value read off it agrees with every fault the code has. The exception is a test that pins present behaviour before a change ([SOP-05](05-sop-04-06-build.md), “Code without tests”).
 - **Use generated inputs** for parsers, queries and calculations.
 - **Run at least one test against each real dependency.** Imitations agree with your assumptions, including the wrong ones.
 - **Treat a flaky test as a defect.** Rerunning until green teaches everyone to ignore red.

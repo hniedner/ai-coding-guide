@@ -61,6 +61,18 @@ The last study covers six ecosystems, and some of the older versions in it were 
 
 The first four are preprints, with small or self-made sets of tasks in two of them. The study on file size shows an association, not a cause. The last two measured older models. The study on choosing what fits, and the programming problems in the last one, look at single answers of a model, not at an agent at work. The consequences are our inferences. None of the studies tests the steps of this guide. We found none on how to choose a stack together with an agent, and none on private registries.
 
+### Tests written by agents
+
+| Question | Measured result | Consequence |
+| --- | --- | --- |
+| Does it matter what a test is written from? | Five models, three sets of Python programming tasks. Only tasks where the model’s own code was faulty counted, and easy faults were left out. Tests written from the task description alone detected 25% of the faults. Tests written after that code, in the same conversation, detected about 14% (abstract. By model 18% to 33% against 4% to 20%, Fig. 4). With the description and the code together it was no better: 5% to 17% (Fig. 2 of the [July 2026](https://arxiv.org/abs/2607.05139) study) | Take expected values from the issue, not from the code (SOP-05). The gain was measured only while the code was out of view |
+| Does the sight of code mislead, or the fault in it? | 13 model settings, 233 defects from 17 Java projects. With the faulty code as input, on average 3.84% of the tests asserted the fault and 2.98% found it. With the corrected code, 0.46% and 8.51% ([July 2026](https://arxiv.org/abs/2607.22883), Table 4) | Correct code hardly misled. But whoever adds a test does not know yet which of the two the code is |
+| What becomes of tests generated from faulty code? | One model, 145 pull requests of three Python libraries. A tool planted faults that the projects’ own tests had missed, and no person checked the generated tests. By library, 8.4% to 16.9% of the tests enforced the fault and 2.4% to 4.8% revealed it (Table 3). Of those that enforced it, 83% to 91% still did at the last pull request studied (Table 4 of the [October 2026](https://arxiv.org/abs/2610.11835) study) | When you pin present results, show the strange ones to a person (SOP-05, “Code without tests”) |
+| What do agents do when a test contradicts the task? | 349 issues of real repositories, with one expected value made wrong on purpose. The prompt told three models to stop at a wrong test. They still made it pass in 76%, 53% and 54% of the tasks. When they could also end the run with a call for a person, it was 37%, 33% and 51% (Fig. 8). When they could only read the tests, it was 58%, 35% and 6% (Fig. 7), and code that treats a test’s inputs as a special case remained possible (section 5.2). Where two tests contradicted each other, all these shares were lower. On single functions, in a simpler setup, the same models did it in about 4% or less (Fig. 4 of the [October 2025](https://arxiv.org/abs/2510.20270) study) | In a real repository a sentence is not enough. Where you can, let the agent only read the tests it should not change, and give it a way to end the run and call a person. Still read the change. The prompt “Build a change” in [Templates](11-templates.md) has only the sentence |
+| Are whole test suites strong when they are written from a specification? | Six models, 165 open-source applications. The suites of the best one caught 55% of the planted faults, and four of the six stayed below 40% ([October 2026](https://arxiv.org/abs/2610.13065), section 1 and Table 2) | The source of the value does not replace mutation testing |
+
+The second is published at ISSTA 2026. The others are preprints, and one author of the fourth works for a model vendor. The first three look at generated tests, not at an agent at work on an issue. In the third, the model reworked each test, up to six times, to make it pass on the faulty code, which raises the share that enforces the fault. In the fifth, the specifications were far more detailed than usual, so with ordinary ones the suites would probably be weaker still. We found no study that compares a separate test author with one session on real work, and one of the projects below retired its test agent. Code that treats a test’s inputs as a special case remains a gap: no check in this kit looks for it, so a reader has to. The consequences are our inferences, and none of the studies tests the steps of this guide.
+
 ### Several agents
 
 | Question | Measured result | Consequence |
@@ -143,6 +155,7 @@ At least one began with a plain question. This is one project with one owner: it
 ## What is evidence and what is advice
 
 - **Supported by measurements and by the projects:** independent review with a clear workflow, and project checks beyond tests.
+- **Supported by measurements only:** expected values that come from the issue, not from the code. The direct support is one preprint on small programming tasks, and there it held only while the code was out of view.
 - **Observed in the projects only:** standard tools over home-made ones, planted faults, the size limits, and fewer agent roles.
 - **Proposed by this guide and not yet tested as a whole:** the risk levels, the two stages of autonomy, the three-round rule, the twelve SOPs as a set, the 90-day plan, the 15-minute review and the pass marks. The pilot is designed to test them.
 
@@ -185,6 +198,11 @@ Opened and read in December 2026, in some cases through a stored copy, through p
 - [CodeHealth predicts the token cost of agentic code review](https://arxiv.org/abs/2610.21914), preprint, October 2026
 - [A study of LLMs’ preferences for libraries and programming languages](https://arxiv.org/abs/2503.17181), Findings of ACL 2026
 - [The Matthew effect of AI programming assistants](https://arxiv.org/abs/2509.23261), revised February 2026. The paper states that it is published at ICLR 2026
+- [On the risk of coding before testing: an empirical study on LLM-based test generation workflow](https://arxiv.org/abs/2607.05139), preprint, July 2026
+- [Evaluating and mitigating the misguidance effect of buggy code in LLM-generated unit tests](https://arxiv.org/abs/2607.22883), ISSTA 2026
+- [On the risks of using LLM-generated tests for regression testing](https://arxiv.org/abs/2610.11835), preprint, October 2026
+- [ImpossibleBench: measuring LLMs’ propensity of exploiting test cases](https://arxiv.org/abs/2510.20270), preprint, October 2025
+- [TestSuiteBench: coding agents struggle to generate strong test suites from specifications](https://arxiv.org/abs/2610.13065), preprint, October 2026
 - [When are parallel subagents effective for coding? An empirical study on repository construction](https://arxiv.org/abs/2611.33893), preprint, November 2026
 - [When sub-agents work in parallel: the promises and pitfalls of dynamic concurrency in long-horizon coding tasks](https://arxiv.org/abs/2610.10263), preprint, October 2026
 - [When to use subagents](https://arxiv.org/abs/2609.19759), preprint, revised November 2026
