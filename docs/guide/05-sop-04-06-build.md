@@ -75,7 +75,7 @@ Not checked:[what nobody verified]
 2. **It writes the tests** for each behaviour and failure case of the issue, at the outermost layer that can prove the behaviour. The expected values come from the issue, such as its example, or from another independent reference, not from the code ([Standards](09-standards.md), “Tests worth having”). If an older test contradicts the issue, it corrects that test too.
 3. **It gives negative tests a positive partner.** “Ana does not see blue’s record” also passes when nothing is returned at all. Assert that she sees her own three records **and** not the fourth.
 4. **It commits the tests and the stubs,** and nothing else. Its hand-over note names this commit and every red test. The gate stays red until the code is there.
-5. **Judge each red yourself,** before any code. It counts only if the test failed on its own assertion because the behaviour is missing. If one does not count, the test session corrects it and commits again:
+5. **Judge each red yourself,** before any code. It counts only if the test failed on its own assertion because the behaviour is missing. If one does not count, the test session corrects it, commits again and names the new commit in its note:
 
     | What you see | Counts? | What the test needs |
     | --- | --- | --- |
@@ -95,10 +95,10 @@ Not checked:[what nobody verified]
 
 **The author changes no test and adds none.** Make the tests read-only for its session if your tool can.
 
-- **A test of the behaviour in hand looks wrong:** the author stops at once and commits no code for it.
+- **A test of the behaviour in hand looks wrong:** the author stops at once and undoes its code for it.
 - **Another test looks wrong, or one is missing:** it finishes the behaviour in hand and then stops. It writes no code that has no test.
 
-You decide, and write the decision in the issue. A test session corrects a test that misread the issue, or adds the missing one. If the issue itself is wrong, follow “Wrong expectation” in SOP-06. Then the author goes on from the new commit of the tests.
+You decide, and write the decision into the description of the issue, because a test session does not read the comments. A test session corrects a test that misread the issue, or adds the missing one. If the issue itself is wrong, follow “Wrong expectation” in SOP-06. Then the author goes on from the new commit of the tests.
 
 ### When one session may write both
 
@@ -111,10 +111,10 @@ This is less than we recommend. It is meant for two cases:
 
 A reviewer, an uncovered line or a surviving mutant (a small fault that mutation testing planted and no test caught) can ask for a test when the code is already there. If a mutant changes nothing that a caller can observe, explain it and add no test ([Worked example](08-worked-example.md), part 5).
 
-A fresh session writes these tests, all of one round together. If only one test is missing and the code is not critical, the author’s session may write it. Use the prompt “Write the failing tests”, and name the places that need a test. The session may read the code to find them, and such a test may pass at once (step 4).
+A fresh session writes these tests, all of one round together, unless one of the two cases above applies. It may read the code to find the places. [Templates](11-templates.md) says how the prompt “Write the failing tests” changes for it.
 
 1. **Take the expected value from the issue,** from a written rule of the project or from another independent reference ([Standards](09-standards.md)). A mutant or an uncovered line says only where to look.
-2. **If none of them gives it, ask a person** whether the behaviour is wanted and what it should be. Write the answer in the issue, or in a new one if the code is older. If the behaviour is not wanted, remove the code instead, as its own change if it is older. Do not guess, and do not copy what the code returns. The exception is a test that pins present behaviour before a change (Special cases, below).
+2. **If none of them gives it, ask a person** whether the behaviour is wanted and what it should be. Write the answer into the description of the issue, or of a new one if the code is older. If the behaviour is not wanted, remove the code instead, as its own change if it is older. Do not guess, and do not copy what the code returns. The exception is a test that pins present behaviour before a change (Special cases, below).
 3. **Run the test.** If it fails on its assertion, compare its value with the source again. If the test misread it, correct the test. If you think that the issue is out of date, ask a person. If they agree, follow “Wrong expectation” in SOP-06. Otherwise the code has a defect: treat it like a finding of a review ([SOP-07](06-sop-07-review-and-merge.md), part 1, step 4). If the defect is older than your change, the test goes with its fix.
 4. **If it passes, it was never red.** Plant the fault that it should catch, watch the test fail, and undo the fault. A surviving mutant is already that fault: run the new test against it, and see it fail. Name the fault in the pull request.
 

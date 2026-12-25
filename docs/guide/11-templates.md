@@ -112,7 +112,7 @@ Check in this order:
 3. Tests: for each, name the one-line fault that would turn it red. What behaviour is untested?
    Does the code treat the inputs of a test as a special case?
    If you got the history of the tests: does the issue hold a person's decision for each change to a test after
-   the commit that brought it?
+   the first commit of code?
 4. Design: boundaries, duplication, options or layers nobody asked for.
 5. Currency: packages or calls that are deprecated or replaced. Judge by the documentation or the installed source
    of the locked version, not from memory. If you can read neither, say so.
@@ -168,6 +168,8 @@ Mark each statement about the code as measured, read or inferred.
 
 For a fresh session. Fill in the brackets and add nothing else.
 
+For tests added after the code (SOP-05), replace the second sentence with: “Write a test for each of these places: [places]. You may read the code to find them. If a test passes at once, plant the fault that it should catch, show me the failing assertion, and undo the fault.” Leave out the sentence on the gate.
+
 ```text
 Read the description of [issue], but not its comments: they hold the plan, and you must not know it.
 Write the failing tests for each behaviour and each failure case in the description.
@@ -185,7 +187,7 @@ proves, and what you could not test.
 ```
 ### Build a change (SOP-05)
 
-Where SOP-05 lets one session write both, replace the sentence on the commit and the paragraph “Change no test” with: “Write the test first, and show me its failing assertion before you write code.”
+For a fix that one session may write with its test (SOP-05), replace the sentence on the commit and the paragraph “Change no test” with: “Write the test first, and show me its failing assertion before you write code.”
 
 ```text
 Build [issue] following [plan]. The failing tests are in [commit]. Work on one behaviour at a time.

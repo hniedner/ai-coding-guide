@@ -66,7 +66,7 @@ Each part must be useful or safe on its own. Do not cut by layer, such as “dat
 
 ### Steps
 
-1. **Look up established practice** for anything not trivial, before there is a plan. Start a short read-only session for it. It reads the standard or the documentation of a leading library, and returns links with the passages that matter. Put them into the issue. Memory is not a source. We infer, and have not measured, that a plan written first decides what gets looked up.
+1. **Look up established practice** for anything not trivial, before there is a plan. Start a short read-only session for it. It reads the standard or the documentation of a leading library, and returns links with the passages that matter. Put them into the description of the issue. Memory is not a source. We infer, and have not measured, that a plan written first decides what gets looked up.
 2. **Start the author agent read-only,** with the prompt “Write a plan” from [Templates](11-templates.md#write-a-plan-sop-02). Give it the links and passages of step 1.
 3. **Check that the plan contains** all of these:
     - the approach in a few sentences, and one alternative with the reason it lost
