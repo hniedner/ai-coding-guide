@@ -58,7 +58,7 @@ Each part must be useful or safe on its own. Do not cut by layer, such as “dat
 
 ## SOP-02 Plan and challenge
 
-| **Trigger** | An issue of standard or critical risk is ready. For low risk, two sentences in the issue are enough: what changes, and, for code of the product, what the search showed (“How far does it reach?”, below) |
+| **Trigger** | An issue of standard or critical risk is ready. For low risk, two sentences in the issue are enough: what changes, and, for code of the product, what the search showed, with the search below them (“How far does it reach?”) |
 | --- | --- |
 | **Owner** | Directing engineer. The author agent writes, a second agent attacks |
 | **You need** | The issue, the code, the standards |
@@ -98,11 +98,11 @@ The level on the issue is a first answer, given before anybody knows which code 
     | --- | --- |
     | A caller would get another result, error or effect | At least standard |
     | A use has no test | Add the test first, as its own change (SOP-05, “Refactoring”), or at least standard |
-    | The change adds something that the code keeps between calls and uses again instead of asking the source, such as a cache, a table of saved results or a variable that changes while the program runs. Or it changes the key or the content of such a thing | At least standard. Critical, unless the content is the same for every user, team and data source. The author shows the key and the lines that compute the content, and the directing engineer reads them |
+    | The change adds something that the code keeps between calls and uses again instead of reading or computing it anew, such as a cache, a table of saved results or a variable that changes while the program runs. Or it changes the key or the content of such a thing | At least standard. Critical, unless everybody may see the content and it is the same for every user, team and data source. The author shows the key and the lines that compute the content, and the directing engineer reads them |
 
     The last row does not mean constants, settings that are read once at the start, the records themselves, or logs and exports that the code does not read again. The number of callers alone raises nothing.
 
-    A change that is no longer of low risk needs a plan: begin this SOP at “Look up established practice”. For critical risk, [Start here](00-start-here.md) names what is added.
+    A change that is no longer of low risk needs a plan before its first edit: begin this SOP at “Look up established practice”. For critical risk, [Start here](00-start-here.md) names what is added.
 
 ### Exit check
 
