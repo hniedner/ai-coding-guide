@@ -96,6 +96,25 @@ The second is published at ISSTA 2026. The others are preprints, and one author 
 
 The first four are preprints. The fifth is accepted at IEEE INFOCOM 2027, and its test network is far from two coding agents. The consequences are our inferences. None of the studies tests the steps of this guide, and we found none on a second line of work that a person keeps open.
 
+### Agents left alone, and after the merge
+
+| Question | Measured result | Consequence |
+| --- | --- | --- |
+| What helps an agent on a long task: the results of tests, or a person’s plan and hints? | 20 long tasks, two agents. Alone they solved 15.0% and 16.7%, as the mean of three tries. The best of three tries gave 20% and 25% (Table 2). With the results of the tests after each of up to three tries: 40.0% and 55.0%. With a plan from a person: 41.7% and 58.3%. With the plan and up to three hints: 50.0% and 61.7% ([February 2026](https://arxiv.org/abs/2602.14337), Table 4) | Give the agent the results of checks that it did not write. This is about solving a task, not about who reads the code |
+| How well do models judge an implementation? | Ten models. They were right about an implementation 53% of the time. As reviewers, seven accepted 77% to 95% of the wrong ones, and the three strict ones rejected 41% to 58% of the correct ones. Agents finished 95% of single requests and 51% of chains of 20. Even when a check that is always right reported each failure once, 26% to 55% of the chains stayed incomplete, depending on the model ([November 2026](https://arxiv.org/abs/2611.02207)) | The approval of an agent is a finding, not a decision (SOP-07) |
+| Do agent changes need more fixes after the merge? | Open-source projects with 500 stars or more, 30 days after the merge: a verified follow-up fix for 74 of 2,012 agent changes (3.68%) and 95 of 4,063 by people (2.34%). Within the same repositories, the odds were 1.62 times as high (95% interval 1.10 to 2.39) ([September 2026](https://arxiv.org/abs/2609.26847), Table 2). In 182 other repositories, a bug fix had changed 4.0% of the agents’ lines and 2.7% of the people’s within 180 days. Maintenance as a whole did not differ clearly, nor did reverts and security fixes ([July 2026](https://arxiv.org/abs/2607.09902)) | Somewhat more fixes in these two, comparable or lower defect rates in a third (above, “Evidence that points the other way”). Count your own |
+| Does merging without review go with more rework? | In 177 of those 182 repositories: the more a project merged without review, the more often agent code was changed again, compared with code by people. The difference was about 6% for each 10 points, and only just significant. The whole model explains 6% of the differences between projects (July 2026, same study, Table VI) | An association, and a weak one. It is the nearest thing to a measurement of reading that we found |
+
+All four are preprints. In the first, one task is five points, and people wrote the tests for the study. In the second, the check that is always right was the hidden tests of the study, not a person. In the third, a model judged most pairs of change and fix, and its “yes” was right in 90% of a sample. What that study says about review points both ways, so we do not quote it for or against reading. We found no study that compares the same work with and without a person who reads it. The consequences are our inferences.
+
+**What operators tell.** We read five public accounts by those who run or sell such set-ups, and describe them without names. Nobody has checked them, and none gives a rate of defects or incidents in what we read.
+
+- A payments company reports over 1,300 merged changes a week with no code written by people, each reviewed by a person.
+- A data company lets small bug fixes and test improvements merge without a person, under a written mandate. We know this from a news report on its talk.
+- A model vendor’s own team reports about 1,500 merged changes in five months. People may review them, but do not have to. One day a week went into cleaning up, until agents did that too. The team says it does not know how the structure holds over years.
+- A security company’s team forbids people to write or review code. It judges by scenarios, often kept outside the codebase, and by copies of outside services.
+- A maker of agent tools tried to work without reading in 2025, and now argues that engineers must read the code. We know this from a summary of its talk.
+
 ## Lessons from five real projects
 
 The products held up well. Most of the waste came from tooling and process that agents built around them.
@@ -212,6 +231,9 @@ Opened and read in December 2026, in some cases through a stored copy, through p
 - [Built on broken assumptions (BOBA): why coding agents cannot be left alone](https://arxiv.org/abs/2611.02207), preprint, November 2026
 - [Hybrid source code change impact analysis](https://arxiv.org/abs/2611.10958), preprint, November 2026
 - [TDAD: test-driven agentic development – reducing code regressions in AI coding agents via graph-based impact analysis](https://arxiv.org/abs/2603.17973), preprint, March 2026
+- [LongCLI-Bench: a preliminary benchmark and study for long-horizon agentic programming in command-line interfaces](https://arxiv.org/abs/2602.14337), preprint, revised February 2026
+- [Who finishes the job? A study of follow-up fixes and commit authorship on AI coding agent pull requests](https://arxiv.org/abs/2609.26847), preprint, September 2026
+- [Do these violent delights have violent ends? Measuring the post-merge fate of agentic code](https://arxiv.org/abs/2607.09902), preprint, July 2026
 - [On the risk of coding before testing: an empirical study on LLM-based test generation workflow](https://arxiv.org/abs/2607.05139), preprint, July 2026
 - [Evaluating and mitigating the misguidance effect of buggy code in LLM-generated unit tests](https://arxiv.org/abs/2607.22883), ISSTA 2026
 - [On the risks of using LLM-generated tests for regression testing](https://arxiv.org/abs/2610.11835), preprint, October 2026

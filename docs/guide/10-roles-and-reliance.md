@@ -139,6 +139,26 @@ The risk level, who reads what and who may accept are in [Start here](00-start-h
 
 There is no stage in which a change merges without a named person: rule 5 of [Start here](00-start-here.md) and the kit’s branch rule for teams do not allow it.
 
+### Software factories
+
+The word has no fixed meaning. Today it mostly means that agents work through a queue of issues behind automatic checks, and people write what is wanted. The set-ups that are told in public differ in how much code a person still reads:
+
+|  | A person reads every change | A person reads by risk | Nobody has to read code |
+| --- | --- | --- | --- |
+| **In this guide** | Stage 1, and critical changes at every stage | Stage 2: a low-risk change is accepted on its evidence, and a sample is read later | Not described |
+| **Told in public** | A payments company: over 1,300 merged changes a week with no code written by people, each reviewed by a person | A data company: a written mandate lets small bug fixes and test improvements merge without a person. A person merges features | A security company’s team: by its rules, people neither write nor review code. A maker of agent tools tried this in 2025, and now says that engineers must read the code |
+| **Rate of defects** | None in the accounts we read | None | None |
+
+These are the operators’ own words, and nobody has checked them ([Evidence](12-evidence.md)).
+
+The measurements say three things:
+
+- **Checks from outside matter.** In one small study, agents solved 15% and 17% of long tasks alone. With up to three tries and the results of tests that people had written, they solved 40% and 55%.
+- **Models judge each other’s work poorly.** As reviewers, seven of ten models accepted 77% to 95% of the wrong implementations, and the other three rejected 41% to 58% of the correct ones. Alone, agents finished 95% of single requests, but only about half of the chains of 20.
+- **After the merge, the picture is mixed.** In two studies of open source, agent changes needed somewhat more fixes than those of people. A third found comparable or lower defect rates, for changes that the projects had already accepted. In one company, reverts did not rise while review fell.
+
+Nobody has compared the same work with and without a reader. So where this guide stops is a judgement about accountability, not a measured result: a named person answers for each merge, and reads by its risk level. How much reading you give up is decided by your own counts, the escaped faults and the audit sample of your pilot ([Pilot plan](14-pilot-plan.md)), not by an operator’s account and not by ours.
+
 ### The evidence that replaces reading every line
 
 A reviewer should be able to accept a standard change from this bundle in about 15 minutes:
