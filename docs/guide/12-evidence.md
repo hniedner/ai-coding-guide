@@ -65,10 +65,11 @@ The first four are preprints, with small or self-made sets of tasks in two of th
 
 | Question | Measured result | Consequence |
 | --- | --- | --- |
-| Do agents break what worked before? | Ten models, 280 chains of 20 requests from 140 Python projects. Each request started in a fresh conversation, on the code that the one before had left, and nobody told the agent about its mistakes. In 22.9% to 42.8% of the chains, depending on the model, a test that had passed broke at some request ([November 2026](https://arxiv.org/abs/2611.02207), Table 2) | Look who else uses the code before you change it |
-| Does a search find everything that has to change too? | 263 commits of 22 Java projects, each with one to five changed files. Static analysis found on average 23.5% of the places that had changed as a consequence. The best combination with a model found 33.8% ([November 2026](https://arxiv.org/abs/2611.10958), Table IV, matched by full name) | Show the search, say what it cannot see, and never call it complete |
+| Do agents break what worked before? | Ten models, 280 chains of 20 requests from 140 Python projects, eight runs of each chain. Each request started in a fresh conversation, on the code that the one before had left, and nobody told the agent about its mistakes. In 22.9% to 42.8% of the runs, depending on the model, a test that had passed broke at some request ([November 2026](https://arxiv.org/abs/2611.02207), Table 2). Most of the tests that broke checked what the agent had built itself at an earlier request, and it never saw them (Appendix F.6.1) | Look who else uses the code before you change it, and keep the tests of earlier changes where the agent runs them |
+| Does a search find everything that has to change too? | 263 commits of 22 Java projects, each with one to five changed files. Static analysis that looked one step from the change found on average 23.5% of the places that had changed as a consequence. The best combination with a model, which could not open the repository, found 33.8% ([November 2026](https://arxiv.org/abs/2611.10958), Table IV, matched by full name) | Show the search, say what it cannot see, and never call it complete |
+| Does it help to show the agent which tests its change could break? | 100 tasks, one small model. The agent was told to look up the tests at risk after its change, and to run them. Broken tests fell from 6.08% to 1.82%, but one task alone makes up three quarters of that gain. The share of changes that broke a test did not fall (30.2% without the list, 33.3% with it), and fewer tasks got a change at all, 74 against 86 ([March 2026](https://arxiv.org/abs/2603.17973), Tables 4 and 5) | Not settled. It is the study nearest to the step in SOP-02 that we found |
 
-Both are preprints. The consequences are our inferences. Neither study tests a step like the one in SOP-02, and we found none that does.
+All three are preprints. The consequences are our inferences, and the share of the one task is our calculation. An agent that can search the repository may find more than the second study shows. None of the three tests the step in SOP-02 itself: a look before the change, and a risk level that can rise.
 
 ### Tests written by agents
 
@@ -209,6 +210,7 @@ Opened and read in December 2026, in some cases through a stored copy, through p
 - [The Matthew effect of AI programming assistants](https://arxiv.org/abs/2509.23261), revised February 2026. The paper states that it is published at ICLR 2026
 - [Built on broken assumptions (BOBA): why coding agents cannot be left alone](https://arxiv.org/abs/2611.02207), preprint, November 2026
 - [Hybrid source code change impact analysis](https://arxiv.org/abs/2611.10958), preprint, November 2026
+- [TDAD: test-driven agentic development – reducing code regressions in AI coding agents via graph-based impact analysis](https://arxiv.org/abs/2603.17973), preprint, March 2026
 - [On the risk of coding before testing: an empirical study on LLM-based test generation workflow](https://arxiv.org/abs/2607.05139), preprint, July 2026
 - [Evaluating and mitigating the misguidance effect of buggy code in LLM-generated unit tests](https://arxiv.org/abs/2607.22883), ISSTA 2026
 - [On the risks of using LLM-generated tests for regression testing](https://arxiv.org/abs/2610.11835), preprint, October 2026

@@ -38,7 +38,7 @@ A small correction ([Start here](00-start-here.md)) goes straight to part 2.
     | Wrong | Reject, with the evidence in one line |
     | Style or wording | Collect in one list. It never starts a new round |
 
-5. **Review the fixes.** Read only the new diff and what it touches, and ask who else uses that code (SOP-02). A fix is new code, and it can be wrong too.
+5. **Review the fixes.** Read only the new diff and what it touches, which includes who else uses that code. A fix is new code, and it can be wrong too. If what you find raises the risk level (SOP-02, “How far does it reach?”), change it on the issue and review for the new level.
 6. **Stop** when a round brings nothing of medium severity or above.
 7. **After three rounds with new serious findings, stop fixing.** Go back to the plan. One reviewed project spent at least 11 rounds on a tool that it deleted nine days after starting it.
 

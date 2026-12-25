@@ -77,7 +77,7 @@ Set it on the issue. Any **yes** in the first row makes the change critical. Whe
 | 4. Review | Read the issue, the evidence, then the code | A fresh one looks for faults | Findings, each fixed or rejected |
 | 5. Merge | Accept by name, and watch `main` | Nothing | A record of who knew what |
 
-Leave out step 2 for low risk. Add a security reviewer, a second reader and SOP-03 for critical risk. Setup B4 names the other changes that need the security reviewer.
+Leave out step 2 for low risk, but look how far the change reaches before the first edit ([SOP-02](04-sop-01-03-plan.md)). Add a security reviewer, a second reader and SOP-03 for critical risk. Setup B4 names the other changes that need the security reviewer.
 
 **A small correction has a shorter way.** It corrects the wording of a text: no code, no test, no rule, command, number or claim, and no file that `CODEOWNERS` lists as part of the gate. It needs an issue, where one line is enough, a green gate, and a person who did not write it and reads all of it. It needs no review by an agent, and no “In production” and “Undo” in the pull request. When in doubt, it is not a small correction.
 
