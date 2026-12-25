@@ -110,7 +110,7 @@ Then you decide:
 
 ### When one session may write both
 
-Only in two cases:
+This is less than we recommend. Only in two cases:
 
 - **A fix that needs one test and is not critical.** See the test fail first, all the same.
 - **Tests that record present behaviour before a refactoring** (Special cases, below). They are read off the code on purpose.
