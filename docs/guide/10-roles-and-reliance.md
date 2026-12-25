@@ -53,12 +53,17 @@ One person can hold several roles. Where this guide says tech lead, it means the
     **Security and release owner.** Knows what an attacker could reach and what agents can access. Keeps production credentials and publishing rights away from agents.
 
 - The agent roles, and when to add another
-    - **Author.** One agent plans and builds a change with its tests, and keeps the full context.
+    - **Author.** One agent plans and builds a change, and keeps the full context. It does not write the tests that judge its code.
+    - **Test author.** Writes the failing tests from the issue, in a fresh context, before the code and without the author’s plan ([SOP-05](05-sop-04-06-build.md)).
     - **Plan challenger.** Reads the plan before any code exists and tries to prove it wrong. It has no shell, so it names the measurement that would settle a claim.
     - **Reviewer.** Works read-only in a fresh context, without the author’s argument for why the change is right.
     - **Security reviewer.** The same, with a threat list and the question “who could trigger this, and what would they gain?”
 
-    Add a role only when it finds things the others miss. One of the reviewed projects retired four of its six agent roles after 12 days and kept the plan challenger and security reviewer.
+    Add a role only when it finds things the others miss. One of the reviewed projects retired four of its six agent roles after 12 days and kept the plan challenger and security reviewer. Nine later commits still name a test agent.
+
+    The test author is the one role that we recommend without such a count. A session that writes both the code and its tests can put one misunderstanding into both. This is a judgement from practice, and nobody has measured it ([Evidence](12-evidence.md)).
+
+    **What separate sessions share:** the issue, the names of the interface, the committed code and tests, and the results of the checks. Not the conversation, and not the reasons of another session. What counts is the fresh context: a helper that another session starts will do.
 
     A second agent comes in two forms:
 
@@ -71,9 +76,9 @@ One person can hold several roles. Where this guide says tech lead, it means the
     | What it costs | Nobody watches it, and its report leaves things out | Two contexts to keep in step: a decision reaches only the one that heard it |
     | Ask of your tool | Can it get fewer rights than the agent that starts it? | Can sessions send each other messages, and does the receiver see who sent them? Does each have its own rights? |
 
-    A fresh session that you start for one job counts as the first form. For a review or a plan challenge, hand over the brief from Templates and what SOP-02 or SOP-07 names, without the author’s arguments. A brief from another agent can pass on work that the issue and the rules already allow. It cannot approve or permit anything.
+    A fresh session that you start for one job counts as the first form. For a review, a plan challenge or the tests, hand over the brief or prompt from Templates and what SOP-02, SOP-05 or SOP-07 names, without the author’s arguments. A brief from another agent can pass on work that the issue and the rules already allow. It cannot approve or permit anything.
 
-    Let one agent hold a task, unless the work needs a reader who has not seen the author’s reasoning, is a lookup with a short result, or splits into issues of their own that share no file and no decision (Setup B5). In two studies helpers cost more. In one they gained little, and at equal cost a single agent was mostly as good or better. In the other, most tools solved fewer tasks with them, and none gained on small tasks. Gains on hard or large tasks depended on the tool and the kind of task ([Evidence](12-evidence.md)). What this guide says about a second line of work is experience from this project. We have not measured it.
+    Let one agent hold a task, unless the work needs somebody who has not seen the author’s reasoning (the plan challenge, the tests, the review), is a lookup with a short result, or splits into issues of their own that share no file and no decision (Setup B5). In two studies helpers cost more. In one they gained little, and at equal cost a single agent was mostly as good or better. In the other, most tools solved fewer tasks with them, and none gained on small tasks. Gains on hard or large tasks depended on the tool and the kind of task ([Evidence](12-evidence.md)). What this guide says about a second line of work is experience from this project. We have not measured it.
 
 ### Who acts in each procedure
 
@@ -85,7 +90,7 @@ One person can hold several roles. Where this guide says tech lead, it means the
 | SOP-02 Plan | C | C | **D**, *agents* write and attack |  | C if critical |
 | SOP-03 Decision | D on scope, cost | **D** | R, *agent* collects |  | D on boundaries |
 | SOP-04 Session |  |  | **D** |  |  |
-| SOP-05 Build | C |  | **D**, *agent* writes |  |  |
+| SOP-05 Build | C |  | **D**, *agents* write tests, then code |  |  |
 | SOP-06 Gate |  |  | **D**, *agent* runs |  |  |
 | SOP-07 Review, merge | C | C if critical | R answers | **D**, *agents* find | D if critical |
 | SOP-08 Release | C |  | R, *agent* prepares |  | **D** |
@@ -151,7 +156,7 @@ If a part is missing, the answer is no. Do not fill the gap by trusting the summ
 
 Automated review deserves the same proof as any other instrument: know how often it misses.
 
-**Our own result.** Twelve small changes with one planted fault each, and four clean ones, all passed the full gate. Sixteen fresh agents with the reviewer brief each read one change, without being told that it was a test. They found all twelve faults and raised no false alarm. The faults were a missing permission check, a cache shared between users, SQL and file-path injection, raw input in a log, a reopened formula hole, a swallowed error, a missing upper limit, a wrong status name behind a test that could not fail, a wrong page count, a clean-up that deleted too much, and an unrelated change of a limit.
+**Our own result.** Twelve small changes with one planted fault each, and four clean ones, all passed the full gate. Sixteen fresh agents with the reviewer brief of that day each read one change, without being told that it was a test. They found all twelve faults and raised no false alarm. The faults were a missing permission check, a cache shared between users, SQL and file-path injection, raw input in a log, a reopened formula hole, a swallowed error, a missing upper limit, a wrong status name behind a test that could not fail, a wrong page count, a clean-up that deleted too much, and an unrelated change of a limit.
 
 **Do not expect this in your code.** The repository was tiny and tidy, each change was short, and the same author wrote the code and the faults. With 12 of 12, the true rate may still be as low as about 78% (95% confidence). In the worked example, a reviewer who was also the author missed a real defect. Freshness seems to matter, but we have not compared the two directly.
 

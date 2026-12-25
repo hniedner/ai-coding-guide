@@ -46,7 +46,7 @@ The full setup guide and procedures begin at [Start here](00-start-here.md). An 
 3. **See every new test fail** for the right reason before the code makes it pass.
 4. **Block on every check that could not run.** Skipped, empty and timed out are not passes.
 5. **Use standard tools.** Building your own checker creates a second product to maintain.
-6. **Separate the author from the reviewer,** and demand evidence for every finding.
+6. **Separate the code, its tests and the review:** each comes from a session of its own. Demand evidence for every finding.
 7. **Treat green tests as necessary, not sufficient.** They do not measure design, fit or security.
 8. **Give agents the least access that works,** and treat everything they read as untrusted.
 9. **Reserve human attention** for intent and direction, architecture, security, irreversible actions and releases.

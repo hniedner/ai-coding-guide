@@ -1,6 +1,6 @@
 # Worked example
 
-**This change really ran.** The code, failures and numbers below come from a small Python and SQLite repository that was built for this guide. One agent session played author, challenger and reviewer in turn. In your own work, use separate sessions and people as SOP-02 and SOP-07 describe.
+**This change really ran.** The code, failures and numbers below come from a small Python and SQLite repository that was built for this guide. One agent session played author, challenger and reviewer in turn. In your own work, use separate sessions and people as SOP-02, SOP-05 and SOP-07 describe.
 
 The starting point is a search page. A user sees records of their own teams. The gate is green with 3 tests and 100% coverage.
 

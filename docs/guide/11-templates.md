@@ -110,6 +110,7 @@ Check in this order:
 1. Does it do what the issue asks, and nothing else?
 2. Silent failures: swallowed errors, partial output that looks complete, empty results, hidden defaults.
 3. Tests: for each, name the one-line fault that would turn it red. What behaviour is untested?
+   Does the code treat the inputs of a test as a special case?
 4. Design: boundaries, duplication, options or layers nobody asked for.
 5. Currency: packages or calls that are deprecated or replaced. Judge by the documentation or the installed source
    of the locked version, not from memory. If you can read neither, say so.
@@ -157,21 +158,37 @@ Read the issue, the code it touches and these sources: [links and passages, or â
 Write a plan of at most one page, and cite the source where the plan relies on it. Change no file.
 Include: the approach and one rejected alternative; what you reuse; files to change and files that must
 not change; who else uses the code or shares its state, with the search; each test with the behaviour it
-proves and its layer; failure handling, limits and permissions; expected size and order of commits; what
-you do not know.
+proves, its layer and the names it calls; failure handling, limits and permissions; expected size and
+order of commits; what you do not know.
 Mark each statement about the code as measured, read or inferred.
+```
+### Write the failing tests (SOP-05)
+
+For a fresh session. Fill in the brackets and add nothing else.
+
+```text
+Read [issue]. Write the failing tests for each behaviour and each failure case in it.
+The tests call these names: [names]. Where a name does not exist yet, add an empty stub. Change no other code.
+Test at the outermost layer that can prove the behaviour.
+Take every expected value from the issue or from a reference that it names. If neither gives one, stop and ask.
+Give each negative test a positive partner: something that must be returned.
+Run each test. Show me the failing assertion. An import error or crash does not count.
+Commit the tests and the stubs, and nothing else.
+At the end list each test with the sentence of the issue that it proves, the commit, and what you could not test.
 ```
 ### Build a change (SOP-05)
 
 ```text
-Build [issue] following [plan]. Work on one behaviour at a time.
+Build [issue] following [plan]. The failing tests are in [commit]. Work on one behaviour at a time.
 
 For each behaviour:
-1. Write one test. Run it. Show me the failing assertion. An import error or crash does not count.
-2. Write the smallest code that passes. Run the test, then the whole suite.
+1. Run its tests. Show me the failing assertions.
+2. Write the smallest code that passes. Run these tests, then the whole suite: no other test may turn red.
 3. Name the one-line fault that would turn the test red.
-4. Simplify with tests green. Commit test and code together.
+4. Simplify while these tests stay green. Commit the code.
 
+Change no test and add none. If a test looks wrong or is missing, finish the behaviour you are on, list what
+you found and stop. Write no code that has no test.
 Files you may change: [list]. Do not add a dependency, an option or a layer that the plan does not name.
 Use the documentation or the installed source of the locked version of each package, not your memory. If you
 can read neither, say so. Report every package or call that you find deprecated or replaced.

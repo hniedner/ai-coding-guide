@@ -24,7 +24,7 @@ Created with AI assistance, under the supervision, guidance and direction of R. 
 
 ## What stays in your hands
 
-Agents write the code and the tests, and other agents review the changes in a fresh context. People decide on purpose and
+One agent writes the code. Others write its tests and review it, each in a fresh context. People decide on purpose and
 scope, on the expected behaviour, on architecture, on security boundaries, and on every exception to a rule. A named
 person accepts each merge and approves each release.
 

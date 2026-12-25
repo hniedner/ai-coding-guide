@@ -73,7 +73,7 @@ Each part must be useful or safe on its own. Do not cut by layer, such as “dat
     - what already exists and will be reused
     - files to change, and files that must not change
     - how far the change reaches (below)
-    - the tests, each with the behaviour it proves and the layer it runs at
+    - the tests, each with the behaviour it proves, the layer it runs at and the names it calls
     - failure handling, limits and permissions
     - expected size in lines, and the order of commits
     - what is still unknown

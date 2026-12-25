@@ -119,7 +119,7 @@ With the kit’s tools an exception covers a whole file and lifts the limit ther
 
 * Where mutation testing fits
 
-    Mutation testing plants small faults in the code and shows which ones the tests miss. It is the best available measure of whether tests can detect anything.
+    Mutation testing plants small faults in the code and shows which ones the tests miss. It is the best available measure of whether tests can detect anything. We strongly recommend it.
 
     It is also slow and hard to run as a merge gate. The MCP server project made it mandatory, needed custom tooling to keep it running, and then removed 12,043 lines of that tooling. Run a standard tool on critical modules on a schedule, and treat the surviving faults as a reading list.
 
