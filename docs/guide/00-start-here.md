@@ -55,7 +55,7 @@ Reference: [Standards](09-standards.md) · [Roles and reliance](10-roles-and-rel
 
 ## Choose the risk level
 
-Set it on the issue. Any **yes** in the first row makes the change critical. When in doubt, choose the higher level. An agent may suggest a level but never lowers one.
+Set it on the issue. Any **yes** in the first row makes the change critical. When in doubt, choose the higher level. An agent may suggest a level but never lowers one. What the code shows can raise it ([SOP-02](04-sop-01-03-plan.md), “How far does it reach?”).
 
 | Level | Ask | Human review, from stage 2 on | Who may accept |
 | --- | --- | --- | --- |

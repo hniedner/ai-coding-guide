@@ -61,6 +61,15 @@ The last study covers six ecosystems, and some of the older versions in it were 
 
 The first four are preprints, with small or self-made sets of tasks in two of them. The study on file size shows an association, not a cause. The last two measured older models. The study on choosing what fits, and the programming problems in the last one, look at single answers of a model, not at an agent at work. The consequences are our inferences. None of the studies tests the steps of this guide. We found none on how to choose a stack together with an agent, and none on private registries.
 
+### How far a change reaches
+
+| Question | Measured result | Consequence |
+| --- | --- | --- |
+| Do agents break what worked before? | Ten models, 280 chains of 20 requests from 140 Python projects. Each request started in a fresh conversation, on the code that the one before had left, and nobody told the agent about its mistakes. In 22.9% to 42.8% of the chains, depending on the model, a test that had passed broke at some request ([November 2026](https://arxiv.org/abs/2611.02207), Table 2) | Look who else uses the code before you change it |
+| Does a search find everything that has to change too? | 263 commits of 22 Java projects, each with one to five changed files. Static analysis found on average 23.5% of the places that had changed as a consequence. The best combination with a model found 33.8% ([November 2026](https://arxiv.org/abs/2611.10958), Table IV, matched by full name) | Show the search, say what it cannot see, and never call it complete |
+
+Both are preprints. The consequences are our inferences. Neither study tests a step like the one in SOP-02, and we found none that does.
+
 ### Tests written by agents
 
 | Question | Measured result | Consequence |
@@ -157,7 +166,7 @@ At least one began with a plain question. This is one project with one owner: it
 - **Supported by measurements and by the projects:** independent review with a clear workflow, and project checks beyond tests.
 - **Supported by measurements only:** expected values that come from the issue, not from the code. The direct support is one preprint on small programming tasks, and there it held only while the code was out of view.
 - **Observed in the projects only:** standard tools over home-made ones, planted faults, the size limits, and fewer agent roles.
-- **Proposed by this guide and not yet tested as a whole:** the risk levels, the two stages of autonomy, the three-round rule, the twelve SOPs as a set, the 90-day plan, the 15-minute review and the pass marks. The pilot is designed to test them.
+- **Proposed by this guide and not yet tested as a whole:** the risk levels, the look at how far a change reaches, the two stages of autonomy, the three-round rule, the twelve SOPs as a set, the 90-day plan, the 15-minute review and the pass marks. The pilot is designed to test them.
 
 ## How this guide was reviewed
 
@@ -198,6 +207,8 @@ Opened and read in December 2026, in some cases through a stored copy, through p
 - [CodeHealth predicts the token cost of agentic code review](https://arxiv.org/abs/2610.21914), preprint, October 2026
 - [A study of LLMs’ preferences for libraries and programming languages](https://arxiv.org/abs/2503.17181), Findings of ACL 2026
 - [The Matthew effect of AI programming assistants](https://arxiv.org/abs/2509.23261), revised February 2026. The paper states that it is published at ICLR 2026
+- [Built on broken assumptions (BOBA): why coding agents cannot be left alone](https://arxiv.org/abs/2611.02207), preprint, November 2026
+- [Hybrid source code change impact analysis](https://arxiv.org/abs/2611.10958), preprint, November 2026
 - [On the risk of coding before testing: an empirical study on LLM-based test generation workflow](https://arxiv.org/abs/2607.05139), preprint, July 2026
 - [Evaluating and mitigating the misguidance effect of buggy code in LLM-generated unit tests](https://arxiv.org/abs/2607.22883), ISSTA 2026
 - [On the risks of using LLM-generated tests for regression testing](https://arxiv.org/abs/2610.11835), preprint, October 2026

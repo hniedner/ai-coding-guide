@@ -58,7 +58,7 @@ Each part must be useful or safe on its own. Do not cut by layer, such as “dat
 
 ## SOP-02 Plan and challenge
 
-| **Trigger** | An issue of standard or critical risk is ready. For low risk, two sentences in the issue are enough |
+| **Trigger** | An issue of standard or critical risk is ready. For low risk, two sentences in the issue are enough: what changes, and what the search showed (“How far does it reach?”, below) |
 | --- | --- |
 | **Owner** | Directing engineer. The author agent writes, a second agent attacks |
 | **You need** | The issue, the code, the standards |
@@ -72,6 +72,7 @@ Each part must be useful or safe on its own. Do not cut by layer, such as “dat
     - the approach in a few sentences, and one alternative with the reason it lost
     - what already exists and will be reused
     - files to change, and files that must not change
+    - how far the change reaches (below)
     - the tests, each with the behaviour it proves and the layer it runs at
     - failure handling, limits and permissions
     - expected size in lines, and the order of commits
@@ -84,6 +85,22 @@ Each part must be useful or safe on its own. Do not cut by layer, such as “dat
 6. **Look for a decision** that needs SOP-03: a new interface, dependency, data format, service or security boundary.
 7. **Check the size.** If the plan expects more than about 400 changed lines without tests, go back and split.
 8. **Post the final plan** in the issue. The author agent will build from that text.
+
+### How far does it reach?
+
+The level on the issue is a first answer, given before anybody knows which code will change. Look again when you know the place: for low risk before the first edit, for the other levels with the plan. This is about the code of the product. A change of text only needs no search. For internal tooling and the gate, the risk table in [Start here](00-start-here.md) decides as before.
+
+1. **Search who else uses the code or shares its state,** and show the search. Its result must hold the definition and one use that you know, because a search with a wrong name also finds nothing.
+2. **Say what the search cannot see:** names that are built at run time, settings, text that names a column or a key, generated code, users outside the repository.
+3. **Raise the level on the issue** if the answer asks for it. The directing engineer decides:
+
+    | What you find | Do this |
+    | --- | --- |
+    | A caller would see a difference | At least standard |
+    | A use has no test | Add the test first, as its own change (SOP-05, “Refactoring”), or at least standard |
+    | The change adds something that is kept between calls and read again, such as a cache, a value of the module or a file. Or it changes the key or the content of such a thing | At least standard. Critical, unless the content is the same for every user, team and data source. The author shows the key and the lines that compute the content, and the directing engineer reads them |
+
+    The number of callers alone raises nothing. A change that is no longer of low risk needs a plan: go to step 1 above.
 
 ### Exit check
 

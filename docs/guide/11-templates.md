@@ -156,8 +156,9 @@ Do not write code and do not plan the solution.
 Read the issue, the code it touches and these sources: [links and passages, or “none”].
 Write a plan of at most one page, and cite the source where the plan relies on it. Change no file.
 Include: the approach and one rejected alternative; what you reuse; files to change and files that must
-not change; each test with the behaviour it proves and its layer; failure handling, limits and
-permissions; expected size and order of commits; what you do not know.
+not change; who else uses the code or shares its state, with the search; each test with the behaviour it
+proves and its layer; failure handling, limits and permissions; expected size and order of commits; what
+you do not know.
 Mark each statement about the code as measured, read or inferred.
 ```
 ### Build a change (SOP-05)
