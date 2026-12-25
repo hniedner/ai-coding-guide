@@ -88,7 +88,7 @@
 
 1. **Reproduce it** in a test that fails as the user described.
 2. **Find the first cause.** Ask “which change made this possible, and which layer should have caught it?” Use `git bisect` with that test if the cause is not clear.
-3. **Search for relatives.** Ask an agent to find the same pattern elsewhere. Check its list.
+3. **Search for relatives.** Ask an agent to find the same pattern elsewhere. Check its list. Then try the neighbouring inputs: a test with generated inputs beside the user’s case ([Standards](09-standards.md)). In the [worked example](08-worked-example.md), a quotation mark before the formula hid it from the first fix.
 4. **Fix the cause** with SOP-05. Keep the fix free of other improvements.
 5. **Review** at one risk level higher than the code normally has.
 6. **Release** and confirm with the person who reported it.

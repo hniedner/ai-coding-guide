@@ -69,7 +69,7 @@ Not checked:[what nobody verified]
 
 ### The loop, for each behaviour in the plan
 
-1. **Write one test** at the outermost layer that can prove the behaviour.
+1. **Write one test** at the outermost layer that can prove the behaviour. Its expected values come from the issue’s example, not from the code ([Standards](09-standards.md), “Tests worth having”).
 2. **Run only that test,** and read the failure.
 3. **Judge the red.** It counts only if the test failed on its own assertion because the behaviour is missing:
 
@@ -86,6 +86,15 @@ Not checked:[what nobody verified]
 7. **Simplify** with all tests green: names, duplication, unused parts.
 8. **Commit** the test and code together. Say in the message what was red and what breaks it.
 9. **Repeat** for the next behaviour.
+
+### A test added after the code
+
+A coverage gap, a surviving mutant or a reviewer can ask for a test when the code is already there.
+
+1. **Take the expected value from the issue,** also when a mutant or a coverage line says where to look.
+2. **If no issue describes the behaviour, ask a person.** Do not guess, and do not copy what the code returns.
+3. **Run the test.** If it fails on its assertion, you have found a defect. Go on at step 5 of the loop.
+4. **If it passes, it was never red.** Plant the fault that it should catch, watch it fail, and undo the fault. For a surviving mutant, the mutant is that fault, and you need no second one.
 
 ### Which layer should the test use?
 
