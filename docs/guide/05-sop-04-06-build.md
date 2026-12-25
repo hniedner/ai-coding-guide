@@ -71,22 +71,24 @@ Not checked:[what nobody verified]
 
 ### First the tests
 
-1. **Start a fresh session** in the worktree of the issue, with the prompt “Write the failing tests” from [Templates](11-templates.md). Give it the issue and the names that the tests call, such as functions, routes or tables. The names come from the plan. If there is none, choose them yourself. Do not give it the plan, and keep it away from the comments on the issue, where the plan stands. A helper agent will do, if its brief is only this prompt and the issue.
+1. **Start a fresh session** in the worktree of the issue, with the prompt “Write the failing tests” from [Templates](11-templates.md). A helper agent will do.
+    - **It gets** the description of the issue, and the names that the tests call, such as functions, routes or tables. Take the names from the plan. If there is none, choose them yourself.
+    - **It does not get** the plan, the comments on the issue, where the plan stands, or anything else that the author wrote.
 2. **It writes the tests** for each behaviour and failure case of the issue, at the outermost layer that can prove the behaviour. The expected values come from the issue, such as its example, or from another independent reference, not from the code ([Standards](09-standards.md), “Tests worth having”). If an older test contradicts the issue, it corrects that test too.
 3. **It gives negative tests a positive partner.** “Ana does not see blue’s record” also passes when nothing is returned at all. Assert that she sees her own three records **and** not the fourth.
-4. **It commits the tests and the stubs,** and nothing else. Its hand-over note names this commit and every red test. The gate stays red until the code is there.
+4. **It commits the tests and the stubs,** and nothing else. The tests themselves pass the static checks, because the author may not repair them. The hand-over note names this commit and every red test. The gate stays red until the code is there.
 5. **Judge each red yourself,** before any code. It counts only if the test failed on its own assertion because the behaviour is missing. If one does not count, the test session corrects it, commits again and names the new commit in its note:
 
     | What you see | Counts? | What the test needs |
     | --- | --- | --- |
     | Assertion shows expected and actual values | Yes | Nothing |
-    | Import error, missing file, syntax error | No | An empty stub, and another run |
-    | Crash before the assertion, such as an index error | No | To compare whole results |
-    | The test passes | No | It proves nothing yet. Strengthen it (step 3) |
+    | Import error, missing file, syntax error | No | Add an empty stub, and run it again |
+    | Crash before the assertion, such as an index error | No | Compare the whole result, not one element of it |
+    | The test passes | No | It proves nothing yet. Strengthen it (step 3). If the issue says that this behaviour stays as it is, an older test that holds it is enough |
 
 ### Then the code, for each behaviour
 
-1. **Start the author’s session** with the issue, the plan and the note. The gate ran before the tests were written (SOP-04, step 2). Now run `make test`: it is red in the tests that the note names. If another test is red, stop. `make static` can complain about a stub until its code is there.
+1. **Start the author’s session** with the issue, the plan and the note. Run `make test`. The tests that the note names are red. If any other test is red, stop. `make static` can complain about a stub until its code is there.
 2. **Write the smallest code** that turns the tests of one behaviour green.
 3. **Name the fault.** Say which one-line change would turn the test red again. For critical behaviour, make that change, watch the test fail, and undo it.
 4. **Simplify** while these tests stay green: names, duplication, unused parts.
@@ -95,14 +97,20 @@ Not checked:[what nobody verified]
 
 **The author changes no test and adds none.** Make the tests read-only for its session if your tool can.
 
-- **A test of the behaviour in hand looks wrong:** the author stops at once and undoes its code for it.
-- **Another test looks wrong, or one is missing:** it finishes the behaviour in hand and then stops. It writes no code that has no test.
+| What the author finds | It does this |
+| --- | --- |
+| A test of the behaviour in hand looks wrong | Stops at once, and undoes its code for it |
+| Another test looks wrong, or one is missing | Finishes the behaviour in hand, then stops. It writes no code that has no test |
 
-You decide, and write the decision into the description of the issue, because a test session does not read the comments. A test session corrects a test that misread the issue, or adds the missing one. If the issue itself is wrong, follow “Wrong expectation” in SOP-06. Then the author goes on from the new commit of the tests.
+Then you decide:
+
+1. Write the decision into the description of the issue. A test session does not read the comments.
+2. If a test misread the issue or is missing, a test session corrects or adds it. If the issue itself is wrong, follow “Wrong expectation” in SOP-06.
+3. The author goes on from the new commit of the tests.
 
 ### When one session may write both
 
-This is less than we recommend. It is meant for two cases:
+Only in two cases:
 
 - **A fix that needs one test and is not critical.** See the test fail first, all the same.
 - **Tests that record present behaviour before a refactoring** (Special cases, below). They are read off the code on purpose.
@@ -111,7 +119,7 @@ This is less than we recommend. It is meant for two cases:
 
 A reviewer, an uncovered line or a surviving mutant (a small fault that mutation testing planted and no test caught) can ask for a test when the code is already there. If a mutant changes nothing that a caller can observe, explain it and add no test ([Worked example](08-worked-example.md), part 5).
 
-A fresh session writes these tests, all of one round together, unless one of the two cases above applies. It may read the code to find the places. [Templates](11-templates.md) says how the prompt “Write the failing tests” changes for it.
+A fresh session writes these tests, unless one of the two cases above applies. One session can write all that are missing at that moment. It may read the code to find the places. [Templates](11-templates.md) says how the prompt “Write the failing tests” changes for it.
 
 1. **Take the expected value from the issue,** from a written rule of the project or from another independent reference ([Standards](09-standards.md)). A mutant or an uncovered line says only where to look.
 2. **If none of them gives it, ask a person** whether the behaviour is wanted and what it should be. Write the answer into the description of the issue, or of a new one if the code is older. If the behaviour is not wanted, remove the code instead, as its own change if it is older. Do not guess, and do not copy what the code returns. The exception is a test that pins present behaviour before a change (Special cases, below).

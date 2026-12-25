@@ -10,8 +10,8 @@ Check in this order:
 2. Silent failures: swallowed errors, partial output that looks complete, empty results, hidden defaults.
 3. Tests: for each, name the one-line fault that would turn it red. What behaviour is untested?
    Does the code treat the inputs of a test as a special case?
-   If you got the history of the tests: does the issue hold a person's decision for each change to a test after
-   the first commit of code?
+   If you got the history of the tests: does the issue hold a person's decision for each test that was changed or
+   removed after the first commit of code? Where does the expected value of each test added since come from?
 4. Design: boundaries, duplication, options or layers nobody asked for.
 5. Currency: packages or calls that are deprecated or replaced. Judge by the documentation or the installed source
    of the locked version, not from memory. If you can read neither, say so.

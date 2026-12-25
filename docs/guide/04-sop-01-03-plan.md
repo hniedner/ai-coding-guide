@@ -84,7 +84,8 @@ Each part must be useful or safe on its own. Do not cut by layer, such as “dat
 5. **Read the objections yourself.** For each one decide: change the plan, reject with a reason, or ask the owner.
 6. **Look for a decision** that needs SOP-03: a new interface, dependency, data format, service or security boundary.
 7. **Check the size.** If the plan expects more than about 400 changed lines without tests, go back and split.
-8. **Post the final plan** as a comment on the issue. The author agent will build from that text. The session that writes the tests must not see it (SOP-05).
+8. **Bring the issue up to date first.** If the plan or an objection added a behaviour, a limit or a failure case, write it into the description of the issue. The tests are written from there.
+9. **Post the final plan** as a comment on the issue. The author agent will build from that text. The session that writes the tests must not see it (SOP-05).
 
 ### How far does it reach?
 
