@@ -168,17 +168,18 @@ plant "all tests deleted" "no tests ran|No data was collected" "git rm -qr tests
 plant "new code without a test" "below 95%|95.0% not reached" "printf '\n\ndef twice(n: int) -> int:\n    \"\"\"Double.\"\"\"\n    if n:\n        return 2 * n\n    return 0\n' >> $model" "$gate"
 plant "one untested line of nineteen" "below 95%" "{ printf '\n\ndef count(n: int, stop: bool) -> int:\n    \"\"\"Count.\"\"\"\n'; for i in \$(seq 15); do echo '    n += 1'; done; printf '    if stop:\n        return 0\n    return n\n'; } >> $model; swap $tests 'import spread' 'import count, spread'; printf '\n\ndef test_count():\n    assert count(0, False) == 15\n' >> $tests" "$gate"
 # Old code is not in the comparison of the changed lines, so only the total can notice it. How much is missing depends on how
-# much code there is, so it is worked out from the report of the clean run
-short() { # short lines|branches: a module, and for branches its test, that bring the total coverage just below 95%
+# much code there is, so it is worked out from the report of the clean run. The tool rounds to a whole percent before it
+# compares, so a total of 94.6 still passes: the total has to land below 94.5
+short() { # short lines|branches: a module, and for branches its test, that bring the total coverage just below 94.5%
   python -c 'import pathlib, re, sys
 head = pathlib.Path(sys.argv[2]).read_text(encoding="utf-8").split("<packages>")[0]
 seen = {name: int(value) for name, value in re.findall(r"(lines-valid|lines-covered|branches-valid|branches-covered)=.(\d+)", head)}
 valid, covered = seen["lines-valid"] + seen["branches-valid"], seen["lines-covered"] + seen["branches-covered"]
 print("\"\"\"Old code.\"\"\"\n\n\ndef old(n: int) -> int:\n    \"\"\"Old.\"\"\"")
 if sys.argv[1] == "lines":  # one covered line, and as many that no test reaches as it takes
-    print("    n += 1\n" * (int((covered + 1) / 0.95 - valid - 1) + 1))
+    print("    n += 1\n" * (int((covered + 1) / 0.945 - valid - 1) + 1))
 else:  # each pair of lines is covered, and one of its two branches is not
-    print("    if n:\n        n += 1\n" * (int((covered + 2 - 0.95 * (valid + 2)) / 0.8) + 1) + "    return n")' "$1" "$work/clean/coverage.xml"
+    print("    if n:\n        n += 1\n" * (int((covered + 2 - 0.945 * (valid + 2)) / 0.78) + 1) + "    return n")' "$1" "$work/clean/coverage.xml"
 }
 export -f short
 export work
