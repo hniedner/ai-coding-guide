@@ -264,9 +264,10 @@ plant "secret scan with nothing to scan" "could not check" "true" "bash scripts/
 # Could not check
 plant "suppression search without git" "could not run" "true" "rm -rf .git; GIT_CEILING_DIRECTORIES=\$PWD/.. sh scripts/gate/suppressions.sh"
 # Packages
-# A package that nothing here depends on: an old version of a dependency cannot be added, so it could not be planted. If
+# A package that nothing here depends on: an old version of a dependency cannot be added, so it could not be planted. Its
+# group is one that `uv` does not export unless it is told to: such a group built the website, and was not audited. If
 # your code needs this one, take another
-plant "package with a known vulnerability" "^sqlparse +0\.4\.3 " "uv add -q --no-sync 'sqlparse==0.4.3'" "make audit"
+plant "package with a known vulnerability" "^sqlparse +0\.4\.3 " "uv add -q --no-sync --group planted 'sqlparse==0.4.3'" "make audit"
 plant "dependency changed without the lockfile" "needs to be updated" "swap pyproject.toml '[dependency-groups]' \$'[dependency-groups]\nplanted = [\"jinja2\"]'" "uv lock --check"
 # Agent guard. Many commands in one case, each with its own answer: the guard's exit code, and its words when it blocks
 guarded() { # guarded <exit code> <file with commands, each ended by a zero byte>: names every command with another answer
