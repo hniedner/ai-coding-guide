@@ -15,6 +15,9 @@ says, for example, that a fault in `src/records` does not count. Replace `docs/d
 `docs/decisions/001-foundations.md` too: they are about the sample, not about your project. If an agent makes the copy
 your own, tell it that it may replace `docs/direction.md`: `AGENTS.md` makes it ask before it changes that page.
 
+The licence of the kit, MIT, asks you to keep its notice with the files that you take over. If your project has another
+licence, rename `LICENSE`, for example to `LICENSE-ai-coding-guide`, and put yours beside it.
+
 **A red check on your first pull requests.** A pull request that touches `pyproject.toml`, `CHANGELOG.md`, `release.yml`
 or `scripts/release` rehearses the release. As long as your repository has no environment `github-pages`, the job `check`
 of that rehearsal ends red with "the environment cannot be read: could not check". The required check `gate` stays
@@ -56,8 +59,9 @@ packages, and removes the wait of seven days for new releases from `uv.lock`. If
 ## See it green, then see it catch faults
 
 1. `uv sync --locked && make static test` proves that the starting point is green.
-2. Commit a change, then `make gate BASE=<commit to compare with>` runs every check. With nothing to compare, the
-   secret scan answers "could not check" and fails: that is intended. `make audit` checks the packages.
+2. Commit a change, then `make gate BASE=HEAD~1` compares with the commit before it and runs every check. For several
+   commits, name the one before the first. With nothing to compare, the secret scan answers "could not check" and fails:
+   that is intended. `make audit` checks the packages.
 3. `make prove` plants 149 faults in throwaway clones, and requires the right check to catch each one (about two minutes).
    Twenty-one more cases must pass: ordinary fixtures, hooks and plugins of tests, the tests on a computer without a
    locale, a change that leaves the gate alone,
@@ -69,15 +73,18 @@ packages, and removes the wait of seven days for new releases from `uv.lock`. If
 ## Keep the guide, or drop it
 
 **If you keep it,** choose GitHub Actions as the source under Settings, Pages, and change the addresses in
-`zensical.toml`. `make site` builds the website into `site/`.
+`zensical.toml`. `make site` builds the website into `site/`. **GitHub Pages puts that website on the open internet,
+[also from a private repository](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site).**
+Put nothing confidential into `docs/guide`, or drop the website.
 
 **If you do not:**
 
 1. Delete `docs/guide`, `zensical.toml`, `pages.yml`, the `docs` group in `pyproject.toml` (then run `uv lock`), and in
    the `Makefile` the target `site` and the line `indent.sh`, with the scripts `gate/indent.sh` and `release/marks.sh`.
-   Delete the line `/zensical.toml` in `.github/CODEOWNERS` too.
+   Delete the line `/zensical.toml` in `.github/CODEOWNERS` too, and in the `Makefile` the comment about the website and the
+   word `site` behind `.PHONY`.
 2. In `release.yml` delete the jobs `publish` and `verify`, and in `check` the step about the approval and the last two
-   steps; `release` then needs only `check`.
+   steps; `release` then needs only `check`. Rewrite the comment at the top: it says that a tag publishes a website.
 3. In `scripts/prove.sh` delete the cases from the comment "The guide" up to the comment "Release", and also "name in a
    chapter of the guide" with the line `chapter=` above it, "site built without its version" and "releases that cannot
    be read, in publish", and the loop with the case "refusal in publish that can be switched off". Change
@@ -161,6 +168,11 @@ nothing waits for you.
 In the environment `github-pages` (Settings, Environments) add a required reviewer, and under deployment branches and
 tags allow the tag pattern `v*` in place of `main`. `release.yml` refuses a tag while nobody has to approve.
 
+**In both cases,** switch off "Allow administrators to bypass configured protection rules" in that environment. GitHub
+leaves it on, and then an administrator can publish without the approval. If somebody else than the reviewer pushes the
+tags, also select "Prevent self-review". If your agent shares your account, nothing but its instructions stops it from
+approving its own release.
+
 Then apply the tag rule, so that a version tag can never be moved or deleted:
 `gh api -X POST repos/OWNER/REPO/rulesets --input ruleset-tags.json`.
 
@@ -170,7 +182,8 @@ this follows:
 - On the free plan there is no environment and no website either. Delete `release.yml` as described
   [above](#make-the-copy).
 - On a paid plan below Enterprise, `release.yml` refuses every tag until you delete the step "A person has to approve the
-  publishing" in the job `check`, and then nobody is asked.
+  publishing" in the job `check`. Then nobody is asked, and each tag puts `docs/guide` on the open internet at once. If a
+  page there is not meant for everybody, delete `release.yml` as described [above](#make-the-copy) instead.
 - On GitHub Enterprise, that job probably needs the permission `actions: read`, which it does not have: GitHub asks for
   it to read the environment of a private repository. We did not try this.
 

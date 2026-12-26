@@ -98,9 +98,9 @@ jobs:
 
 Set up around it:
 
-1. Create the environment `release` with a required reviewer, and allow only `v*` tags to deploy to it.
+1. Create the environment `release` with a required reviewer, and allow only `v*` tags to deploy to it. Switch off the bypass for administrators, which GitHub leaves on. If an agent uses the reviewer’s account, nothing but its instructions stops it from approving its own release.
 2. Add a tag rule: `v*` tags can be created only by release owners, and never moved or deleted.
-3. Register the workflow as a trusted publisher at your package registry.
+3. Register the workflow as a trusted publisher at your package registry, and enter the environment `release` there. PyPI calls that field optional. If it is empty, a changed workflow that leaves the environment out can publish without the approval.
 4. For a service, replace `publish` with the deployment, and `verify` with a health check and one real request.
 
 The workflow file passed `actionlint` and `zizmor`. We ran the build, and the tests against the built package, by hand. The publishing path has not been run.
@@ -112,6 +112,8 @@ The workflow file passed `actionlint` and `zizmor`. We ran the build, and the te
 ## C2. Bring in an existing codebase
 
 Do not start with a clean-up. Stop the decline first, then improve what you touch.
+
+**Once, before anything else,** scan the whole history for secrets: `gitleaks git --redact .` The gate looks only at new commits, so it never reports an old one. Revoke every real secret that this finds, also if a later commit removed it.
 
 1. **Record today’s findings as a baseline,** using the tool’s own feature where it has one.
 2. **Fail on anything new.** Changed-line coverage at 95% works from the first day, even when the total is 30%, once the limit for the total is set to that.

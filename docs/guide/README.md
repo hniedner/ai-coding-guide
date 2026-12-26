@@ -1,7 +1,26 @@
 # Building software with AI coding agents
 
-A setup guide and twelve standard operating procedures. The code in this repository is its starter kit:
-every script and workflow that the guide prints is a file here, except the package release in Setup C.
+**AI agents can now write most of your code. What is scarce is justified confidence in it.** This guide shows tech leads
+and their teams how to produce that confidence: agents do most of the work, and people keep every decision that matters.
+It has three setup parts, and twelve standard operating procedures (SOPs) from the first issue to maintenance.
+
+A [starter kit](https://github.com/hniedner/ai-coding-guide) goes with it. It holds the checks, workflows and agent rules
+of the guide as working files, around a small Python example. It needs no particular AI tool.
+
+| You are | Begin with |
+| --- | --- |
+| A sponsor or manager | [Executive summary](13-executive-summary.md), one page |
+| A tech lead, and your code is in Python | [Make a copy your own](https://github.com/hniedner/ai-coding-guide/blob/main/docs/adopting.md), the page that turns the kit into your repository |
+| A tech lead with another language | [Setup A](01-setup-a-repository.md), then B and C. Use the kit as an example |
+| An engineer | [The shortest safe path](00-start-here.md#the-shortest-safe-path-for-a-standard-change), one table from issue to merge |
+
+**What it costs to begin:** the [Pilot plan](14-pilot-plan.md) has a list of first steps that we estimate at one day for one
+engineer.
+
+**What is not proven:** no team has piloted the procedures as a whole, and the kit has run with Python only.
+[What has been tested](00-start-here.md#what-has-been-tested) has the full list.
+
+## All parts
 
 | Part | Content |
 | --- | --- |
@@ -23,7 +42,8 @@ every script and workflow that the guide prints is a file here, except the packa
 
 ## Where this text comes from
 
-The guide is written in a document of its own, and these files hold the same text. They describe the kit in the same
-commit. To propose a change, open an issue and then a pull request against these files. The owner brings what is merged
+The guide is written in a document of its own, and the files in `docs/guide` hold the same text. They describe the kit in
+the same commit. Every script and workflow that the guide prints is a file in the kit, except the package release in
+Setup C. To propose a change, open an issue and then a pull request against these files. The owner brings what is merged
 into that document, so it is not lost.
 The pictures in `img/` are screenshots of its diagrams and charts.

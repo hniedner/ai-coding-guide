@@ -2,7 +2,7 @@
 
 **At the end of this part, one command decides whether a change is acceptable, and nobody can merge around it.** For a new project, settle the foundations first. Then work through A1 to A8 in order. The examples use Python and GitHub. The tables show where to swap in your own stack.
 
-**You need:** administrator rights on the repository, a CI service, and two people who will own the gate. One owner alone could never merge a change to it.
+**You need:** administrator rights on the repository, a CI service, and two people who will own the gate. One owner alone could never merge a change to it. For the Python example, each machine also needs `git`, `make`, [gitleaks](https://github.com/gitleaks/gitleaks) and [uv](https://docs.astral.sh/uv/) 0.11.32 or a later 0.11 release.
 
 ## Before you start a new project
 
@@ -70,7 +70,7 @@ Pick one standard tool per row. Do not write your own unless no tool exists, and
     | Rust | rustfmt, clippy | Compiler | cargo-llvm-cov | Crate boundaries | cargo-mutants |
     | C# | dotnet format, analyzers | Nullable, warnings as errors | Coverlet | NetArchTest | Stryker.NET |
 
-**Proof:** each tool runs once by hand on the current code. Write down what it reports. If the code already has many findings, read C2, “Bring in an existing codebase”, in [Setup C](03-setup-c-release-and-proof.md) before you go on.
+**Proof:** each tool runs once by hand on the current code. For Python, A3 has the command that installs them, so do this proof after it. Write down what it reports. If the code already has many findings, read C2, “Bring in an existing codebase”, in [Setup C](03-setup-c-release-and-proof.md) before you go on.
 
 ## A3. Put the checks behind one command
 
@@ -122,13 +122,27 @@ prove-gate:
 ```
 
 - `make static test` needs nothing to compare with. Use it to see whether the starting point is green.
-- `make gate` also compares with `BASE`, so it needs at least one commit after it.
+- `make gate` also compares with `BASE`, so it needs at least one commit after it. While there is no `origin/main`, name one yourself, from the second commit on: `make gate BASE=HEAD~1`.
 - `make audit` depends on what became known today, so CI runs it daily, and on every change to the lockfile.
 - The kit’s own gate has two more lines. `neutral.sh` refuses the names of AI tools on a short list, because the kit belongs to none. Your project may name its tools, so leave it out. `indent.sh` checks the lists of this guide, for the website.
 - Pylint is used for two things only: copied blocks and file length.
 - We dropped a separate dead-code tool. The linter and the type checker already caught everything it found.
 
-Keep limits in the tool’s own configuration file, so that editors and agents see the same rules:
+The tools write reports and caches into the working copy. Save this as `.gitignore` before the first commit:
+
+```text
+__pycache__/
+.coverage
+coverage.xml
+tests.xml
+requirements.audit.txt
+.pytest_cache/
+.ruff_cache/
+.import_linter_cache/
+mutants/
+```
+
+Keep limits in the tool’s own configuration file, so that editors and agents see the same rules. Put them below your own `[project]` table, which needs `name`, `version` and `requires-python`. The contract at the end names modules of the sample. Write two of your own there, and say which one may not import the other. import-linter needs at least one contract:
 
 ```toml
 # pyproject.toml, the settings of the tools. Replace `records` with the name of your package
@@ -200,6 +214,12 @@ source_modules = ["records.model"]
 forbidden_modules = ["records.store", "sqlite3"]
 ```
 
+Then install the tools. This also writes the lockfile, `uv.lock`, which you commit:
+
+```bash
+uv add --dev ruff basedpyright pytest pytest-cov diff-cover import-linter pylint actionlint-py zizmor pip-audit mutmut
+```
+
 **Stop calls that are on their way out.** Agents learn from code that may be older than the version you locked. With `filterwarnings`, a test fails when your code, or a package it calls, uses something that is announced for removal. An update of a package can therefore turn the gate red before anything is broken. Fix the call in the pull request of that update. If the call is in a package that you do not control, add one line below the others, such as `"ignore:start of the message:DeprecationWarning:name_of_the_package"`, with the reason and a date to look again. The message is read as a pattern, so copy it only up to the first bracket or colon. If the line has no effect, name the package that gives the warning instead of the one that calls. Never ignore a whole category.
 
 This finds only calls that a test runs, and only if the library warns. A call can still pass in another process, or in code that catches the error. A test can also switch the setting off for itself. The script in A4 refuses the usual ways to do that.
@@ -267,6 +287,8 @@ for file in $changed; do
 done
 exit "$status"
 ```
+
+**Before the proof,** save `suppressions.sh` from A4 and `ci.yml` from A6 too: `make static` runs the first and reads the second. Your package is in `src`, and has at least one test in `tests`.
 
 **Proof:** `make static test; echo $?` prints 0 on clean code. Break one test, skip one, or add an empty `ruff.toml`, and each time it prints something else.
 
@@ -348,7 +370,11 @@ The local gate runs this before you push. A secret that CI finds has already lef
 
 Also turn on your host’s secret scanning and push protection. Treat them as a second net.
 
-**Proof:** on a throwaway branch, a fake token is found in code, in a commit message and in a file marked `-diff`. An empty commit range fails.
+**Proof:** on a throwaway branch, a fake token is found in code, in a commit message and in a file marked `-diff`. An empty commit range fails. The token must look random. The scanner passes over well-known examples and repeated letters, so `ghp_xxxx…` proves nothing. This writes one that it finds:
+
+```bash
+printf 'token = "ghp_%s"\n' aB3dE6gH9jK2mN5pQ8sT1vW4yZ7cF0iL3oR6 > fake.txt
+```
 
 ## A6. Run the gate in CI
 
