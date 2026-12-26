@@ -13,6 +13,99 @@ Each section below becomes the notes of its release. Its order: what changes for
 fixes with their identifiers, what is not proven, then details. A section starts with a line `## X.Y.Z` and ends before
 the next line that starts with `## `, also inside a code block.
 
+## 2026.12.3
+
+The kit keeps working with your own code in it, and code, tests and review come from three separate sessions.
+
+**What changes for you**
+
+- **Where to begin:** the front page of the website says what this is, for whom, where to begin and what is not proven.
+  If your code is not in Python, begin with Setup A and use the kit as an example.
+- **Setup A from an empty folder:** the page now names every tool that it needs, installs them, prints the `.gitignore` and
+  says which files its first proof needs. Before, a reader who had only the page got stuck there.
+- **First commands:** the README and [Make a copy your own](https://github.com/hniedner/ai-coding-guide/blob/main/docs/adopting.md)
+  begin with `uv --version`, and say how to install a `uv` that fits. An older one gave the advice to run `uv lock`, which
+  updated packages and dropped the wait of seven days for new releases.
+- **Your own code in the kit:** the same page says in five steps how to put it in place of the example. Before, `make prove`
+  then missed 43 cases, and no page said why. It also says what a copy needs on GitHub, and what a private copy cannot have.
+- **Three sessions:** [SOP-05](https://hniedner.github.io/ai-coding-guide/05-sop-04-06-build/) now has one session write
+  the failing tests and another the code. A third reviews. Two cases may stay in one session, and the page names them.
+- **Where an expected value comes from:** a value that was read off the code agrees with every fault of the code.
+  SOP-05 says where to take it from, also for a test that is added after the code.
+- **How far a change reaches:** [SOP-02](https://hniedner.github.io/ai-coding-guide/04-sop-01-03-plan/) asks who else uses the
+  code, before the risk level stands.
+- **Small corrections:** a corrected wording has a shorter way, in [Start here](https://hniedner.github.io/ai-coding-guide/00-start-here/).
+- **Software factories:** [Roles and reliance](https://hniedner.github.io/ai-coding-guide/10-roles-and-reliance/) compares
+  set-ups in which nobody reads the code, says what is measured, and where this guide stops.
+- **One answer:** about twenty places in which the guide contradicted itself or the kit are corrected.
+
+**What you must do**
+
+Nothing, if you only read the guide. If you copied the kit and want these changes, merge them into your files and keep what
+is yours. These belong together: `Makefile`, `ci.yml`, `audit.yml`, `.agents`, `scripts`, and two more in which only some
+lines are new:
+
+- `pyproject.toml`: the last three lines of `filterwarnings`. The package `pip-audit` is no longer needed,
+  and an old `requirements.audit.txt` in your folder can go.
+- `.github/CODEOWNERS`: the line `conftest.py`, with your own gate owners. Keep the comment that starts with `# The gate`,
+  because `ci.yml` looks for it.
+
+Your gate can then turn red:
+
+- A test that is written in `tests/` and did not run now fails the gate. A helper there whose name starts with `test_`
+  needs another name.
+- A failure in a `threading.Thread`, in a coroutine that nobody awaits, or while an object is deleted now fails its test.
+- Hooks of pytest belong in `conftest.py`. `no_type_check`, `not TYPE_CHECKING` and `continue-on-error` are refused, and so
+  are a `uv.toml`, a `GNUmakefile`, an `.ignore` file, and a changed file that `.gitattributes` hides.
+- `ci.yml` has a job `proof` in place of `secrets`. It runs `make prove` when a file of the gate changed. The check that the
+  branch rule requires is still called `gate`.
+- `make prove` fails until its two faults that start with `yours` fit your own code.
+
+- If you publish a website or a package with the kit, look at your settings on GitHub and PyPI: see the next part.
+
+**Security fixes:** none with an identifier. What was weaker than the pages said, and is corrected:
+
+- **`make audit` passed packages that it had not checked.** It skipped those of a dependency group other than `dev`, those
+  locked only for another platform or another version of Python, and those from another index, such as a CPU build of
+  PyTorch. It now calls `uv audit`, which reads all of `uv.lock`. In the kit itself nothing vulnerable had been skipped.
+  **If you have a copy, run this in it today:** `uv audit --locked`. It looks at every package in `uv.lock`. It needs
+  the `uv` that the kit asks for, 0.11.32 or a later 0.11 release: look with `uv --version` first.
+- **A password in the address of a database** passed the secret scan. The kit now has a rule for it. The gate looks
+  only at new commits. So if you have a copy, take over `secrets.sh` and `secrets.toml` and scan the old ones once:
+  `gitleaks git --config scripts/gate/secrets.toml --redact .`
+- **Approval of a release:** GitHub lets an administrator pass it by, unless you switch that off in the environment. For a
+  package, enter the environment at PyPI too. The pages now say both.
+- **Private copies:** GitHub Pages puts the website on the open internet, also from a private repository. The page on copies
+  now says so.
+- **Old secrets:** the gate scans new commits only. Setup C2 now begins with one scan of the whole history.
+- **The guard for agents** now also stops a push that names no branch while you are on `main`. It does not protect a main
+  branch of another name, and says so.
+- **The gate** no longer passes a test that did not run.
+
+**What is not proven**
+
+- Whether three sessions lead to fewer faults, and whether the look at the reach of a change prevents one. Nobody has
+  measured either.
+- `make prove` does not notice every limit that somebody lowers, for example a longer line or one lint rule less. That is
+  [issue 76](https://github.com/hniedner/ai-coding-guide/issues/76). Until then, read every change of a number in
+  `pyproject.toml`.
+- An attacker showed three things that no check stops yet: a failed assertion in a thread pool, one untested side of a
+  condition on one line, and a Python script whose name does not end in `.py`.
+  [Setup A3](https://hniedner.github.io/ai-coding-guide/01-setup-a-repository/) says what to look for.
+- `uv` calls its `audit` command experimental. `make prove` turns red if its answers change.
+- The gate has not run on a codebase that already existed, and the kit has not run on Windows.
+- No other person has set up a copy, and the button "Use this template" itself was not tried.
+- The guard does not understand the shell, so another spelling of a forbidden command can pass. It is no boundary.
+- No study tested the steps of this guide, and no team has piloted the twelve procedures as a whole.
+- The limits listed for [2026.12.2](https://github.com/hniedner/ai-coding-guide/releases/tag/v2026.12.2) and the releases
+  before it still hold.
+
+**Details**
+
+- `make prove` plants 156 faults, 38 more than before, and 23 good cases must pass, six more than before.
+- The gate has 17 lines. Each was taken out once, and `make prove` noticed every time.
+- Evidence has new parts on tests written by agents, on how far a change reaches, and on agents left alone.
+
 ## 2026.12.2
 
 What to decide before the first issue of a project, when a second agent is worth its cost, and a website that shows the

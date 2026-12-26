@@ -259,14 +259,27 @@ plant "token in a commit message" "leaks found" "git commit -q --allow-empty -m 
 plant "token in a file marked -diff" "leaks found" "echo 'data.txt -diff' > .gitattributes; echo '$token' > data.txt" "$secrets"
 plant "secret rules emptied by a settings file" "not allowed" "printf 'title = \"none\"\n' > .gitleaks.toml; echo '$token' >> README.md" "$secrets"
 plant "secret that only a rule for its file type finds" "leaks found" "printf 'administrator_login_password = \"Xk29dkQz8Lw0pT\"\n' > main.tf" "$secrets"
+plant "password in the address of a database" "leaks found" "echo 'postgresql://app:${token:4:16}@db.example.com/records' > notes.md" "$secrets"
+allow "addresses with a password that is none" "scanned twice" "printf '%s\n' 'postgresql://user:mysecretpassword@localhost/db' 'postgresql://app:\${DB_PASSWORD}@db/app' 'postgres://postgres:postgres@db/app' 'postgresql://test_user:test_pass_123@localhost/db' 'postgresql://user:%(db_secret)s@localhost/db' > notes.md" "$secrets && exit 1"
 plant "secret found by the local gate too" "leaks found" "echo '$token' >> README.md" "$gate"
 plant "secret scan with nothing to scan" "could not check" "true" "bash scripts/gate/secrets.sh HEAD HEAD"
 # Could not check
 plant "suppression search without git" "could not run" "true" "rm -rf .git; GIT_CEILING_DIRECTORIES=\$PWD/.. sh scripts/gate/suppressions.sh"
 # Packages
 # A package that nothing here depends on: an old version of a dependency cannot be added, so it could not be planted. If
-# your code needs this one, take another
-plant "package with a known vulnerability" "^sqlparse +0\.4\.3 " "uv add -q --no-sync 'sqlparse==0.4.3'" "make audit"
+# your code needs this one, take another. The audit has to look at all of uv.lock, also at what is not installed here
+while IFS='|' read -r where option condition; do
+  plant "package with a known vulnerability, $where" "sqlparse 0\.4\.3 has" "uv add -q --no-sync $option planted \"sqlparse==0.4.3$condition\"" "make audit" </dev/null
+done <<'EOF'
+in a group of its own|--group|
+in an extra|--optional|
+only for another platform|--group| ; sys_platform == 'win32'
+only for another version of Python|--group| ; python_version < '3.13'
+EOF
+plant "audit that cannot reach the database" "error sending request.*osv" "true" "HTTPS_PROXY=http://127.0.0.1:9 make audit"
+plant "audit told by a variable to leave a group out" "sqlparse 0\.4\.3 has" "uv add -q --no-sync --group planted 'sqlparse==0.4.3'" "UV_NO_GROUP=planted make audit"
+plant "audit of an old lockfile" "lockfile.*needs to be updated" "swap pyproject.toml '[dependency-groups]' \$'[dependency-groups]\nplanted = [\"jinja2\"]'" "make audit"
+allow "package that the database may not know, and the audit names" "planted-private.* is not from PyPI" "mkdir private; printf '[project]\nname = \"planted-private\"\nversion = \"1.0\"\n' > private/pyproject.toml; uv add -q --no-sync --no-workspace --group planted ./private" "make audit && exit 1"
 plant "dependency changed without the lockfile" "needs to be updated" "swap pyproject.toml '[dependency-groups]' \$'[dependency-groups]\nplanted = [\"jinja2\"]'" "uv lock --check"
 # Agent guard. Many commands in one case, each with its own answer: the guard's exit code, and its words when it blocks
 guarded() { # guarded <exit code> <file with commands, each ended by a zero byte>: names every command with another answer

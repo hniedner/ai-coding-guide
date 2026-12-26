@@ -173,7 +173,7 @@ Agents that share a working copy overwrite each other.
 
 ```bash
 git fetch origin
-git worktree add ../app-issue-12 -b feat/12-export origin/main
+git worktree add --no-track ../app-issue-12 -b feat/12-export origin/main
 cd ../app-issue-12 && uv sync --locked
 # when merged:
 git worktree remove ../app-issue-12 && git branch -d feat/12-export

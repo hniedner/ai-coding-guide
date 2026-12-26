@@ -95,7 +95,7 @@ the release. For code that already exists, read
 ## The project
 
 - **Versions:** the guide and the kit share one. [CHANGELOG.md](CHANGELOG.md) says what a version means and what changed.
-  From the first release on, the website shows the latest release, not `main`.
+  The website shows the latest release, not `main`.
 - **Security:** please report a vulnerability in private, as [SECURITY.md](SECURITY.md) says.
 - **Feedback:** open an [issue](https://github.com/hniedner/ai-coding-guide/issues). Changes come as a pull request after
   an issue.

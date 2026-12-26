@@ -17,7 +17,7 @@ Created with AI assistance, under the supervision, guidance and direction of R. 
 3. **Keep the standards open** while planning and reviewing.
 4. **Adapt it.** Replace tools and limits to suit your stack. Record what you change and why (SOP-03).
 
-**Fastest start:** the starter kit, `ai-coding-guide`, holds the gate, workflows, agent files and templates from this guide as working files. It is kept in the repository [hniedner/ai-coding-guide](https://github.com/hniedner/ai-coding-guide), which is public. A copy of this guide is in its docs/guide folder. Run `make prove` in it first, to see every control catch its fault. Then replace the tools with those of your stack.
+**Fastest start with Python:** the starter kit, `ai-coding-guide`, holds the gate, workflows, agent files and templates from this guide as working files. It is kept in the repository [hniedner/ai-coding-guide](https://github.com/hniedner/ai-coding-guide), which is public. A copy of this guide is in its docs/guide folder. Follow “Try it” in its README first. It ends with `make prove`, where you see the checks of the gate catch their faults. Then [make the copy your own](https://github.com/hniedner/ai-coding-guide/blob/main/docs/adopting.md). **With another language,** begin with Setup A and use the kit as an example: its tools, and the way each fault is planted, are for Python.
 
 | Part | What it gives you | Who does it |
 | --- | --- | --- |
@@ -86,8 +86,8 @@ Leave out step 2 for low risk, but look how far the change reaches before the fi
 
 | Part | State |
 | --- | --- |
-| Gate, scripts, limits, package audit | Run in a small Python and SQLite repository. 149 of 149 planted faults caught on Linux and on macOS, and each of the 17 gate lines proven |
-| Attack on the gate by independent agents | Two attacked it on 22 December 2026 and three more on 24 December. Each of them got past it. Their ways in are closed and are now planted faults, except those that only a person who reads the change can see (Setup A3) |
+| Gate, scripts, limits, package audit | Run in a small Python and SQLite repository. 156 of 156 planted faults caught on Linux and on macOS, and each of the 17 gate lines proven |
+| Attack on the gate by independent agents | Two attacked it on 22 December 2026, three more on 24 December and one on 26 December. Each of them got past it. Their ways in are closed and are now planted faults, except those that only a person who reads the change can see (Setup A3) |
 | Reviewer agents | Found 12 of 12 planted faults, with no false alarm on 4 clean changes. Small and easy sample, see Evidence |
 | Guard hook for agents | Run with allowed, forbidden and unreadable input. A review with 470 sample commands on 24 December 2026 found faults in both directions. Those that daily work meets are fixed, and other spellings still pass |
 | [Worked example](08-worked-example.md) | Really happened, including the defects that slipped through |

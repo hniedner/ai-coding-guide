@@ -67,6 +67,9 @@ variables, which name one working copy. A new clone or worktree has none of your
 working copy lie where the agent may write: it can switch off its own guard, and because git ignores the file, no pull
 request shows it. Check whether your tool lets settings in a project override yours.
 
+The guard knows only a branch that is called `main`. In a project whose main branch has another name, such as `master`, it
+lets a direct push through. There, the branch rule has to stop it.
+
 Let such a hook run **your own copy**, for example in `~/.config/agents/guard.sh`, and never a file of whatever
 project is open: that would run a stranger's script with your rights. `cmp ~/.config/agents/guard.sh .agents/guard.sh`
 shows whether your copy is current. `make prove` tests the file in this folder, not your copy.

@@ -35,8 +35,7 @@ secrets:
 	bash scripts/gate/secrets.sh $(BASE) HEAD
 
 audit:
-	uv export --locked --no-emit-project --quiet --output-file requirements.audit.txt
-	$(RUN) pip-audit --requirement requirements.audit.txt --require-hashes --disable-pip
+	sh scripts/gate/audit.sh
 
 # Plant faults, and require the right check to catch each one
 prove:
