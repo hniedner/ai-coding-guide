@@ -15,7 +15,7 @@ of the guide as working files, around a small Python example. It needs no partic
 | An engineer | [The shortest safe path](00-start-here.md#the-shortest-safe-path-for-a-standard-change), one table from issue to merge |
 
 **What it costs to begin:** the [Pilot plan](14-pilot-plan.md) has a list of first steps that we estimate at one day for one
-engineer.
+engineer, without the first real change. The [Executive summary](13-executive-summary.md) says what else it costs.
 
 **What is not proven:** no team has piloted the procedures as a whole, and the kit has run with Python only.
 [What has been tested](00-start-here.md#what-has-been-tested) has the full list.

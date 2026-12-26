@@ -8,7 +8,7 @@ Created with AI assistance, under the supervision, guidance and direction of R. 
 
 ![Output has outgrown review, and a better process can narrow the gap](img/review-gap.png)
 
-*Three measurements, not one scale. Left: one enterprise, 802 developers. Middle: 6 agents, 50 tasks, 900 attempts. Right: one agent, seven tasks of one repository, 70 trials per setup, and the setup was developed on the same tasks. Sources and limits in Evidence*
+*Three measurements, not one scale. Left: one enterprise, 802 developers. Middle: 6 agents, 50 tasks, 900 attempts. Right: one agent, seven tasks of one repository, and the workflow was developed on the same tasks. Sources and limits in Evidence*
 
 ## The idea
 
@@ -34,14 +34,20 @@ When confidence depends on a person reading every line, it cannot keep up with a
 - **It assumes failure.** Six layers catch different kinds of fault: clear intent, enforced limits, automated checks, independent review, a person’s decision, and watching the result with a way back. The last one limits the damage of what escapes.
 - **It proves its own controls.** The starter kit plants deliberate mistakes in throwaway copies of itself, and the right check has to catch each one. Teams are asked to do the same with their code and their reviewers.
 - **Trust is earned in stages.** Autonomy grows only with evidence from your own code, and it shrinks after a serious escape.
-- **It learned from its mistakes.** The approach draws on five real projects, including about 34,000 lines of home-made checks and tooling that were built and then deleted. One owner led most of that work, so these are observations, not proof.
+- **It learned from its mistakes.** The approach draws on five real projects. In them, about 34,000 lines of home-made checks and tooling were built and then deleted. One owner led most of that work, so these are observations, not proof.
 - **Someone is always accountable.** Every merge has a named person and a record of what they knew.
 
-**What it costs.** The [first steps](14-pilot-plan.md) take one engineer about a day, by our estimate. You name a sponsor, a product owner, an architect and a security owner, where one person may hold several roles, and two people who own the checks. A change of ordinary risk takes about six short agent sessions: look up, plan, attack the plan, write the tests, write the code, review. On GitHub, a private repository needs a paid plan, because otherwise nothing stops a merge while a check is red. What a change costs in money and in people’s hours, we have not measured.
+**What it costs:**
+
+- **To begin:** the first steps of the [Pilot plan](14-pilot-plan.md) take one engineer about a day, by our estimate. The first real change comes on top.
+- **People:** you name a sponsor, a product owner, an architect and a security owner. One person may hold several of these roles. You also name two people who own the checks.
+- **Each change of ordinary risk:** about six short agent sessions, and more when the review finds something. They look up, plan, attack the plan, write the tests, write the code and review. Then a person who did not direct the work reads it. For a critical change, two people do.
+- **On GitHub:** a private repository needs a paid plan, because otherwise nothing stops a merge while a check is red. If a release there has to wait for a person’s approval, it needs the Enterprise plan.
+- **Not measured:** what a change costs in money and in people’s hours.
 
 **What it does not promise.** No process makes software free of faults, and no team has piloted this one as a whole yet. The starter kit has run with Python only, and no person outside the project has reviewed the guide. Even when every check is green, much remains for people to judge: see “What a green gate does not tell you” in [Start here](00-start-here.md). Its value in a given organisation can only be shown by that organisation’s own results.
 
-The full setup guide and procedures begin at [Start here](00-start-here.md). An optional [Pilot plan](14-pilot-plan.md) describes how a team can introduce them within 90 days and measure the effect.
+**What to decide now:** whether one team tries this in one repository, and who takes the roles above. The optional [Pilot plan](14-pilot-plan.md) describes how, within 90 days, and names three points at which you can stop. The full setup guide and procedures begin at [Start here](00-start-here.md).
 
 ## Ten rules to remember
 

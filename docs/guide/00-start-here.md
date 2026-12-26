@@ -92,7 +92,7 @@ Leave out step 2 for low risk, but look how far the change reaches before the fi
 | Part | State |
 | --- | --- |
 | Gate, scripts, limits, package audit | Run in a small Python and SQLite repository. 156 of 156 planted faults caught on Linux and on macOS, and each of the 17 gate lines proven |
-| Attack on the gate by independent agents | Two attacked it on 22 December 2026, three more on 24 December and one on 26 December. Each of them got past it. Their ways in are closed and are now planted faults, except those that only a person who reads the change can see (Setup A3) |
+| Attack on the gate by agents that had not written it | Two attacked it on 22 December 2026, three more on 24 December and one on 26 December. Each of them got past it. Most of their ways in are closed and are now planted faults. Setup A3 names those that are open, and there a person who reads the change is the only control. All six were models of the family that drafted the guide, so they may share its blind spots |
 | Reviewer agents | Found 12 of 12 planted faults, with no false alarm on 4 clean changes. Small and easy sample, see Evidence |
 | Guard hook for agents | Run with allowed, forbidden and unreadable input. A review with 470 sample commands on 24 December 2026 found faults in both directions. Those that daily work meets are fixed, and other spellings still pass |
 | [Worked example](08-worked-example.md) | Really happened, including the defects that slipped through |
@@ -114,13 +114,13 @@ Treat every bold entry as a proof you still owe yourself.
 “Every planted fault caught” means the faults that somebody thought of. It does not mean that the gate catches your mistakes. We put each of the first seven into a copy of the kit on 26 December 2026, and the gate on that machine stayed green. A green gate does not tell you:
 
 - **That a test can fail.** A test without an assertion passes, and so does one that now asserts less. If a useful test is deleted, nothing complains while the coverage holds ([Setup A3](01-setup-a-repository.md), [Standards](09-standards.md)).
-- **That an error is reported.** Code that turned a failure of the database into an empty list passed ([Standards](09-standards.md), “Errors and limits”).
-- **That every read asks for permission.** A new function that read past the permission check passed. Only a test for exactly that, or a reader, finds it ([Standards](09-standards.md), “Secure code”).
+- **That an error is reported.** Code that turned a failure of the database into an empty list passed, because a test had run its lines ([Standards](09-standards.md), “Errors and limits”).
+- **That every read asks for permission.** A new function that read past the permission check passed, with an ordinary test. Only a test for exactly that, or a reader, finds it ([Standards](09-standards.md), “Secure code”).
 - **That no secret is in it.** A simple password in the address of a database passed ([Setup A5](01-setup-a-repository.md)).
-- **That the limits are still the same.** With the limit for coverage lowered from 95 to 50, the gate was green. CI then plants the faults again, but does not notice every lowered limit. So a person reads each changed number in the settings ([Setup A6 and A7](01-setup-a-repository.md)).
+- **That the limits are still the same.** With the limit for coverage lowered from 95 to 50, the gate was green. CI then plants the faults again, but that does not notice every lowered limit, and not this one ([issue 76](https://github.com/hniedner/ai-coding-guide/issues/76)). So an owner of the gate reads each changed number in the settings ([Setup A7](01-setup-a-repository.md)).
 - **That each package it uses is declared.** An import of a package that only the tools bring passed ([record 001](https://github.com/hniedner/ai-coding-guide/blob/main/docs/decisions/001-foundations.md)).
 - **That the commit is complete.** The gate runs in your folder, so a new file that you forgot to add to git is there. CI sees only what you committed. Look at `git status` ([SOP-06](05-sop-04-06-build.md)).
-- **That nothing failed out of sight.** Setup A3 names three more gaps, “What the gate does not see”: a failure in a thread pool, one side of a condition on one line, and a Python script whose name does not end in `.py`. [Issue 81](https://github.com/hniedner/ai-coding-guide/issues/81) is about closing them.
+- **That it looked everywhere.** [Setup A3](01-setup-a-repository.md) names three more gaps, “What the gate does not see”: a failure in a thread pool, one side of a condition on one line, and a Python script whose name does not end in `.py`. [Issue 81](https://github.com/hniedner/ai-coding-guide/issues/81) is about closing them.
 - **That it is the right thing.** Whether this should be built, and whether the expected result in the test is correct, no check can know ([Roles and reliance](10-roles-and-reliance.md), “What no amount of green can tell you”).
 
 That is why a person reads every line at first, and why review comes after the gate ([SOP-07](06-sop-07-review-and-merge.md)).
