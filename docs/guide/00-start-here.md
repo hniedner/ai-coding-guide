@@ -13,7 +13,7 @@ Created with AI assistance, under the supervision, guidance and direction of R. 
 ## How to use it
 
 1. **Set up a repository** with parts A, B and C, in that order. Each step ends with a **Proof**. Do not continue until the proof holds.
-2. **Run one small, real change** through SOP-01 to SOP-08 with the page open beside you.
+2. **Run one small, real change** by the table “The shortest safe path for a standard change” below. Open the SOP of a step when you need to know how, or when it goes wrong.
 3. **Keep the standards open** while planning and reviewing.
 4. **Adapt it.** Replace tools and limits to suit your stack. Record what you change and why (SOP-03).
 
@@ -45,6 +45,7 @@ Reference: [Standards](09-standards.md) · [Roles and reliance](10-roles-and-rel
 
 | Word | Meaning |
 | --- | --- |
+| SOP | Standard operating procedure: the steps for one kind of work, such as a review. There are twelve |
 | Gate | The full set of checks that must pass before a merge, run by one command |
 | Author | The agent, or person, that writes a change |
 | Test author | The agent, or person, that writes its tests before the code, in a session of its own |
@@ -52,6 +53,10 @@ Reference: [Standards](09-standards.md) · [Roles and reliance](10-roles-and-rel
 | Head | The exact commit being checked, reviewed or merged |
 | Red, green | A test that fails, a test that passes |
 | Planted fault | A deliberate mistake used to prove that a control works |
+| Guard, guard hook | A script that your coding tool runs before each shell command of an agent. It stops forbidden ones, such as a push to `main` |
+| Branch rule, ruleset | The setting at the code host that says what must be true before a merge into `main` |
+| Evidence bundle | What a reviewer gets with a change: its intent, its tests, the results of the checks, the findings, what was not checked, and how to undo it ([Roles and reliance](10-roles-and-reliance.md)) |
+| Six layers | Intent, limits, checks, review, a person’s decision, and watching the result. Each stops faults that another lets through ([Roles and reliance](10-roles-and-reliance.md)) |
 | Risk level | Low, standard or critical. It sets how much a person reads |
 
 ## Choose the risk level
@@ -103,6 +108,22 @@ Leave out step 2 for low risk, but look how far the change reaches before the fi
 | The twelve SOPs as a whole | Built from five projects and published studies. **Not yet piloted by a team** |
 
 Treat every bold entry as a proof you still owe yourself.
+
+## What a green gate does not tell you
+
+“Every planted fault caught” means the faults that somebody thought of. It does not mean that the gate catches your mistakes. We put each of the first seven into a copy of the kit on 26 December 2026, and the gate on that machine stayed green. A green gate does not tell you:
+
+- **That a test can fail.** A test without an assertion passes, and so does one that now asserts less. If a useful test is deleted, nothing complains while the coverage holds ([Setup A3](01-setup-a-repository.md), [Standards](09-standards.md)).
+- **That an error is reported.** Code that turned a failure of the database into an empty list passed ([Standards](09-standards.md), “Errors and limits”).
+- **That every read asks for permission.** A new function that read past the permission check passed. Only a test for exactly that, or a reader, finds it ([Standards](09-standards.md), “Secure code”).
+- **That no secret is in it.** A simple password in the address of a database passed ([Setup A5](01-setup-a-repository.md)).
+- **That the limits are still the same.** With the limit for coverage lowered from 95 to 50, the gate was green. CI then plants the faults again, but does not notice every lowered limit. So a person reads each changed number in the settings ([Setup A6 and A7](01-setup-a-repository.md)).
+- **That each package it uses is declared.** An import of a package that only the tools bring passed ([record 001](https://github.com/hniedner/ai-coding-guide/blob/main/docs/decisions/001-foundations.md)).
+- **That the commit is complete.** The gate runs in your folder, so a new file that you forgot to add to git is there. CI sees only what you committed. Look at `git status` ([SOP-06](05-sop-04-06-build.md)).
+- **That nothing failed out of sight.** Setup A3 names three more gaps, “What the gate does not see”: a failure in a thread pool, one side of a condition on one line, and a Python script whose name does not end in `.py`. [Issue 81](https://github.com/hniedner/ai-coding-guide/issues/81) is about closing them.
+- **That it is the right thing.** Whether this should be built, and whether the expected result in the test is correct, no check can know ([Roles and reliance](10-roles-and-reliance.md), “What no amount of green can tell you”).
+
+That is why a person reads every line at first, and why review comes after the gate ([SOP-07](06-sop-07-review-and-merge.md)).
 
 ---
 

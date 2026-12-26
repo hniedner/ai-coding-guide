@@ -57,8 +57,9 @@ your own code. The full table is in [Roles and reliance](docs/guide/10-roles-and
 
 - Every planted fault is caught, on Linux and on macOS. Each line of the gate was taken out once, and `make prove` turned
   red every time.
-- Independent agents attacked the gate, and each got past it. Their ways in are closed, and are planted faults now,
-  except those that only a person who reads the change can see.
+- Agents that had not written the gate attacked it, and each got past it. Their ways in are closed, and are planted faults
+  now, except those that only a person who reads the change can see. All were models of the family that drafted the guide,
+  so they may share its blind spots.
 
 **Not shown yet:**
 
@@ -67,7 +68,8 @@ your own code. The full table is in [Roles and reliance](docs/guide/10-roles-and
 - The kit has run with Python only, and not on Windows.
 
 The numbers, with dates and limits, are in
-[What has been tested](docs/guide/00-start-here.md#what-has-been-tested).
+[What has been tested](docs/guide/00-start-here.md#what-has-been-tested). Below them stands
+[what a green gate does not tell you](docs/guide/00-start-here.md#what-a-green-gate-does-not-tell-you).
 
 ## Try it
 
