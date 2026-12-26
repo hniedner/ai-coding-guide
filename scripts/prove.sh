@@ -15,10 +15,10 @@ export GIT_COMMITTER_NAME=$GIT_AUTHOR_NAME GIT_COMMITTER_EMAIL=$GIT_AUTHOR_EMAIL
 swap() { # swap <file> <old> <new>: replace the first match of a fixed text, or fail. `sed -i` differs on macOS
   python -c 'import pathlib, sys
 file, old, new = pathlib.Path(sys.argv[1]), *sys.argv[2:]
-text = file.read_text()
+text = file.read_text(encoding="utf-8")
 if old not in text:
     sys.exit(f"swap: not found in {file}: {old!r}")
-file.write_text(text.replace(old, new, 1))' "$@"
+file.write_text(text.replace(old, new, 1), encoding="utf-8")' "$@"
 }
 export -f swap
 
@@ -299,7 +299,7 @@ allow "code block that shows a list and a table, on the website" "a code block m
   "make site && { echo a code block may show them; exit 1; }"
 # What a reader does. The website must keep the tabs, or make stops with "missing separator"
 allow "Makefile copied from the page Setup A of the website" "the copy can be read" "true" "make site && python -c 'import html, pathlib, re
-page = pathlib.Path(\"site/01-setup-a-repository/index.html\").read_text()
+page = pathlib.Path(\"site/01-setup-a-repository/index.html\").read_text(encoding=\"utf-8\")
 blocks = re.findall(r\"<pre>(.*?)</pre>\", page, re.DOTALL)
 print(html.unescape(re.sub(r\"<[^>]*>\", \"\", next(block for block in blocks if \".PHONY\" in block))))' > copied.mk &&
   make -n -f copied.mk gate audit prove prove-gate && { echo the copy can be read; exit 1; }"

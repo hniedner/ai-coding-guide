@@ -35,14 +35,19 @@ If you drop the guide by the steps below, you also delete the step that turns re
 You need `uv`, `make`, `git`, `jq` and [gitleaks](https://github.com/gitleaks/gitleaks).
 The code needs Python 3.12 or later. `uv` uses 3.13 (`.python-version`) and downloads it if it is missing.
 
-Run `uv --version` first. It must say 0.11.32 or a later 0.11 release. If it says anything else, run
-`uv tool install 'uv>=0.11.32,<0.12'` and put the folder that `uv tool dir --bin` prints first on your `PATH`.
-If it answers that the executable already exists, `--force` replaces that one.
+Run `uv --version` first. It must say 0.11.32 or a later 0.11 release. If it says anything else, install one that fits:
 
-**With an old `uv`, do not run `uv lock`.** Most versions that do not fit are refused by `pyproject.toml`, with the version
-that it wants. An old one, for example 0.8.17, cannot read the line `exclude-newer = "7 days"`. It says "Failed to parse"
-and then advises `uv lock`. That updates packages, and removes the wait of seven days for new releases from `uv.lock`. If you
-ran it already in a fresh clone, `git checkout uv.lock` brings the file back.
+```bash
+uv tool install 'uv>=0.11.32,<0.12'          # if it says that the executable already exists: add --force
+export PATH="$(uv tool dir --bin):$PATH"     # for this terminal. For every terminal, add it to the settings of your shell
+uv --version                                 # must now say 0.11.32 or a later 0.11 release
+```
+
+**With a `uv` that does not fit, do not run `uv lock`, nor `uv sync` without `--locked`,** even if an error advises it.
+`pyproject.toml` refuses `uv` 0.9.17 and later if it does not fit, and names the version that it wants. An older one, for example
+0.8.17, cannot read the line `exclude-newer = "7 days"`. It says "Failed to parse" and then advises `uv lock`. That updates
+packages, and removes the wait of seven days for new releases from `uv.lock`. If you ran it already in a fresh clone,
+`git checkout uv.lock` brings the file back.
 
 ## See it green, then see it catch faults
 

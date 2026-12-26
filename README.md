@@ -72,8 +72,8 @@ The numbers, with dates and limits, are in
 ## Try it
 
 You need `git`, `make`, `jq`, [uv](https://docs.astral.sh/uv/) and [gitleaks](https://github.com/gitleaks/gitleaks).
-`uv --version` must say 0.11.32 or a later 0.11 release. Any other version stops with an error. If that error advises
-`uv lock`, do not run it: [what to do instead](docs/adopting.md#what-you-need).
+`uv --version` must say 0.11.32 or a later 0.11 release. If it says anything else, first
+[install one that fits](docs/adopting.md#what-you-need). Do not run `uv lock` or `uv self update`, even if an error advises it.
 
 ```bash
 git clone https://github.com/hniedner/ai-coding-guide.git && cd ai-coding-guide
