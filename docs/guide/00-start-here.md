@@ -75,13 +75,13 @@ Set it on the issue. Any **yes** in the first row makes the change critical. Whe
 
 **This table is the way through a change.** The SOPs are for looking things up: they explain each step, and what to do when it goes wrong.
 
-| Step | You do | Agents do | You have |
+| Step | People do | Agents do | You have |
 | --- | --- | --- | --- |
 | 1. Issue | Approve one example, the failure cases and what is out of scope | Draft, ask for gaps | A testable request |
 | 2. Plan | Read one page, decide on objections | Look up the practice, write the plan, a second one attacks it | An agreed approach |
 | 3. Build | Read the first test and the first diff | One session writes the tests, another the code, then `make gate` | A green pull request |
-| 4. Review | Read the issue, the evidence, then the code | A fresh one looks for faults | Findings, each fixed or rejected |
-| 5. Merge | Accept by name, and watch `main` | Nothing | A record of who knew what |
+| 4. Review | Somebody who did not direct the work reads the issue, the evidence, then the code | A fresh one looks for faults | Findings, each fixed or rejected |
+| 5. Merge | The same person accepts by name, and watches `main` | Nothing | A record of who knew what |
 
 Leave out step 2 for low risk, but look how far the change reaches before the first edit ([SOP-02](04-sop-01-03-plan.md)). Add a security reviewer, a second reader and SOP-03 for critical risk. Setup B4 names the other changes that need the security reviewer.
 
