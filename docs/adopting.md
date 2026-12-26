@@ -103,7 +103,8 @@ Do this in one pull request of its own.
 4. In `scripts/prove.sh`, rewrite the two faults that start with `yours`. Each holds a name, the words that the output must
    show, the commands that plant the fault, and the check. The first makes your code do what it must never do, here to show
    records of another team, and one of your tests must fail. The second imports across your boundary. With several contracts,
-   write one for each. The gate stops at the first fault that it finds, so the planted code must be formatted, and must use what
+   write one for each. `make prove` asks for at least one of each kind, and knows the second by its words `BROKEN`, which
+   import-linter prints. The gate stops at the first fault that it finds, so the planted code must be formatted, and must use what
    it imports, as the example does.
 5. Commit, then run `make gate` and `make prove`. Until step 4 is done, `make prove` fails, and names each of the two with
    "COULD NOT PLANT". CI runs it too, because this pull request changes the settings.
