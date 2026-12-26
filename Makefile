@@ -35,7 +35,7 @@ secrets:
 	bash scripts/gate/secrets.sh $(BASE) HEAD
 
 audit:
-	awk '/^name = /{name=$$3} /^source = / && !/pypi\.org|(editable|virtual) = "\."/ {print "audit: " name " is not from PyPI. If the database does not know it, it counts as clean"}' uv.lock
+	awk '/^name = /{name=$$3} /^source = / && !/registry = "https:\/\/pypi\.org\/simple"|(editable|virtual) = "\."/ {print "audit: " name " is not from PyPI. If the database does not know it, it counts as clean"}' uv.lock
 	uv audit --locked --preview-features audit-command
 
 # Plant faults, and require the right check to catch each one

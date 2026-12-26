@@ -68,7 +68,8 @@ Your gate can then turn red:
 - **`make audit` passed packages that it had not checked.** It skipped those of a dependency group other than `dev`, those
   locked only for another platform or another version of Python, and those from another index, such as a CPU build of
   PyTorch. It now calls `uv audit`, which reads all of `uv.lock`. In the kit itself nothing vulnerable had been skipped.
-  **If you have a copy, run this in it today:** `uv audit --locked`. It looks at every package in `uv.lock`.
+  **If you have a copy, run this in it today:** `uv audit --locked`. It looks at every package in `uv.lock`. It needs
+  the `uv` that the kit asks for, 0.11.32 or a later 0.11 release: look with `uv --version` first.
 - **A password in the address of a database** passed the secret scan. The kit now has a rule for it.
 - **Approval of a release:** GitHub lets an administrator pass it by, unless you switch that off in the environment. For a
   package, enter the environment at PyPI too. The pages now say both.
