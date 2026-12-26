@@ -111,8 +111,7 @@ secrets:
 	bash scripts/gate/secrets.sh $(BASE) HEAD
 
 audit:
-	awk '/^name = /{name=$$3} /^source = / && !/registry = "https:\/\/pypi\.org\/simple"|(editable|virtual) = "\."/ {print "audit: " name " is not from PyPI. If the database does not know it, it counts as clean"}' uv.lock
-	uv audit --locked --preview-features audit-command
+	sh scripts/gate/audit.sh
 
 prove:
 	$(RUN) bash scripts/prove.sh
@@ -381,16 +380,16 @@ useDefault = true
 [[rules]]
 id = "password-in-an-address"
 description = "A password inside an address, such as a connection string"
-regex = '''[a-zA-Z][a-zA-Z0-9+.-]*://[^\s:/@'"`<>]*:([^\s/@'"`<>{}$]{8,})@[^\s@]'''
+regex = '''[a-zA-Z][a-zA-Z0-9+.-]*://[^\s:/@'"`<>]*:([^\s/@'"`<>{}$(]{8,})@[^\s@]'''
 secretGroup = 1
 entropy = 3
 keywords = ["://"]
 [[rules.allowlists]]
 description = "Passwords in examples"
-stopwords = ["password", "example"]
+stopwords = ["password", "example", "changeme", "secret", "test"]
 ```
 
-This rule passes over short passwords, and those with few different characters. No scanner finds every secret.
+This rule passes over a password with up to eight characters or with few different ones, with a `/`, a `$` or a bracket in it, or with one of the words in `stopwords`. Nor does it know an address without `://`, as Go writes it for MySQL. No scanner finds every secret. If the rule stops an address that holds no secret, the gate owner adds a word of it to `stopwords`, with the reason.
 
 **Why two passes?** Each one misses something. In our tests the scanner’s git mode reported “no leaks found” for a token in a file that `.gitattributes` marks `-diff`. The piped text found it, but it has no file names, so rules for one file type cannot work: it missed a password in a Terraform file that git mode found.
 
@@ -647,6 +646,19 @@ updates:
     cooldown: { default-days: 7, semver-major-days: 30 }
     groups:
       minor-and-patch: { update-types: [minor, patch] }
+```
+
+This is what `make audit` runs:
+
+```bash
+#!/bin/sh
+# scripts/gate/audit.sh: look up every package of uv.lock in a database of known vulnerabilities.
+# A package that is not from PyPI may be unknown there, and then it counts as clean. So each one is named, in CI as a warning.
+awk -v mark="${GITHUB_ACTIONS:+::warning::}" '/^name = / {name = $3}
+  /^source = / && !/registry = "https:\/\/pypi\.org\/simple"|(editable|virtual) = "\."/ {
+    print mark "audit: " name " is not from PyPI. If the database does not know it, it counts as clean"}' uv.lock || exit 2
+# These variables would leave groups out
+env -u UV_NO_DEV -u UV_NO_GROUP -u UV_NO_DEFAULT_GROUPS uv audit --locked --preview-features audit-command
 ```
 
 CI audits when the lockfile changes (A6). Run the daily audit as a workflow of its own. A new advisory can appear without any change of yours, and it should not block unrelated work. It should tell the owner named in SOP-09.

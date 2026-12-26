@@ -70,7 +70,9 @@ Your gate can then turn red:
   PyTorch. It now calls `uv audit`, which reads all of `uv.lock`. In the kit itself nothing vulnerable had been skipped.
   **If you have a copy, run this in it today:** `uv audit --locked`. It looks at every package in `uv.lock`. It needs
   the `uv` that the kit asks for, 0.11.32 or a later 0.11 release: look with `uv --version` first.
-- **A password in the address of a database** passed the secret scan. The kit now has a rule for it.
+- **A password in the address of a database** passed the secret scan. The kit now has a rule for it. The gate looks
+  only at new commits. So if you have a copy, take over `secrets.sh` and `secrets.toml` and scan the old ones once:
+  `gitleaks git --config scripts/gate/secrets.toml --redact .`
 - **Approval of a release:** GitHub lets an administrator pass it by, unless you switch that off in the environment. For a
   package, enter the environment at PyPI too. The pages now say both.
 - **Private copies:** GitHub Pages puts the website on the open internet, also from a private repository. The page on copies
@@ -100,7 +102,7 @@ Your gate can then turn red:
 
 **Details**
 
-- `make prove` plants 155 faults, 37 more than before, and 23 good cases must pass, six more than before.
+- `make prove` plants 156 faults, 38 more than before, and 23 good cases must pass, six more than before.
 - The gate has 17 lines. Each was taken out once, and `make prove` noticed every time.
 - Evidence has new parts on tests written by agents, on how far a change reaches, and on agents left alone.
 

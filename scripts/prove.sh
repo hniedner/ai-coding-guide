@@ -260,7 +260,7 @@ plant "token in a file marked -diff" "leaks found" "echo 'data.txt -diff' > .git
 plant "secret rules emptied by a settings file" "not allowed" "printf 'title = \"none\"\n' > .gitleaks.toml; echo '$token' >> README.md" "$secrets"
 plant "secret that only a rule for its file type finds" "leaks found" "printf 'administrator_login_password = \"Xk29dkQz8Lw0pT\"\n' > main.tf" "$secrets"
 plant "password in the address of a database" "leaks found" "echo 'postgresql://app:${token:4:16}@db.example.com/records' > notes.md" "$secrets"
-allow "addresses with a password that is none" "scanned twice" "printf '%s\n' 'postgresql://user:mysecretpassword@localhost/db' 'postgresql://app:\${DB_PASSWORD}@db/app' 'postgres://postgres:postgres@db/app' > notes.md" "$secrets && exit 1"
+allow "addresses with a password that is none" "scanned twice" "printf '%s\n' 'postgresql://user:mysecretpassword@localhost/db' 'postgresql://app:\${DB_PASSWORD}@db/app' 'postgres://postgres:postgres@db/app' 'postgresql://test_user:test_pass_123@localhost/db' 'postgresql://user:%(db_secret)s@localhost/db' > notes.md" "$secrets && exit 1"
 plant "secret found by the local gate too" "leaks found" "echo '$token' >> README.md" "$gate"
 plant "secret scan with nothing to scan" "could not check" "true" "bash scripts/gate/secrets.sh HEAD HEAD"
 # Could not check
@@ -277,6 +277,7 @@ only for another platform|--group| ; sys_platform == 'win32'
 only for another version of Python|--group| ; python_version < '3.13'
 EOF
 plant "audit that cannot reach the database" "error sending request.*osv" "true" "HTTPS_PROXY=http://127.0.0.1:9 make audit"
+plant "audit told by a variable to leave a group out" "sqlparse 0\.4\.3 has" "uv add -q --no-sync --group planted 'sqlparse==0.4.3'" "UV_NO_GROUP=planted make audit"
 plant "audit of an old lockfile" "lockfile.*needs to be updated" "swap pyproject.toml '[dependency-groups]' \$'[dependency-groups]\nplanted = [\"jinja2\"]'" "make audit"
 allow "package that the database may not know, and the audit names" "planted-private.* is not from PyPI" "mkdir private; printf '[project]\nname = \"planted-private\"\nversion = \"1.0\"\n' > private/pyproject.toml; uv add -q --no-sync --no-workspace --group planted ./private" "make audit && exit 1"
 plant "dependency changed without the lockfile" "needs to be updated" "swap pyproject.toml '[dependency-groups]' \$'[dependency-groups]\nplanted = [\"jinja2\"]'" "uv lock --check"
