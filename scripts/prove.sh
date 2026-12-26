@@ -264,7 +264,8 @@ plant "secret scan with nothing to scan" "could not check" "true" "bash scripts/
 # Could not check
 plant "suppression search without git" "could not run" "true" "rm -rf .git; GIT_CEILING_DIRECTORIES=\$PWD/.. sh scripts/gate/suppressions.sh"
 # Packages
-# A package that nothing here depends on: an old version of a dependency cannot be added, so it could not be planted
+# A package that nothing here depends on: an old version of a dependency cannot be added, so it could not be planted. If
+# your code needs this one, take another
 plant "package with a known vulnerability" "^sqlparse +0\.4\.3 " "uv add -q --no-sync 'sqlparse==0.4.3'" "make audit"
 plant "dependency changed without the lockfile" "needs to be updated" "swap pyproject.toml '[dependency-groups]' \$'[dependency-groups]\nplanted = [\"jinja2\"]'" "uv lock --check"
 # Agent guard. Many commands in one case, each with its own answer: the guard's exit code, and its words when it blocks

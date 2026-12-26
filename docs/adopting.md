@@ -103,18 +103,21 @@ Do this in one pull request of its own.
 4. In `scripts/prove.sh`, rewrite the two faults that start with `yours`. Each holds a name, the words that the output must
    show, the commands that plant the fault, and the check. The first makes your code do what it must never do, here to show
    records of another team, and one of your tests must fail. The second imports across your boundary. With several contracts,
-   write one for each. `make prove` asks for at least one of each kind, and knows the second by the word `BROKEN`, which
-   import-linter prints. The gate stops at the first fault that it finds, so the planted code must be formatted, and must use what
+   write one for each. `make prove` asks for at least one of each kind. A fault counts as the second kind if the words that it
+   expects hold `BROKEN`: import-linter prints that. The gate stops at the first fault that it finds, so the planted code must be formatted, and must use what
    it imports, as the example does.
 5. Commit, then run `make gate` and `make prove`. Until step 4 is done, `make prove` fails, and names each of the two with
    "COULD NOT PLANT". CI runs it too, because this pull request changes the settings.
 
-The other faults need no change, as long as you keep the limits and the rules in `pyproject.toml`. If you change one, change the
-fault that is planted against it. Those about code are planted in a small sample, a module `planted.py` and its test, which only
-the throwaway copies of `prove.sh` hold. The sample stands in the script itself, so the gate owners own it, and the checks read it
-only in those copies. Your settings and your tests stay in force there. If they refuse the sample, `make prove` stops with "your
-settings or tests refuse the sample": change the sample, or allow it in the setting that refuses it. Many cases run your own tests
-too, so `make prove` takes longer as they grow.
+The other faults need no change, as long as you keep the limits and the rules in `pyproject.toml`. If you change or add one,
+`make prove` names the faults that no longer fit: change those. If your code needs `sqlparse`, as Django does, plant an old
+version of another package in "package with a known vulnerability".
+
+The faults about code are planted in a small sample, a module `planted.py` and its test, which only the throwaway copies of
+`prove.sh` hold. The sample stands in the script itself, so the gate owners own it, and the checks read it only in those copies.
+Your settings and your tests stay in force there. If they refuse the sample, `make prove` stops with "your settings or tests
+refuse the sample": change the sample, or allow it in the setting that refuses it. A list of modules then has to allow every
+module whose name starts with `planted`. Many cases run your own tests too, so `make prove` takes longer as they grow.
 
 ## Replace the tools and the owners
 
