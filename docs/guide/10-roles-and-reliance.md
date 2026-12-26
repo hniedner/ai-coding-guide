@@ -27,7 +27,7 @@ No layer has to be perfect. The layers have to fail in different ways, and each 
 
 ## The human roles and their hallmarks
 
-One person can hold several roles. Where this guide says tech lead, it means the architect. The moments must stay separate: approve the plan before the code exists, and judge the result after it does.
+One person can hold several roles. Where this guide says tech lead, it means the architect. The moments must stay separate: approve the plan before the code exists, and judge the result after it does. Whoever directs a change does not review or accept it, unless they work alone ([SOP-07](06-sop-07-review-and-merge.md), “Exceptions”).
 
 | Role | The question they own | You know it is done well when | Warning sign |
 | --- | --- | --- | --- |

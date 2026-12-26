@@ -6,7 +6,7 @@
 
 | Trigger | A draft pull request with a green gate on its head |
 | --- | --- |
-| **Owner** | Reviewer. Never the person or agent that wrote the change |
+| **Owner** | Reviewer. Never the person or agent that wrote the change, nor the person who directed the work. If you work alone, see “Exceptions” |
 | **You need** | The issue, the plan, the diff, the evidence section |
 | **Result** | Merged with a named person accountable, rejected with a reason, or split |
 | **Aim** | First response within one working day. Old branches collect conflicts |
@@ -102,7 +102,7 @@ If you did not understand a part, say so. “I could not follow this” is a fin
 ### Exit check
 
 - [ ] Every finding has an outcome: fixed, rejected with evidence, or moved with an owner.
-- [ ] The person who accepted the change is named, and did not write it.
+- [ ] The person who accepted the change is named, and neither wrote it nor directed the work, unless they work alone.
 - [ ] The reading matched the risk level.
 - [ ] `main` is green after the merge.
 

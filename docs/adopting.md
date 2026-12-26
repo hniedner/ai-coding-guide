@@ -147,8 +147,8 @@ its tools, delete that line, the script and the cases for it in `scripts/prove.s
 
 First choose the branch rule. Nobody can approve their own pull request, so it depends on who opens them:
 
-- **Several people, or an agent with its own account:** `ruleset-main.json`. Somebody else approves, or you approve what
-  your agent opened.
+- **Several people, or an agent with its own account:** `ruleset-main.json`. Somebody who did not direct the work
+  approves. Only if you work alone, you approve what your agent opened.
 - **You alone open them, or you and your agent share one account:** `ruleset-solo.json`. It still requires a green
   `gate`, but no approval.
 
