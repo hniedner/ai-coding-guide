@@ -86,7 +86,7 @@ Leave out step 2 for low risk, but look how far the change reaches before the fi
 
 | Part | State |
 | --- | --- |
-| Gate, scripts, limits, package audit | Run in a small Python and SQLite repository. 148 of 148 planted faults caught on Linux and on macOS, and each of the 17 gate lines proven |
+| Gate, scripts, limits, package audit | Run in a small Python and SQLite repository. 149 of 149 planted faults caught on Linux and on macOS, and each of the 17 gate lines proven |
 | Attack on the gate by independent agents | Two attacked it on 22 December 2026 and three more on 24 December. Each of them got past it. Their ways in are closed and are now planted faults, except those that only a person who reads the change can see (Setup A3) |
 | Reviewer agents | Found 12 of 12 planted faults, with no false alarm on 4 clean changes. Small and easy sample, see Evidence |
 | Guard hook for agents | Run with allowed, forbidden and unreadable input. A review with 470 sample commands on 24 December 2026 found faults in both directions. Those that daily work meets are fixed, and other spellings still pass |

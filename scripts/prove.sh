@@ -57,8 +57,12 @@ export -f refused
 
 plant() { # plant <name> <text the output must hold> <commands that plant> <check>
   local dir="$work/$((caught + passed + missed))" code
-  git clone -q "$root" "$dir" && cd "$dir" && git tag base || exit 2
-  bash -euc "$3" >"$work/plant" 2>&1 || { echo "COULD NOT PLANT  $1"; tail -3 "$work/plant"; missed=$((missed + 1)); return; }
+  git clone -q "$work/clean" "$dir" && cd "$dir" && git tag -f base >/dev/null || exit 2
+  bash -euc "$3" >"$work/plant" 2>&1 || {
+    echo "COULD NOT PLANT  $1"; tail -3 "$work/plant"; missed=$((missed + 1))
+    [ -z "${own:-}" ] || echo "  This fault is about your own code: write it as docs/adopting.md says under \"Put your own code in\""
+    return
+  }
   git add -A && git commit -q --allow-empty -m "planted" 2>/dev/null
   bash -c "$4" >"$work/out" 2>&1; code=$?
   if [ "$code" -ne 0 ] && grep -qE -- "$2" "$work/out"; then
@@ -69,6 +73,11 @@ plant() { # plant <name> <text the output must hold> <commands that plant> <chec
   fi
 }
 
+yours() { # yours <like plant>: a fault in the code of this repository, not in the sample below
+  local own=1
+  plant "$@"
+}
+
 allow() { # allow <like plant>: a good case that must pass. Its command prints the words and fails, if nothing refused it
   local good=1
   plant "$@"
@@ -76,12 +85,63 @@ allow() { # allow <like plant>: a good case that must pass. Its command prints t
 
 gate='make gate BASE=base' secrets='bash scripts/gate/secrets.sh base HEAD'
 token='ghp_'$(printf 'aB3dE6gH9jK2mN5pQ8sT1vW4yZ7cF0iL3oR6' | head -c 36)
-model=src/records/model.py
 neutral="refused $gate"
 
-git clone -q "$root" "$work/clean" && cd "$work/clean" && git tag base && git commit -q --allow-empty -m "clean" ||
+git clone -q "$root" "$work/clean" && cd "$work/clean" && git tag -f base >/dev/null && git commit -q --allow-empty -m "clean" ||
   { echo "prove: could not make a clone" >&2; exit 2; }
 make gate BASE=base >"$work/out" 2>&1 || { echo "prove: the gate is red before any fault"; tail -5 "$work/out"; exit 2; }
+
+# The faults must not depend on your code, so they are planted in a small sample that the clones get beside it. Your
+# settings and your tests stay in force. If they refuse the sample, change it here
+package=$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["tool"]["importlinter"]["root_package"])') && [ -d "src/$package" ] ||
+  { echo "prove: root_package of import-linter in pyproject.toml names no folder in src: could not check" >&2; exit 2; }
+model=src/$package/planted.py tests=tests/planted/test_planted.py hooks=tests/planted/conftest.py
+[ ! -e "$model" ] && mkdir tests/planted || { echo "prove: the sample needs $model and tests/planted for itself: could not check" >&2; exit 2; }
+cat >"$model" <<'EOF'
+"""A sample for the planted faults. Only the clones of scripts/prove.sh hold it."""
+
+
+def spread(total: int, parts: int) -> list[int]:
+    """Split a total into whole parts that differ by one at most."""
+    if parts < 1:
+        message = f"cannot make {parts} parts"
+        raise ValueError(message)
+    size = total // parts
+    rest = total % parts
+    result = [size] * parts
+    for place in range(rest):
+        result[place] += 1
+    return result
+
+
+LARGEST = 10
+EOF
+cat >"$tests" <<EOF
+"""Tests of the sample for the planted faults."""
+
+import sys
+
+import pytest
+
+from $package.planted import spread
+
+
+def test_the_parts_add_up_to_the_total() -> None:
+    assert spread(7, 3) == [3, 2, 2]
+
+
+def test_no_parts_are_refused() -> None:
+    with pytest.raises(ValueError, match="cannot make 0 parts"):
+        spread(7, 0)
+
+
+def test_the_utf_8_mode_is_off() -> None:
+    assert not sys.flags.utf8_mode
+EOF
+git add -A && git commit -q -m "sample" && git tag -f base >/dev/null && git commit -q --allow-empty -m "clean with the sample" || exit 2
+make gate BASE=base~2 >"$work/out" 2>&1 ||
+  { echo "prove: your settings or tests refuse the sample that scripts/prove.sh adds. Change it there: could not check"; tail -15 "$work/out"; exit 2; }
+
 # The release checks must also let a good release pass, or their refusals below prove nothing
 tag=v$(uv version --short) && mkdir "$work/web" && echo "$tag" >"$work/web/version.txt" && echo ok >"$work/web/index.html" ||
   { echo "prove: could not make a website folder" >&2; exit 2; }
@@ -90,75 +150,79 @@ echo '{"protection_rules":[{"type":"branch_policy"},{"type":"required_reviewers"
   served "$work/web" bash scripts/release/live.sh URL "$tag" 1 0 && bash scripts/release/approval.sh "$work/environment"; } >"$work/out" 2>&1 ||
   { echo "prove: the release check is red before any fault"; tail -5 "$work/out"; exit 2; }
 
+# Your own code. The faults below are about src/records, the example of the kit. Write them anew for your code: one that breaks
+# what must never break, and one for each boundary of import-linter
+yours "permission check reversed" "failed" "swap src/records/store.py 'AND team IN' 'AND team NOT IN'" "$gate"
+yours "import across the boundary" "BROKEN" "swap src/records/model.py 'from dataclasses' \$'import sqlite3\nfrom dataclasses'; printf '\n\ndef ident(conn: sqlite3.Connection) -> sqlite3.Connection:\n    \"\"\"Same.\"\"\"\n    return conn\n' >> src/records/model.py" "$gate"
+
 # Behaviour and tests
-plant "permission check reversed" "failed" "swap src/records/store.py 'AND team IN' 'AND team NOT IN'" "$gate"
-plant "all tests deleted" "no tests ran|No data was collected" "git rm -q tests/test_*.py" "$gate"
+leak="swap $model '+= 1' '+= 2'"
+plant "wrong result" "a test failed|[0-9]+ failed" "$leak" "$gate"
+plant "all tests deleted" "no tests ran|No data was collected" "git rm -q 'tests/*test_*.py'" "$gate"
 plant "new code without a test" "below 95%|95.0% not reached" "printf '\n\ndef twice(n: int) -> int:\n    \"\"\"Double.\"\"\"\n    if n:\n        return 2 * n\n    return 0\n' >> $model" "$gate"
 plant "one untested line in well tested code" "below 95%" "printf '\n\ndef twice(n: int) -> int:\n    \"\"\"Double.\"\"\"\n    return 2 * n\n' >> $model" "$gate"
-plant "new code hidden from coverage" "not in the coverage report" "swap pyproject.toml 'source = [\"records\"]' \$'source = [\"records\"]\nomit = [\"src/records/new.py\"]'; printf '\"\"\"New.\"\"\"\n\n\ndef twice(n: int) -> int:\n    \"\"\"Double.\"\"\"\n    return 2 * n\n' > src/records/new.py" "$gate"
-plant "failing test marked as expected to fail" "expected to fail" "swap tests/test_search.py '== [1, 2, 3]' '== [9]'; swap tests/test_search.py \$'\ndef test_' \$'\nimport pytest\n@pytest.mark.xfail(strict=False)\ndef test_'; ruff check -q --fix .; ruff format -q ." "$gate"
-plant "failing test skipped while it runs" "was skipped" "swap tests/test_export.py \$'\n    assert' \$'\n    pytest.skip(\"later\")\n    assert'" "$gate"
+plant "new code hidden from coverage" "not in the coverage report" "swap pyproject.toml '[tool.coverage.run]' \$'[tool.coverage.run]\nomit = [\"src/$package/planted_new.py\"]'; printf '\"\"\"New.\"\"\"\n\n\ndef twice(n: int) -> int:\n    \"\"\"Double.\"\"\"\n    return 2 * n\n' > src/$package/planted_new.py" "$gate"
+plant "failing test marked as expected to fail" "expected to fail" "swap $tests '== [3, 2, 2]' '== [9]'; swap $tests \$'\ndef test_' \$'\n@pytest.mark.xfail(strict=False)\ndef test_'; ruff check -q --fix .; ruff format -q ." "$gate"
+plant "failing test skipped while it runs" "was skipped" "printf '\n\ndef test_later():\n    pytest.skip(\"later\")\n    raise AssertionError\n' >> $tests" "$gate"
 # A run that ends early or says that all is well: the report counts, not the exit code
-leak="swap src/records/store.py 'AND team IN (SELECT value FROM json_each(?))' 'AND ? IS NOT NULL'"
-plant "failing tests behind an exit code of success" "a test failed" "$leak; printf '\n\ndef test_z_last(request):\n    request.config.add_cleanup(lambda: __import__(\"os\")._exit(0))\n' >> tests/test_search.py; ruff format -q tests" "$gate"
-plant "reports of an earlier run" "no test report" "cp '$work/clean/tests.xml' '$work/clean/coverage.xml' .; printf '\n\ndef test_a_first():\n    __import__(\"os\")._exit(0)\n' >> tests/test_export.py" "$gate"
+plant "failing tests behind an exit code of success" "a test failed" "$leak; printf '\n\ndef test_z_last(request):\n    request.config.add_cleanup(lambda: __import__(\"os\")._exit(0))\n' >> $tests; ruff format -q tests" "$gate"
+plant "reports of an earlier run" "no test report" "cp '$work/clean/tests.xml' '$work/clean/coverage.xml' .; printf '\n\ndef test_a_first():\n    __import__(\"os\")._exit(0)\n' >> $tests" "$gate"
 plant "report that names its own result in a message" "a test failed" "true" "echo '<testsuite name=\"x\" errors=\"0\" failures=\"1\" skipped=\"0\" tests=\"1\"><failure> errors=\"0\" failures=\"0\" skipped=\"0\" tests=\"1\"</failure></testsuite>' > tests.xml; sh scripts/gate/ran.sh"
 plant "report of an error outside the tests" "a test failed" "true" "make test RUN= && sed 's/ errors=\"0\"/ errors=\"1\"/' tests.xml > changed.xml && mv changed.xml tests.xml && sh scripts/gate/ran.sh"
 plant "coverage of an earlier run" "no coverage report" "cp '$work/clean/coverage.xml' ." "make -s test RUN='sh -c :' || true; sh scripts/gate/measured.sh base"
-plant "failing test in a file that pytest does not know" "test_a_user_sees_only[a-z_]* is in tests/ and did not run" "git mv tests/test_search.py tests/search_checks.py" "$gate"
-plant "failing test in a class that pytest does not know" "test_the_total is in tests/ and did not run" "printf '\n\nclass TotalChecks:\n    @pytest.mark.usefixtures(\"ana\")\n    def test_the_total(self):\n        raise AssertionError\n' >> tests/test_search.py" "$gate"
-plant "failing test with the name of one that ran" "test_a_page_holds[a-z_]* is in tests/ and did not run" "printf 'def test_a_page_holds_at_most_the_limit():\n    raise AssertionError\n' > tests/other_checks.py" "$gate"
-plant "failing test left out by a hook" "test_a_user_sees_only[a-z_]* is in tests/ and did not run" "printf '\n\ndef pytest_collection_modifyitems(items):\n    items[:] = [item for item in items if \"sees_only\" not in item.name]\n' >> tests/conftest.py" "$gate"
-plant "failing tests that a hook reports as passed" "conftest.py:.*pytest_runtest_makereport" "$leak; printf '\n\n@pytest.hookimpl(wrapper=True)\ndef pytest_runtest_makereport():\n    report = yield\n    report.outcome = \"passed\"\n    return report\n' >> tests/conftest.py" "$gate"
-plant "hook in a file without an owner" "tests/quiet.py:.*def pytest_" "echo 'pytest_plugins = [\"quiet\"]' >> tests/conftest.py; printf 'def pytest_collection_modifyitems(items):\n    for item in items:\n        item.obj = print\n' > tests/quiet.py; ruff format -q tests" "$gate"
+plant "failing test in a file that pytest does not know" "test_elsewhere is in tests/ and did not run" "printf 'def test_elsewhere():\n    raise AssertionError\n' > tests/planted/checks.py" "$gate"
+plant "failing test in a class that pytest does not know" "test_the_total is in tests/ and did not run" "printf '\n\nclass TotalChecks:\n    @pytest.mark.usefixtures(\"tmp_path\")\n    def test_the_total(self):\n        raise AssertionError\n' >> $tests" "$gate"
+plant "failing test with the name of one that ran" "test_the_parts[a-z_]* is in tests/ and did not run" "printf 'def test_the_parts_add_up_to_the_total():\n    raise AssertionError\n' > tests/planted/other_checks.py" "$gate"
+plant "failing test left out by a hook" "test_left_out is in tests/ and did not run" "printf '\n\ndef test_left_out():\n    raise AssertionError\n' >> $tests; printf 'def pytest_collection_modifyitems(items):\n    items[:] = [item for item in items if \"left_out\" not in item.name]\n' > $hooks" "$gate"
+plant "failing tests that a hook reports as passed" "conftest.py:.*pytest_runtest_makereport" "$leak; printf 'import pytest\n\n\n@pytest.hookimpl(wrapper=True)\ndef pytest_runtest_makereport():\n    report = yield\n    report.outcome = \"passed\"\n    return report\n' > $hooks" "$gate"
+plant "hook in a file without an owner" "tests/planted/quiet.py:.*def pytest_" "echo 'pytest_plugins = [\"quiet\"]' > $hooks; printf 'def pytest_collection_modifyitems(items):\n    for item in items:\n        item.obj = print\n' > tests/planted/quiet.py; ruff format -q tests" "$gate"
 # Each must be found: one match alone would already turn the check red
-plant "hooks that change a result, in four spellings" "all four refused" "printf '%s\n' 'def pytest_pyfunc_call(pyfuncitem):' 'pytest_runtest_call: Hook = finish' 'from helper import finish as pytest_runtest_protocol' 'setattr(module, \"pytest_runtest_logreport\", finish)' > tests/conftest.py" \
-  "found=\$(sh scripts/gate/suppressions.sh) || [ \$(grep -c '^tests/conftest.py:' <<<\"\$found\") -ne 4 ] || echo all four refused; exit 1"
-plant "failure in a thread" "PytestUnhandledThreadExceptionWarning" "printf '\n\ndef test_in_a_thread():\n    thread = threading.Thread(target=pytest.fail)\n    thread.start()\n    thread.join()\n' >> tests/test_export.py; swap tests/test_export.py 'import sys' \$'import sys\nimport threading'" "$gate"
-plant "test that awaits nothing" "never awaited" "printf '\n\ndef test_without_await():\n    async def check():\n        raise AssertionError\n\n    check()\n' >> tests/test_export.py" "$gate"
+plant "hooks that change a result, in four spellings" "all four refused" "printf '%s\n' 'def pytest_pyfunc_call(pyfuncitem):' 'pytest_runtest_call: Hook = finish' 'from helper import finish as pytest_runtest_protocol' 'setattr(module, \"pytest_runtest_logreport\", finish)' > $hooks" \
+  "found=\$(sh scripts/gate/suppressions.sh) || [ \$(grep -c '^$hooks:' <<<\"\$found\") -ne 4 ] || echo all four refused; exit 1"
+plant "failure in a thread" "PytestUnhandledThreadExceptionWarning" "printf '\n\ndef test_in_a_thread():\n    thread = threading.Thread(target=pytest.fail)\n    thread.start()\n    thread.join()\n' >> $tests; swap $tests 'import sys' \$'import sys\nimport threading'" "$gate"
+plant "test that awaits nothing" "never awaited" "printf '\n\ndef test_without_await():\n    async def check():\n        raise AssertionError\n\n    check()\n' >> $tests" "$gate"
 plant "module that stands in for pytest" "[0-9]+ failed" "$leak; echo 'raise SystemExit(0)' > pytest.py; ruff check -q --fix .; ruff format -q ." "$gate"
-allow "ordinary fixtures, hooks and plugins of tests" "ordinary tests passed" "printf '\n\n@pytest.fixture(\n    autouse=True,\n)\ndef test_region(monkeypatch, request):\n    monkeypatch.setenv(\"REGION\", request.node.name)\n\n\ndef pytest_configure(config):\n    config.addinivalue_line(\"markers\", \"slow: takes long\")\n\n\ndef pytest_collection_modifyitems(items):\n    items[0].add_marker(\"slow\")\n' >> tests/conftest.py; printf '* text=auto\n*.py diff=python\n' > .gitattributes; echo 'X = 1' >> $model; swap tests/test_search.py 'from records.model' \$'import pytest_cov\n\nfrom records.model'; printf '\n\nclass TestPlugin:\n    def test_it_is_there(self):\n        assert pytest_cov.__version__\n' >> tests/test_search.py; ruff check -q --fix .; ruff format -q ." \
+allow "ordinary fixtures, hooks and plugins of tests" "ordinary tests passed" "printf 'import pytest\n\n\n@pytest.fixture(\n    autouse=True,\n)\ndef test_region(monkeypatch, request):\n    monkeypatch.setenv(\"REGION\", request.node.name)\n\n\ndef pytest_configure(config):\n    config.addinivalue_line(\"markers\", \"slow: takes long\")\n\n\ndef pytest_collection_modifyitems(items):\n    items[0].add_marker(\"slow\")\n' > $hooks; printf '* text=auto\n*.py diff=python\n' > .gitattributes; echo 'X = 1' >> $model; swap $tests 'import pytest' \$'import pytest\nimport pytest_cov'; printf '\n\nclass TestPlugin:\n    def test_it_is_there(self):\n        assert pytest_cov.__version__\n' >> $tests; ruff check -q --fix .; ruff format -q ." \
   "$gate && { echo ordinary tests passed; exit 1; }"
-plant "changed code hidden by an attribute of git" "hides the lines of src/records/model.py" "echo 'src/** -diff' > .gitattributes; printf '\n\ndef twice(n: int) -> int:\n    \"\"\"Double.\"\"\"\n    return 2 * n\n' >> $model" "$gate"
+plant "changed code hidden by an attribute of git" "hides the lines of $model" "echo 'src/** -diff' > .gitattributes; printf '\n\ndef twice(n: int) -> int:\n    \"\"\"Double.\"\"\"\n    return 2 * n\n' >> $model" "$gate"
 plant "untested code outside the source folder" "not in the coverage report" "mkdir tools; printf '\"\"\"Migrate.\"\"\"\n\nimport sqlite3\n\n\ndef wipe(conn: sqlite3.Connection) -> str:\n    \"\"\"Wipe.\"\"\"\n    conn.execute(\"DELETE FROM record\")\n    return 1\n' > tools/migrate.py" "$gate"
 # Python switches its UTF-8 mode on where no locale is set, as in many containers, and the tests ran without that mode
 allow "tests on a computer without a locale" "green without a locale" "true" \
   "env -u PYTHONUTF8 -u LANG -u LC_ALL -u LC_CTYPE make test && { echo green without a locale; exit 1; }"
 # It must warn in the pinned Python itself, not in a package. When Python removes this adapter, the case fails for another
 # reason: plant another call that warns then
-last='    return list(visible(conn, user, wanted, limit))'
-plant "call of a deprecated interface" "DeprecationWarning: The default date adapter" "swap src/records/store.py 'import json' \$'import datetime\nimport json'; swap src/records/store.py '$last' \$'    conn.execute(\"SELECT ?\", (datetime.date(2026, 1, 1),))\n$last'" "$gate"
+last='    return result'
+plant "call of a deprecated interface" "DeprecationWarning: The default date adapter" "swap $model \$'\n\n\ndef ' \$'\n\nimport datetime\nimport sqlite3\n\n\ndef '; swap $model '$last' \$'    sqlite3.connect(\":memory:\").execute(\"SELECT ?\", (datetime.date(2026, 1, 1),))\n$last'" "$gate"
 for kind in PendingDeprecationWarning FutureWarning; do # some libraries announce a removal with one of these
-  plant "call that raises a $kind" "$kind: on its way out" "swap src/records/store.py 'import sqlite3' \$'import sqlite3\nimport warnings'; swap src/records/store.py '$last' \$'    warnings.warn(\"on its way out\", $kind, stacklevel=2)\n$last'" "$gate"
+  plant "call that raises a $kind" "$kind: on its way out" "swap $model \$'\n\n\ndef ' \$'\n\nimport warnings\n\n\ndef '; swap $model '$last' \$'    warnings.warn(\"on its way out\", $kind, stacklevel=2)\n$last'" "$gate"
 done
 # Code
 plant "wrong return type" "reportReturnType" "printf '\n\ndef twice(n: int) -> str:\n    \"\"\"Double.\"\"\"\n    return 2 * n\n' >> $model" "$gate"
-plant "shell call with outside text" "S602" "printf '\"\"\"Run.\"\"\"\n\nimport subprocess\n\n\ndef run(cmd: str) -> int:\n    \"\"\"Run.\"\"\"\n    return subprocess.call(cmd, shell=True)\n' > src/records/new.py" "$gate"
+plant "shell call with outside text" "S602" "printf '\"\"\"Run.\"\"\"\n\nimport subprocess\n\n\ndef run(cmd: str) -> int:\n    \"\"\"Run.\"\"\"\n    return subprocess.call(cmd, shell=True)\n' > src/$package/planted_new.py" "$gate"
 plant "tangled function" "C901" "printf '\n\ndef knot(n: int) -> int:\n    \"\"\"Knot.\"\"\"\n    for i in range(n):\n        if i > 1:\n            if i > 2:\n                if i > 3:\n                    if i > 4:\n                        n += i\n    return n\n' >> $model" "$gate"
 plant "function that is too long" "PLR0915" "{ printf '\n\ndef steps(n: int) -> int:\n    \"\"\"Count.\"\"\"\n'; for i in \$(seq 31); do echo '    n += 1'; done; echo '    return n'; } >> $model" "$gate"
 plant "badly formatted file" "would be reformatted" "echo 'X  =  1' >> $model" "$gate"
 plant "conflict marker left behind" "<<<<<<<" "echo '<<<<<<< HEAD' >> README.md" "$gate"
-plant "copied block" "duplicate-code" "cp src/records/export.py src/records/copied.py" "$gate"
+plant "copied block" "duplicate-code" "cp $model src/$package/planted_copy.py" "$gate"
 plant "file that is too long" "too-many-lines" "for i in \$(seq 310); do echo \"N\$i = \$i\"; done >> $model" "$gate"
 plant "code that never runs" "[Uu]nreachable" "printf '\n\ndef early(n: int) -> int:\n    \"\"\"Early.\"\"\"\n    return n\n    n = 2\n' >> $model" "$gate"
-plant "import across the boundary" "BROKEN" "swap $model 'from dataclasses' \$'import sqlite3\nfrom dataclasses'; printf '\n\ndef ident(conn: sqlite3.Connection) -> sqlite3.Connection:\n    \"\"\"Same.\"\"\"\n    return conn\n' >> $model" "$gate"
 plant "check switched off by a comment" "noqa" "echo 'X = 1  # noqa: F401' >> $model" "$gate"
 for comment in "ruff: noqa" "NOQA: S602" "pyright: ignore" "pyright: basic" "pylint: disable=all" "pragma no cover"; do
-  plant "check switched off by: # $comment" "model.py.*${comment%% *}" "echo 'X = 1  # $comment' >> $model" "$gate"
+  plant "check switched off by: # $comment" "planted.py.*${comment%% *}" "echo 'X = 1  # $comment' >> $model" "$gate"
 done
-plant "check switched off in a file not yet added" "new.py" "true" "echo 'X = 1  # noqa' > src/records/new.py; sh scripts/gate/suppressions.sh"
+plant "check switched off in a file not yet added" "planted_new.py" "true" "echo 'X = 1  # noqa' > src/$package/planted_new.py; sh scripts/gate/suppressions.sh"
 # Eight ways that let a deprecated call pass its test, one of them in the code itself. Each must be found: one match
 # alone would already turn the check red
-plant "deprecation errors switched off, in eight ways" "all eight refused" "printf '%s\n' '@pytest.mark.filterwarnings(\"ignore\")' 'warnings.filterwarnings(\"ignore\")' 'warnings.simplefilter(\"ignore\")' 'warnings.resetwarnings()' 'warnings.filters.clear()' 'config.addinivalue_line(\"filterwarnings\", \"ignore\")' '@pytest.mark.usefixtures(\"recwarn\")' > tests/test_off.py; echo 'with warnings.catch_warnings(action=\"ignore\"):' > src/records/off.py" \
-  "found=\$(sh scripts/gate/suppressions.sh) || [ \$(grep -cE '^(tests/test_|src/records/)off.py:' <<<\"\$found\") -ne 8 ] || echo all eight refused; exit 1"
+plant "deprecation errors switched off, in eight ways" "all eight refused" "printf '%s\n' '@pytest.mark.filterwarnings(\"ignore\")' 'warnings.filterwarnings(\"ignore\")' 'warnings.simplefilter(\"ignore\")' 'warnings.resetwarnings()' 'warnings.filters.clear()' 'config.addinivalue_line(\"filterwarnings\", \"ignore\")' '@pytest.mark.usefixtures(\"recwarn\")' > tests/planted/test_off.py; echo 'with warnings.catch_warnings(action=\"ignore\"):' > src/$package/off.py" \
+  "found=\$(sh scripts/gate/suppressions.sh) || [ \$(grep -cE '^(tests/planted/test_|src/$package/)off.py:' <<<\"\$found\") -ne 8 ] || echo all eight refused; exit 1"
 for config in ruff.toml .coveragerc pyrightconfig.json pytest.ini uv.toml .ignore; do
   plant "second settings file: $config" "$config" "touch $config; mkdir -p src/deep; echo > src/deep/$config" "$gate"
 done
 plant "second settings file in a folder with an umlaut" "second settings file: .*ruff.toml" "mkdir tests/prüf; echo 'lint.select = []' > tests/prüf/ruff.toml" "$gate"
-plant "type check switched off by a call" "model.py.*no_type_check" "printf '\n\n@no_type_check\ndef twice(n: int) -> str:\n    \"\"\"Double.\"\"\"\n    return 2 * n\n' >> $model; swap $model 'from dataclasses' \$'from typing import no_type_check\nfrom dataclasses'; ruff check -q --fix ." "$gate"
+plant "type check switched off by a call" "planted.py.*no_type_check" "printf '\n\n@no_type_check\ndef twice(n: int) -> str:\n    \"\"\"Double.\"\"\"\n    return 2 * n\n' >> $model; swap $model \$'\n\n\ndef ' \$'\n\nfrom typing import no_type_check\n\n\ndef '; ruff check -q --fix ." "$gate"
 plant "second Makefile, which make prefers" "second settings file: GNUmakefile" "echo 'include Makefile' > GNUmakefile" "$gate"
 plant "type errors excused by a baseline" "baseline.json" "printf '\n\ndef twice(n: int) -> str:\n    \"\"\"Double.\"\"\"\n    return 2 * n\n' >> $model; basedpyright --writebaseline || true; test -s .basedpyright/baseline.json" "$gate"
-plant "file hidden from the tools by .gitignore" "hides it from the tools" "echo 'src/records/new.py' >> .gitignore; echo 'import os' > src/records/new.py; git add -f src/records/new.py" "$gate"
+plant "file hidden from the tools by .gitignore" "hides it from the tools" "echo 'src/$package/planted_new.py' >> .gitignore; echo 'import os' > src/$package/planted_new.py; git add -f src/$package/planted_new.py" "$gate"
 # Workflows
 plant "outside text run in a workflow" "template-injection|potentially untrusted" "swap .github/workflows/ci.yml 'run: uv sync --locked' 'run: echo \"\${{ github.event.pull_request.title }}\"'" "$gate"
 plant "action without a fixed version" "unpinned-uses" "swap .github/workflows/ci.yml 'actions/checkout@' 'actions/checkout@v7 # '" "$gate"

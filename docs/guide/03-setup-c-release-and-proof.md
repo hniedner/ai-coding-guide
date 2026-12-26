@@ -144,13 +144,13 @@ Use this order for a large system: the gate and secret scan, then changed-line c
 
 ## C3. Prove the controls with planted faults
 
-**Make the proof a command, not a promise.** `make prove` clones the repository, plants one fault, runs the check and throws the clone away, once for each fault. Run it now and every quarter. After a change to the gate, CI runs it: now add the step that you left out in Setup A6. In the reference repository it plants 148 faults in about two minutes, and all are caught.
+**Make the proof a command, not a promise.** `make prove` clones the repository, plants one fault, runs the check and throws the clone away, once for each fault. Run it now and every quarter. After a change to the gate, CI runs it: now add the step that you left out in Setup A6. In the reference repository it plants 149 faults in about two minutes, and all are caught. All but two are planted in a small sample that the script adds to its clones, so they still work when your own code takes the place of the example. The two that are left are about the code itself: the permission check, and the import across a boundary.
 
 A fault counts as caught only if the command fails **and** its output names the planted reason. Without the second half, any broken tool looks like a working control.
 
 | Area | Planted fault | Must be stopped by |
 | --- | --- | --- |
-| Behaviour | Permission check reversed | Tests |
+| Behaviour | Permission check reversed, wrong result | Tests |
 | Behaviour | All tests deleted | Tests: “no tests ran” is a failure |
 | Behaviour | Failing test skipped, or marked as expected to fail | `ran.sh` |
 | Behaviour | Test that never ran: in a file or class that pytest does not know, or left out by a hook | `ran.sh` |
