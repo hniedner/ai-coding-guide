@@ -160,15 +160,36 @@ yours "import across the boundary" "BROKEN" "swap src/records/model.py 'from dat
   missed=$((missed + 1))
 }
 
-# Behaviour and tests
+# Behaviour and tests. A lowered limit goes unnoticed unless a fault lies between the old value and the new one. So the faults
+# for a limit miss it by the least the tool can tell. If you change a limit on purpose, change its fault too
 leak="swap $model '+= 1' '+= 2'"
 plant "wrong result" "a test failed|[0-9]+ failed" "$leak" "$gate"
 plant "all tests deleted" "no tests ran|No data was collected" "git rm -qr tests; mkdir tests; touch tests/conftest.py" "$gate"
 plant "new code without a test" "below 95%|95.0% not reached" "printf '\n\ndef twice(n: int) -> int:\n    \"\"\"Double.\"\"\"\n    if n:\n        return 2 * n\n    return 0\n' >> $model" "$gate"
-plant "one untested line in well tested code" "below 95%" "printf '\n\ndef twice(n: int) -> int:\n    \"\"\"Double.\"\"\"\n    return 2 * n\n' >> $model" "$gate"
+plant "one untested line of nineteen" "below 95%" "{ printf '\n\ndef count(n: int, stop: bool) -> int:\n    \"\"\"Count.\"\"\"\n'; for i in \$(seq 15); do echo '    n += 1'; done; printf '    if stop:\n        return 0\n    return n\n'; } >> $model; swap $tests 'import spread' 'import count, spread'; printf '\n\ndef test_count():\n    assert count(0, False) == 15\n' >> $tests" "$gate"
+# Old code is not in the comparison of the changed lines, so only the total can notice it. How much is missing depends on how
+# much code there is, so it is worked out from the report of the clean run
+short() { # short lines|branches: a module, and for branches its test, that bring the total coverage just below 95%
+  python -c 'import pathlib, re, sys
+head = pathlib.Path(sys.argv[2]).read_text(encoding="utf-8").split("<packages>")[0]
+seen = {name: int(value) for name, value in re.findall(r"(lines-valid|lines-covered|branches-valid|branches-covered)=.(\d+)", head)}
+valid, covered = seen["lines-valid"] + seen["branches-valid"], seen["lines-covered"] + seen["branches-covered"]
+print("\"\"\"Old code.\"\"\"\n\n\ndef old(n: int) -> int:\n    \"\"\"Old.\"\"\"")
+if sys.argv[1] == "lines":  # one covered line, and as many that no test reaches as it takes
+    print("    n += 1\n" * (int((covered + 1) / 0.95 - valid - 1) + 1))
+else:  # each pair of lines is covered, and one of its two branches is not
+    print("    if n:\n        n += 1\n" * (int((covered + 2 - 0.95 * (valid + 2)) / 0.8) + 1) + "    return n")' "$1" "$work/clean/coverage.xml"
+}
+export -f short
+export work
+plant "old code without a test, just below the total" "95.0% not reached" "short lines > src/$package/planted_old.py; printf 'import $package.planted_old\n' > tests/planted/test_old.py" "make test"
+plant "branches without a test, just below the total" "95.0% not reached" "short branches > src/$package/planted_old.py; printf 'from $package.planted_old import old\n\n\ndef test_old():\n    assert old(1) > 1\n' > tests/planted/test_old.py" "make test"
 plant "new code hidden from coverage" "not in the coverage report" "swap pyproject.toml 'omit = [' 'omit = [\"src/$package/planted_new.py\", ' || swap pyproject.toml '[tool.coverage.run]' \$'[tool.coverage.run]\nomit = [\"src/$package/planted_new.py\"]'; printf '\"\"\"New.\"\"\"\n\n\ndef twice(n: int) -> int:\n    \"\"\"Double.\"\"\"\n    return 2 * n\n' > src/$package/planted_new.py" "$gate"
 plant "failing test marked as expected to fail" "expected to fail" "swap $tests '== [3, 2, 2]' '== [9]'; swap $tests \$'\ndef test_' \$'\n@pytest.mark.xfail(strict=False)\ndef test_'; ruff check -q --fix .; ruff format -q ." "$gate"
 plant "failing test skipped while it runs" "was skipped" "printf '\n\ndef test_later():\n    pytest.skip(\"later\")\n    raise AssertionError\n' >> $tests" "$gate"
+plant "test that passes although it is marked as failing" "XPASS\(strict\)" "swap $tests \$'\ndef test_' \$'\n@pytest.mark.xfail\ndef test_'" "$gate"
+plant "test with a mark that nobody declared" "'slwo' not found" "swap $tests \$'\ndef test_' \$'\n@pytest.mark.slwo\ndef test_'" "$gate"
+plant "setting of pytest that does not exist" "Unknown config option: test_paths" "swap pyproject.toml '[tool.pytest.ini_options]' \$'[tool.pytest.ini_options]\ntest_paths = [\"tests\"]'" "$gate"
 # A run that ends early or says that all is well: the report counts, not the exit code
 plant "failing tests behind an exit code of success" "a test failed" "$leak; printf '\n\ndef test_z_last(request):\n    request.config.add_cleanup(lambda: __import__(\"os\")._exit(0))\n' >> $tests; ruff format -q tests" "$gate"
 plant "reports of an earlier run" "no test report" "cp '$work/clean/tests.xml' '$work/clean/coverage.xml' .; printf '\n\ndef test_a_first():\n    __import__(\"os\")._exit(0)\n' >> $tests" "$gate"
@@ -186,6 +207,7 @@ plant "hooks that change a result, in four spellings" "all four refused" "printf
   "found=\$(sh scripts/gate/suppressions.sh) || [ \$(grep -c '^$hooks:' <<<\"\$found\") -ne 4 ] || echo all four refused; exit 1"
 plant "failure in a thread" "PytestUnhandledThreadExceptionWarning" "printf '\n\ndef test_in_a_thread():\n    thread = threading.Thread(target=pytest.fail)\n    thread.start()\n    thread.join()\n' >> $tests; swap $tests 'import sys' \$'import sys\nimport threading'" "$gate"
 plant "test that awaits nothing" "never awaited" "printf '\n\ndef test_without_await():\n    async def check():\n        raise AssertionError\n\n    check()\n' >> $tests" "$gate"
+plant "failure while an object is deleted" "PytestUnraisableExceptionWarning" "printf '\n\nclass Broken:\n    def __del__(self):\n        raise AssertionError\n\n\ndef test_deleted():\n    Broken()\n' >> $tests" "$gate"
 plant "module that stands in for pytest" "[0-9]+ failed" "$leak; echo 'raise SystemExit(0)' > pytest.py; ruff check -q --fix .; ruff format -q ." "$gate"
 allow "ordinary fixtures, hooks and plugins of tests" "ordinary tests passed" "printf 'import pytest\n\n\n@pytest.fixture(\n    autouse=True,\n)\ndef test_region(monkeypatch, request):\n    monkeypatch.setenv(\"REGION\", request.node.name)\n\n\ndef pytest_configure(config):\n    config.addinivalue_line(\"markers\", \"slow: takes long\")\n\n\ndef pytest_collection_modifyitems(items):\n    items[0].add_marker(\"slow\")\n' > $hooks; printf '* text=auto\n*.py diff=python\n' > .gitattributes; echo 'X = 1' >> $model; swap $tests 'import pytest' \$'import pytest\nimport pytest_cov'; printf '\n\nclass TestPlugin:\n    def test_it_is_there(self):\n        assert pytest_cov.__version__\n' >> $tests; ruff check -q --fix .; ruff format -q ." \
   "$gate && { echo ordinary tests passed; exit 1; }"
@@ -203,13 +225,48 @@ for kind in PendingDeprecationWarning FutureWarning; do # some libraries announc
 done
 # Code
 plant "wrong return type" "reportReturnType" "printf '\n\ndef twice(n: int) -> str:\n    \"\"\"Double.\"\"\"\n    return 2 * n\n' >> $model" "$gate"
+plant "parameter without a type" "reportMissingParameterType" "printf '\n\ndef same(n) -> None:\n    \"\"\"Same.\"\"\"\n    del n\n' >> $model" "$gate"
+# Once in the code and once in the tests, which have exceptions of their own
+{ printf '"""One finding for each family of lint rules."""\n\n# A comment of 101 characters: %070d\n' 0; cat <<'EOF'; } >"$work/many.py"
+from typing import List
+import os
+
+NAMES: List[str] = []
+DIGIT = "\d"
+
+
+def many(first, unused, items=[]):
+    """Many."""
+    first = first
+    if first == None:
+        print("one")
+    if items:
+        return True
+    return False
+
+
+def knot(n: int) -> str:
+    """Knot."""
+    for i in range(n):
+        if i > n:
+            if i < n:
+                if i:
+                    if n:
+                        n += i
+    return "/tmp/planted"
+EOF
+plant "each family of lint rules, in code and in tests" "all thirteen, twice" "cp '$work/many.py' src/$package/planted_many.py; cp '$work/many.py' tests/planted/many.py" \
+  "found=\$(RUFF_OUTPUT_FORMAT=concise $gate 2>&1); for file in src/$package/planted_many.py tests/planted/many.py; do for rule in E501 E711 W605 F401 I001 UP035 B006 SIM103 S108 C901 PLW0127 T201 ARG001; do grep -q \"^\$file:.* \$rule \" <<<\"\$found\" || { echo \"no \$rule in \$file\"; exit 1; }; done; done; echo all thirteen, twice; exit 1"
 plant "shell call with outside text" "S602" "printf '\"\"\"Run.\"\"\"\n\nimport subprocess\n\n\ndef run(cmd: str) -> int:\n    \"\"\"Run.\"\"\"\n    return subprocess.call(cmd, shell=True)\n' > src/$package/planted_new.py" "$gate"
 plant "tangled function" "C901" "printf '\n\ndef knot(n: int) -> int:\n    \"\"\"Knot.\"\"\"\n    for i in range(n):\n        if i > 1:\n            if i > 2:\n                if i > 3:\n                    if i > 4:\n                        n += i\n    return n\n' >> $model" "$gate"
-plant "function that is too long" "PLR0915" "{ printf '\n\ndef steps(n: int) -> int:\n    \"\"\"Count.\"\"\"\n'; for i in \$(seq 31); do echo '    n += 1'; done; echo '    return n'; } >> $model" "$gate"
+plant "function that is too long" "PLR0915" "{ printf '\n\ndef steps(n: int) -> int:\n    \"\"\"Count.\"\"\"\n'; for i in \$(seq 30); do echo '    n += 1'; done; echo '    return n'; } >> $model" "$gate"
 plant "badly formatted file" "would be reformatted" "echo 'X  =  1' >> $model" "$gate"
 plant "conflict marker left behind" "<<<<<<<" "echo '<<<<<<< HEAD' >> README.md" "$gate"
-plant "copied block" "duplicate-code" "cp $model src/$package/planted_copy.py" "$gate"
-plant "file that is too long" "too-many-lines" "for i in \$(seq 310); do echo \"N\$i = \$i\"; done >> $model" "$gate"
+block() { printf '"""%s."""\n\n\ndef %s(n: int) -> int:\n    """Count."""\n' "$1" "$1"; for i in 1 2 3 4 5 6 7 8; do echo "    n += $i"; done; printf '    return n\n'; } # 9 lines alike: pylint reports what is longer than its limit
+export -f block
+plant "copied block" "duplicate-code" "block one > src/$package/planted_one.py; block two > src/$package/planted_two.py" "$gate"
+plant "file that is too long, in code" "planted.py:.*too-many-lines" "for i in \$(seq \$((301 - \$(wc -l < $model)))); do echo \"N\$i = \$i\"; done >> $model" "$gate"
+plant "file that is too long, in tests" "test_planted.py:.*too-many-lines" "printf '\n\n' >> $tests; for i in \$(seq \$((301 - \$(wc -l < $tests)))); do echo \"N\$i = \$i\"; done >> $tests" "$gate"
 plant "code that never runs" "[Uu]nreachable" "printf '\n\ndef early(n: int) -> int:\n    \"\"\"Early.\"\"\"\n    return n\n    n = 2\n' >> $model" "$gate"
 plant "check switched off by a comment" "noqa" "echo 'X = 1  # noqa: F401' >> $model" "$gate"
 for comment in "ruff: noqa" "NOQA: S602" "pyright: ignore" "pyright: basic" "pylint: disable=all" "pragma no cover"; do

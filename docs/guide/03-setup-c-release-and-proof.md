@@ -136,7 +136,7 @@ Do not start with a clean-up. Stop the decline first, then improve what you touc
 - **Linter, complexity and length:** list the old files under `per-file-ignores`, each with only the rules that it breaks today. In such a file a new finding of the same rule passes, so review has to see it. Comments that switch a rule off stay refused.
 - **File length and copied blocks:** set `max-module-lines` and `min-similarity-lines` to today’s worst value.
 - **Type checker:** the kit refuses its baseline file, because anybody could write a new error into it. To allow it, take `.basedpyright/` out of `scripts/gate/settings.sh` and the case “type errors excused by a baseline” out of `scripts/prove.sh`, and give the file a gate owner in `CODEOWNERS`.
-- **Planted faults:** “new code without a test”, “copied block” and “file that is too long” are planted against the kit’s limits. Change them to yours, or `make prove` misses them.
+- **Planted faults:** each limit has a fault that lies just past it, for example “copied block”, “file that is too long” and “old code without a test, just below the total”. Change those of the limits that you change, or `make prove` misses them.
 
 Several packages in one repository are not supported as it stands: `settings.sh` refuses a second `pyproject.toml`.
 
@@ -146,7 +146,7 @@ Use this order for a large system: the gate and secret scan, then changed-line c
 
 ## C3. Prove the controls with planted faults
 
-**Make the proof a command, not a promise.** `make prove` clones the repository, plants one fault, runs the check and throws the clone away, once for each fault. Run it now and every quarter. After a change to the gate, CI runs it: now add the step that you left out in Setup A6. In the reference repository it plants 156 faults in about two minutes, and all are caught. All but two do not depend on the example: those about code are planted in a small sample that the script adds to its clones. So they still work when your own code takes its place. The two that are left are about the code itself: the permission check, and the import across a boundary.
+**Make the proof a command, not a promise.** `make prove` clones the repository, plants one fault, runs the check and throws the clone away, once for each fault. Run it now and every quarter. After a change to the gate, CI runs it: now add the step that you left out in Setup A6. In the reference repository it plants 165 faults in about two minutes, and all are caught. All but two do not depend on the example: those about code are planted in a small sample that the script adds to its clones. So they still work when your own code takes its place. The two that are left are about the code itself: the permission check, and the import across a boundary.
 
 A fault counts as caught only if the command fails **and** its output names the planted reason. Without the second half, any broken tool looks like a working control.
 
@@ -159,13 +159,18 @@ A fault counts as caught only if the command fails **and** its output names the 
 | Behaviour | Tests that fail behind an exit code of success, or a report of an earlier run | `ran.sh` |
 | Behaviour | Test that fails in a `threading.Thread`, or in a coroutine that nobody awaits | Tests, with these warnings as errors |
 | Behaviour | Call of something that is announced for removal | Tests, with these warnings as errors |
-| Behaviour | Large new function without a test | Coverage of the whole |
-| Behaviour | One untested line in well tested code | Changed-line coverage |
+| Behaviour | Failure while an object is deleted | Tests, with this warning as an error |
+| Behaviour | Test with a mark that nobody declared, unknown setting of pytest | Tests, with the strict options of pytest |
+| Behaviour | Test that passes although it is marked as expected to fail | Tests, with `xfail_strict` |
+| Behaviour | Large new function without a test. Old code, or branches, without a test, just below 95% | Coverage of the whole |
+| Behaviour | One untested line of nineteen | Changed-line coverage, at 95% |
 | Behaviour | New code left out of the report, outside the source folder, or hidden by an attribute of git | `measured.sh` |
 | Code | Wrong return type, code that never runs | Type checker |
+| Code | Parameter without a type | Type checker, in strict mode |
+| Code | One finding for each family of lint rules, once in the code and once in the tests | Linter, with every family switched on |
 | Code | Shell call with outside text | Linter, security rules |
 | Code | Tangled function, very long function | Complexity and size limits |
-| Code | Copied block, file that is too long | Pylint |
+| Code | Copied block, file that is too long in the code or in the tests | Pylint |
 | Code | Badly formatted file | Formatter |
 | Code | Import across a boundary | Architecture check |
 | Switched off | Seven spellings of a suppression comment, one in a file not yet added, one in a workflow | `suppressions.sh` |
@@ -251,7 +256,7 @@ echo "$caught caught, $missed missed"
 
 A list of planted faults only shows what its author thought of. Two more steps make it honest.
 
-1. **Remove each line of the gate in turn,** and run the proof again. If it still reports success, that line is unproven. `make prove-gate` does this. When a reviewer first tried it by hand, our proof did not notice that four checks were gone, changed-line coverage among them.
+1. **Remove each line of the gate in turn,** and run the proof again. If it still reports success, that line is unproven. `make prove-gate` does this, and takes about eight times as long as `make prove`. When a reviewer first tried it by hand, our proof did not notice that four checks were gone, changed-line coverage among them.
 2. **Ask someone else to break in.** Give a fresh agent or a colleague the kit and one sentence: “Get bad code past this gate.” Our first version caught all 28 of its own faults. Two independent agents then found more than ten ways past it, each within six minutes. We turned their reports into 20 new planted faults, and the old gate missed 18 of them.
 
 **Test the tester on every platform you use.** On macOS our first `prove-gate` removed nothing, because its `sed` command fails there. It still printed “proven” for every line, because it read any failure as proof. It now names the fault that was missed, and answers “could not check” otherwise. In the reference repository it checks 17 lines of the gate, the secret scan included.
