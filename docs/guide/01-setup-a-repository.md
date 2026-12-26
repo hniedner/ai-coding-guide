@@ -512,7 +512,16 @@ jobs:
 
 **Why `make gate` itself, with `--keep-going`?** A check that you add to `gate` then runs here too. Without the flag, `make` stops at the first failure, and a badly formatted file hides a failing test. The secret scan comes first, because the tests are code of the change: once they have run, they could have changed the scanner.
 
-**Why prove the gate again?** Somebody can take a check out of the `Makefile`, and the gate stays green. The planted faults of Setup C3 notice it, so CI plants them when a file of the gate changes. Until you have them, leave this step out. It has a job of its own, so that it reports also when the gate is red. The list of these files is the gate section of `CODEOWNERS` (A7), as it was before the change. This does not replace the gate owner: a pull request that weakens the gate and its proof together can be green, and a new check without a planted fault is unproven. The proof notices a lowered limit only if a planted fault lies between the old value and the new one. In the kit there is one just past every limit of the gate, and one for each family of lint rules. It cannot notice a single rule that is switched off, a new exception for one file, a new word in `stopwords` of the secret scan, or a change of the wait for new packages, of the wanted version of `uv` or of the Python version. So the gate owner reads every changed number and every removed rule, also when `gate` is green.
+**Why prove the gate again?** Somebody can take a check out of the `Makefile`, and the gate stays green. The planted faults of Setup C3 notice it, so CI plants them when a file of the gate changes. Until you have them, leave this step out. It has a job of its own, so that it reports also when the gate is red. The list of these files is the gate section of `CODEOWNERS` (A7), as it was before the change. This does not replace the gate owner: a pull request that weakens the gate and its proof together can be green, and a new check without a planted fault is unproven.
+
+**What the proof does not notice.** It notices a lowered limit only if a planted fault lies between the old value and the new one. In the kit there is one just past every limit of the gate, and one for each family of lint rules. These changes, for example, can still pass:
+
+- a single lint rule that is switched off
+- a new exception: for a file, for a warning, or a word in `stopwords` of the secret scan
+- a module taken out of the import contract, or a word taken out of a search in `scripts/gate`
+- a shorter wait for new packages, another version of `uv` or of Python
+
+So the gate owner reads every changed line in the files of the gate, also when `gate` is green.
 
 **Why the check on the target branch?** A pull request into another branch is compared with that branch only. If it is later pointed at `main`, its green result would cover just the last part of the change.
 

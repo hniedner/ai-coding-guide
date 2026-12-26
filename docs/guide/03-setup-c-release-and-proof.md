@@ -162,7 +162,7 @@ A fault counts as caught only if the command fails **and** its output names the 
 | Behaviour | Failure while an object is deleted | Tests, with this warning as an error |
 | Behaviour | Test with a mark that nobody declared, unknown setting of pytest | Tests, with the strict options of pytest |
 | Behaviour | Test that passes although it is marked as expected to fail | Tests, with `xfail_strict` |
-| Behaviour | Large new function without a test. Old code, or branches, without a test, just below 95% | Coverage of the whole |
+| Behaviour | Large new function without a test. Old code or branches without a test, so that the total falls just below the limit | Coverage of the whole |
 | Behaviour | One untested line of nineteen | Changed-line coverage, at 95% |
 | Behaviour | New code left out of the report, outside the source folder, or hidden by an attribute of git | `measured.sh` |
 | Code | Wrong return type, code that never runs | Type checker |

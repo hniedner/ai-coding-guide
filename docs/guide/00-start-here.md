@@ -80,10 +80,10 @@ Set it on the issue. Any **yes** in the first row makes the change critical. Whe
 | 1. Issue | Approve one example, the failure cases and what is out of scope | Draft, ask for gaps | A testable request |
 | 2. Plan | Read one page, decide on objections | Look up the practice, write the plan, a second one attacks it | An agreed approach |
 | 3. Build | Read the first test and the first diff | One session writes the tests, another the code, then `make gate` | A green pull request |
-| 4. Review | Somebody who did not direct the work reads the issue, the evidence, then the code | A fresh one looks for faults | Findings, each fixed or rejected |
+| 4. Review | Somebody who did not direct the work reads the issue, then the evidence, then the code | A fresh one looks for faults | Findings, each fixed or rejected |
 | 5. Merge | The same person accepts by name, and watches `main` | Nothing | A record of who knew what |
 
-Leave out step 2 for low risk, but look how far the change reaches before the first edit ([SOP-02](04-sop-01-03-plan.md)). Add a security reviewer, a second reader and SOP-03 for critical risk. Setup B4 names the other changes that need the security reviewer.
+Leave out step 2 for low risk, but look how far the change reaches before the first edit ([SOP-02](04-sop-01-03-plan.md)). Add a security reviewer, a second reader and SOP-03 for critical risk. Setup B4 names the other changes that need the security reviewer. If you work alone, let an agent review, take a break of a few hours, and then do steps 4 and 5 yourself. For a critical change, ask a second person ([SOP-07](06-sop-07-review-and-merge.md), “Exceptions”).
 
 **A small correction has a shorter way.** It corrects the wording of a text: no code, no test, no rule, command, number or claim, and no file that `CODEOWNERS` lists as part of the gate. It needs an issue, where one line is enough, a green gate, and a person who did not write it and reads all of it. It needs no review by an agent, and no “In production” and “Undo” in the pull request. When in doubt, it is not a small correction.
 
@@ -117,7 +117,7 @@ Treat every bold entry as a proof you still owe yourself.
 - **That an error is reported.** Code that turned a failure of the database into an empty list passed, because a test had run its lines ([Standards](09-standards.md), “Errors and limits”).
 - **That every read asks for permission.** A new function that read past the permission check passed, with an ordinary test. Only a test for exactly that, or a reader, finds it ([Standards](09-standards.md), “Secure code”).
 - **That no secret is in it.** A simple password in the address of a database passed ([Setup A5](01-setup-a-repository.md)).
-- **That the limits are still the same.** With the limit for coverage lowered from 95 to 50, the gate was green. CI then plants the faults again and notices this one, but not every change, for example a single rule that is switched off. So an owner of the gate reads each changed number and each removed rule in the settings ([Setup A6 and A7](01-setup-a-repository.md)).
+- **That the limits are still the same.** With the limit for coverage lowered from 95 to 50, the gate was green. CI then plants the faults again and notices this one, but not every change, for example a single rule that is switched off. So an owner of the gate reads each changed line in its files ([Setup A6 and A7](01-setup-a-repository.md)).
 - **That each package it uses is declared.** An import of a package that only the tools bring passed ([record 001](https://github.com/hniedner/ai-coding-guide/blob/main/docs/decisions/001-foundations.md)).
 - **That the commit is complete.** The gate runs in your folder, so a new file that you forgot to add to git is there. CI sees only what you committed. Look at `git status` ([SOP-06](05-sop-04-06-build.md)).
 - **That it looked everywhere.** [Setup A3](01-setup-a-repository.md) names three more gaps, “What the gate does not see”: a failure in a thread pool, one side of a condition on one line, and a Python script whose name does not end in `.py`. [Issue 81](https://github.com/hniedner/ai-coding-guide/issues/81) is about closing them.
