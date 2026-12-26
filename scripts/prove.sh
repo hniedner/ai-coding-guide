@@ -261,7 +261,7 @@ plant "each family of lint rules, in code and in tests" "all thirteen, twice" "c
 plant "shell call with outside text" "S602" "printf '\"\"\"Run.\"\"\"\n\nimport subprocess\n\n\ndef run(cmd: str) -> int:\n    \"\"\"Run.\"\"\"\n    return subprocess.call(cmd, shell=True)\n' > src/$package/planted_new.py" "$gate"
 plant "tangled function" "C901" "printf '\n\ndef knot(n: int) -> int:\n    \"\"\"Knot.\"\"\"\n    for i in range(n):\n        if i > 1:\n            if i > 2:\n                if i > 3:\n                    if i > 4:\n                        n += i\n    return n\n' >> $model" "$gate"
 plant "function that is too long" "PLR0915" "{ printf '\n\ndef steps(n: int) -> int:\n    \"\"\"Count.\"\"\"\n'; for i in \$(seq 30); do echo '    n += 1'; done; echo '    return n'; } >> $model" "$gate"
-plant "badly formatted file" "would be reformatted" "echo 'X  =  1' >> $model" "$gate"
+plant "badly formatted files, in code and in tests" "2 files would be reformatted" "echo 'X  =  1' >> $model; echo 'X  =  1' >> $tests" "$gate"
 plant "conflict marker left behind" "<<<<<<<" "echo '<<<<<<< HEAD' >> README.md" "$gate"
 block() { printf '"""%s."""\n\n\ndef %s(n: int) -> int:\n    """Count."""\n' "$1" "$1"; for i in 1 2 3 4 5 6 7 8; do echo "    n += $i"; done; printf '    return n\n'; } # 9 lines alike: pylint reports what is longer than its limit
 export -f block
@@ -315,6 +315,7 @@ allow "change that leaves the gate alone" "no proof needed" "echo 'More.' >> REA
 plant "token in code" "leaks found" "echo 'TOKEN = \"$token\"' >> $model" "$secrets"
 plant "token in a commit message" "leaks found" "git commit -q --allow-empty -m 'use $token'" "$secrets"
 plant "token in a file marked -diff" "leaks found" "echo 'data.txt -diff' > .gitattributes; echo '$token' > data.txt" "$secrets"
+plant "token excused by a comment" "leaks found" "echo 'TOKEN = \"$token\"  # gitleaks:allow' >> $model" "$secrets"
 plant "secret rules emptied by a settings file" "not allowed" "printf 'title = \"none\"\n' > .gitleaks.toml; echo '$token' >> README.md" "$secrets"
 plant "secret that only a rule for its file type finds" "leaks found" "printf 'administrator_login_password = \"Xk29dkQz8Lw0pT\"\n' > main.tf" "$secrets"
 plant "password in the address of a database" "leaks found" "echo 'postgresql://app:${token:4:9}@db.example.com/records' > notes.md" "$secrets"

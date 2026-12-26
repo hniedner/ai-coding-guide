@@ -62,7 +62,7 @@ packages, and removes the wait of seven days for new releases from `uv.lock`. If
 2. Commit a change, then `make gate BASE=HEAD~1` compares with the commit before it and runs every check. For several
    commits, name the one before the first. With nothing to compare, the secret scan answers "could not check" and fails:
    that is intended. `make audit` checks the packages.
-3. `make prove` plants 165 faults in throwaway clones, and requires the right check to catch each one (about two minutes).
+3. `make prove` plants 166 faults in throwaway clones, and requires the right check to catch each one (about two minutes).
    Twenty-three more cases must pass: ordinary fixtures, hooks and plugins of tests, the tests on a computer without a
    locale, a change that leaves the gate alone, addresses whose password is only an example, a package that the audit cannot
    know and names,

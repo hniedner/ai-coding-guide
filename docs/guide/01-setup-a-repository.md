@@ -514,10 +514,10 @@ jobs:
 
 **Why prove the gate again?** Somebody can take a check out of the `Makefile`, and the gate stays green. The planted faults of Setup C3 notice it, so CI plants them when a file of the gate changes. Until you have them, leave this step out. It has a job of its own, so that it reports also when the gate is red. The list of these files is the gate section of `CODEOWNERS` (A7), as it was before the change. This does not replace the gate owner: a pull request that weakens the gate and its proof together can be green, and a new check without a planted fault is unproven.
 
-**What the proof does not notice.** It notices a lowered limit only if a planted fault lies between the old value and the new one. In the kit there is one just past every limit of the gate, and one for each family of lint rules. These changes, for example, can still pass:
+**What the proof does not notice.** It notices a lowered limit only if a planted fault lies between the old value and the new one. In the kit there is one just past each number that limits the gate, and one for each family of lint rules. These changes, for example, can still pass:
 
-- a single lint rule that is switched off
-- a new exception: for a file, for a warning, or a word in `stopwords` of the secret scan
+- a single lint rule that is switched off, or an option that makes a tool milder
+- a new exception: for a file, for a warning, for a kind of line in the coverage, or a word in `stopwords` of the secret scan
 - a module taken out of the import contract, or a word taken out of a search in `scripts/gate`
 - a shorter wait for new packages, another version of `uv` or of Python
 

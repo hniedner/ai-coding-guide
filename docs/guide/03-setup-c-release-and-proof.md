@@ -146,7 +146,7 @@ Use this order for a large system: the gate and secret scan, then changed-line c
 
 ## C3. Prove the controls with planted faults
 
-**Make the proof a command, not a promise.** `make prove` clones the repository, plants one fault, runs the check and throws the clone away, once for each fault. Run it now and every quarter. After a change to the gate, CI runs it: now add the step that you left out in Setup A6. In the reference repository it plants 165 faults in about two minutes, and all are caught. All but two do not depend on the example: those about code are planted in a small sample that the script adds to its clones. So they still work when your own code takes its place. The two that are left are about the code itself: the permission check, and the import across a boundary.
+**Make the proof a command, not a promise.** `make prove` clones the repository, plants one fault, runs the check and throws the clone away, once for each fault. Run it now and every quarter. After a change to the gate, CI runs it: now add the step that you left out in Setup A6. In the reference repository it plants 166 faults in about two minutes, and all are caught. All but two do not depend on the example: those about code are planted in a small sample that the script adds to its clones. So they still work when your own code takes its place. The two that are left are about the code itself: the permission check, and the import across a boundary.
 
 A fault counts as caught only if the command fails **and** its output names the planted reason. Without the second half, any broken tool looks like a working control.
 
@@ -171,7 +171,7 @@ A fault counts as caught only if the command fails **and** its output names the 
 | Code | Shell call with outside text | Linter, security rules |
 | Code | Tangled function, very long function | Complexity and size limits |
 | Code | Copied block, file that is too long in the code or in the tests | Pylint |
-| Code | Badly formatted file | Formatter |
+| Code | Badly formatted file, in the code and in the tests | Formatter |
 | Code | Import across a boundary | Architecture check |
 | Switched off | Seven spellings of a suppression comment, one in a file not yet added, one in a workflow | `suppressions.sh` |
 | Switched off | Deprecation errors switched off in a test or in the code, in eight ways | `suppressions.sh` |
@@ -192,6 +192,7 @@ A fault counts as caught only if the command fails **and** its output names the 
 | Workflow | Job that is allowed to fail | `suppressions.sh` |
 | Secret | Token in code, in a message, in a file marked `-diff` | Secret scan as text |
 | Secret | Password that only a rule for its file type finds | Secret scan in git mode |
+| Secret | Token that a comment excuses | Secret scan, which ignores such comments |
 | Secret | Password in the address of a database | The kit’s own rule, `secrets.toml` |
 | Secret | Settings file that empties the rules | `secrets.sh` |
 | Could not check | Empty commit range, no git repository | The scripts themselves, with exit code 2 |
