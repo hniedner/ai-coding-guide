@@ -15,7 +15,7 @@ of the guide as working files, around a small Python example. It needs no partic
 | An engineer | [The shortest safe path](00-start-here.md#the-shortest-safe-path-for-a-standard-change), one table from issue to merge |
 
 **What it costs to begin:** the [Pilot plan](14-pilot-plan.md) has a list of first steps that we estimate at one day for one
-engineer.
+engineer, without the first real change. The [Executive summary](13-executive-summary.md) says what else it costs.
 
 **What is not proven:** no team has piloted the procedures as a whole, and the kit has run with Python only.
 [What has been tested](00-start-here.md#what-has-been-tested) has the full list.
@@ -24,10 +24,10 @@ engineer.
 
 | Part | Content |
 | --- | --- |
-| [Start here](00-start-here.md) | What the guide is, the shortest safe path, risk levels, and what has been tested |
+| [Start here](00-start-here.md) | What the guide is, the shortest safe path, risk levels, what has been tested, and what a green gate does not tell you |
 | [Setup A: Repository](01-setup-a-repository.md) | One gate command, CI, branch rule, secrets and packages |
-| [Setup B: Agents](02-setup-b-agents.md) | Isolation, permissions, the guard hook, instructions and reviewer agents |
-| [Setup C: Release and proof](03-setup-c-release-and-proof.md) | Release pipeline, existing code, and planted faults that prove the gate |
+| [Setup B: Agents](02-setup-b-agents.md) | Isolation, permissions, a guard that stops forbidden commands, instructions and reviewer agents |
+| [Setup C: Release and proof](03-setup-c-release-and-proof.md) | Release pipeline, existing code, and planted faults: deliberate mistakes that prove the gate |
 | [SOP 01–03: Plan](04-sop-01-03-plan.md) | Issue, plan and challenge, decision |
 | [SOP 04–06: Build](05-sop-04-06-build.md) | Agent session, test-first build, the gate |
 | [SOP 07: Review and merge](06-sop-07-review-and-merge.md) | Agent review, human review, merge |

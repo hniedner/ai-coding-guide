@@ -118,7 +118,8 @@ Do this in one pull request of its own.
    "COULD NOT PLANT". CI runs it too, because this pull request changes the settings.
 
 The other faults need no change, as long as you keep the limits and the rules in `pyproject.toml`. If you change or add one,
-`make prove` names the faults that no longer fit: change those. If your code needs `sqlparse`, as Django does, plant an old
+`make prove` names the faults that no longer fit: change those. It does not notice every lowered limit, for example a lower
+`fail_under`. If your code needs `sqlparse`, as Django does, plant an old
 version of another package in the cases "package with a known vulnerability".
 
 The faults about code are planted in a small sample, a module `planted.py` and its test, which only the throwaway copies of

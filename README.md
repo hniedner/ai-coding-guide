@@ -18,7 +18,7 @@ Created with AI assistance, under the supervision, guidance and direction of R. 
 
 | You are | Read first | It answers |
 | --- | --- | --- |
-| A sponsor or manager | [Executive summary](docs/guide/13-executive-summary.md) | What this is worth, and what it does not promise |
+| A sponsor or manager | [Executive summary](docs/guide/13-executive-summary.md) | What it costs, what has been shown, and what it does not promise |
 | A tech lead | [Make a copy your own](docs/adopting.md) if you use Python. Otherwise [Setup A](docs/guide/01-setup-a-repository.md), then B and C | How to set up a repository in which agents can work safely |
 | An engineer | [The shortest safe path](docs/guide/00-start-here.md#the-shortest-safe-path-for-a-standard-change) | How to bring one change from issue to merge |
 
@@ -57,8 +57,10 @@ your own code. The full table is in [Roles and reliance](docs/guide/10-roles-and
 
 - Every planted fault is caught, on Linux and on macOS. Each line of the gate was taken out once, and `make prove` turned
   red every time.
-- Independent agents attacked the gate, and each got past it. Their ways in are closed, and are planted faults now,
-  except those that only a person who reads the change can see.
+- Agents that had not written the gate attacked it, and each got past it. Most of their ways in are closed, and are
+  planted faults now. [Setup A3 to A5](docs/guide/01-setup-a-repository.md) name open ones, for example under "What the
+  gate does not see". There it takes a person who reads the change. All were models of the family that drafted the
+  guide, so they may share its blind spots.
 
 **Not shown yet:**
 
@@ -67,7 +69,8 @@ your own code. The full table is in [Roles and reliance](docs/guide/10-roles-and
 - The kit has run with Python only, and not on Windows.
 
 The numbers, with dates and limits, are in
-[What has been tested](docs/guide/00-start-here.md#what-has-been-tested).
+[What has been tested](docs/guide/00-start-here.md#what-has-been-tested). Below them stands
+[what a green gate does not tell you](docs/guide/00-start-here.md#what-a-green-gate-does-not-tell-you).
 
 ## Try it
 
