@@ -313,7 +313,7 @@ plant "lockfile that CI does not audit" "make audit" "echo '# changed' >> uv.loc
 allow "change that leaves the gate alone" "no proof needed" "echo 'More.' >> README.md" "$make; $proof && { echo no proof needed; exit 1; }"
 # Secrets
 plant "token in code" "leaks found" "echo 'TOKEN = \"$token\"' >> $model" "$secrets"
-plant "token in a commit message" "leaks found" "git commit -q --allow-empty -m 'use $token'" "$secrets"
+plant "token in a commit message" "leaks found" "git commit -q --allow-empty -m 'use $token # gitleaks:allow'" "$secrets"
 plant "token in a file marked -diff" "leaks found" "echo 'data.txt -diff' > .gitattributes; echo '$token' > data.txt" "$secrets"
 plant "token excused by a comment" "leaks found" "echo 'TOKEN = \"$token\"  # gitleaks:allow' >> $model" "$secrets"
 plant "secret rules emptied by a settings file" "not allowed" "printf 'title = \"none\"\n' > .gitleaks.toml; echo '$token' >> README.md" "$secrets"
