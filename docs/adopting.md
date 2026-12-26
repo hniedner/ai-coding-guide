@@ -38,10 +38,14 @@ The code needs Python 3.12 or later. `uv` uses 3.13 (`.python-version`) and down
 Run `uv --version` first. It must say 0.11.32 or a later 0.11 release. If it says anything else, install one that fits:
 
 ```bash
-uv tool install 'uv>=0.11.32,<0.12'          # if it says that the executable already exists: add --force
-export PATH="$(uv tool dir --bin):$PATH"     # for this terminal. For every terminal, add it to the settings of your shell
-uv --version                                 # must now say 0.11.32 or a later 0.11 release
+uv tool install 'uv>=0.11.32,<0.12'
+export PATH="$(uv tool dir --bin):$PATH"
+uv --version
 ```
+
+If the first command says that the executable already exists, add `--force` to it. The second one holds for this terminal only.
+For every terminal, put the folder that `uv tool dir --bin` prints first on the `PATH` in the settings of your shell. The last one
+must now say 0.11.32 or a later 0.11 release.
 
 **With a `uv` that does not fit, do not run `uv lock`, nor `uv sync` without `--locked`,** even if an error advises it.
 `pyproject.toml` refuses `uv` 0.9.17 and later if it does not fit, and names the version that it wants. An older one, for example

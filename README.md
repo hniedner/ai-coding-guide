@@ -77,12 +77,13 @@ You need `git`, `make`, `jq`, [uv](https://docs.astral.sh/uv/) and [gitleaks](ht
 
 ```bash
 git clone https://github.com/hniedner/ai-coding-guide.git && cd ai-coding-guide
-uv --version                           # 0.11.32 or a later 0.11 release
-uv sync --locked && make static test   # every check that needs no earlier commit to compare with
-make prove                             # one line for each fault, and for good cases that must pass
+uv --version
+uv sync --locked && make static test
+make prove
 ```
 
-`make prove` works in throwaway copies and leaves your files alone. It takes about two minutes on a quiet machine.
+`make static test` runs every check that needs no earlier commit to compare with. `make prove` prints one line for each fault,
+and for good cases that must pass. It works in throwaway copies and leaves your files alone. It takes about two minutes on a quiet machine.
 
 ## Make it yours
 
