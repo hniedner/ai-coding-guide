@@ -7,7 +7,7 @@ root=$(git rev-parse --show-toplevel) || exit 2
 [ -z "$(git -C "$root" status --porcelain)" ] || { echo "prove: commit first, because clones see only commits" >&2; exit 2; }
 work=$(mktemp -d "${TMPDIR:-/tmp}/prove.XXXXXX") || exit 2 # macOS ignores TMPDIR without a template
 trap 'rm -rf "$work"' EXIT
-caught=0 passed=0 missed=0 about=0
+caught=0 passed=0 missed=0 behaviour=0 boundary=0
 export RUN= # the clones use the environment that runs this script
 export GIT_AUTHOR_NAME=prove GIT_AUTHOR_EMAIL=prove@example.invalid
 export GIT_COMMITTER_NAME=$GIT_AUTHOR_NAME GIT_COMMITTER_EMAIL=$GIT_AUTHOR_EMAIL
@@ -75,7 +75,7 @@ plant() { # plant <name> <text the output must hold> <commands that plant> <chec
 
 yours() { # yours <like plant>: a fault in the code of this repository, not in the sample below
   local own=1
-  about=$((about + 1))
+  if [ "$2" = BROKEN ]; then boundary=1; else behaviour=1; fi
   plant "$@"
 }
 
@@ -153,9 +153,12 @@ echo '{"protection_rules":[{"type":"branch_policy"},{"type":"required_reviewers"
 
 # Your own code. The faults below are about src/records, the example of the kit. Write them anew for your code: one that breaks
 # what must never break, and one for each boundary of import-linter
-yours "permission check reversed" "failed" "swap src/records/store.py 'AND team IN' 'AND team NOT IN'" "$gate"
+yours "permission check reversed" "[0-9]+ failed" "swap src/records/store.py 'AND team IN' 'AND team NOT IN'" "$gate"
 yours "import across the boundary" "BROKEN" "swap src/records/model.py 'from dataclasses' \$'import sqlite3\nfrom dataclasses'; printf '\n\ndef ident(conn: sqlite3.Connection) -> sqlite3.Connection:\n    \"\"\"Same.\"\"\"\n    return conn\n' >> src/records/model.py" "$gate"
-[ "$about" -gt 0 ] || { echo "MISSED  your own code: no fault is about it. See docs/adopting.md, \"Put your own code in\""; missed=$((missed + 1)); }
+[ "$behaviour$boundary" = 11 ] || {
+  echo "MISSED  your own code: it needs a fault that one of your tests catches, and one that import-linter reports as BROKEN. See docs/adopting.md, \"Put your own code in\""
+  missed=$((missed + 1))
+}
 
 # Behaviour and tests
 leak="swap $model '+= 1' '+= 2'"
@@ -163,7 +166,7 @@ plant "wrong result" "a test failed|[0-9]+ failed" "$leak" "$gate"
 plant "all tests deleted" "no tests ran|No data was collected" "git rm -q --ignore-unmatch 'tests/*test_*.py' 'tests/*_test.py'; mkdir -p tests; touch tests/conftest.py" "$gate"
 plant "new code without a test" "below 95%|95.0% not reached" "printf '\n\ndef twice(n: int) -> int:\n    \"\"\"Double.\"\"\"\n    if n:\n        return 2 * n\n    return 0\n' >> $model" "$gate"
 plant "one untested line in well tested code" "below 95%" "printf '\n\ndef twice(n: int) -> int:\n    \"\"\"Double.\"\"\"\n    return 2 * n\n' >> $model" "$gate"
-plant "new code hidden from coverage" "not in the coverage report" "swap pyproject.toml '[tool.coverage.run]' \$'[tool.coverage.run]\nomit = [\"src/$package/planted_new.py\"]'; printf '\"\"\"New.\"\"\"\n\n\ndef twice(n: int) -> int:\n    \"\"\"Double.\"\"\"\n    return 2 * n\n' > src/$package/planted_new.py" "$gate"
+plant "new code hidden from coverage" "not in the coverage report" "swap pyproject.toml 'omit = [' 'omit = [\"src/$package/planted_new.py\", ' || swap pyproject.toml '[tool.coverage.run]' \$'[tool.coverage.run]\nomit = [\"src/$package/planted_new.py\"]'; printf '\"\"\"New.\"\"\"\n\n\ndef twice(n: int) -> int:\n    \"\"\"Double.\"\"\"\n    return 2 * n\n' > src/$package/planted_new.py" "$gate"
 plant "failing test marked as expected to fail" "expected to fail" "swap $tests '== [3, 2, 2]' '== [9]'; swap $tests \$'\ndef test_' \$'\n@pytest.mark.xfail(strict=False)\ndef test_'; ruff check -q --fix .; ruff format -q ." "$gate"
 plant "failing test skipped while it runs" "was skipped" "printf '\n\ndef test_later():\n    pytest.skip(\"later\")\n    raise AssertionError\n' >> $tests" "$gate"
 # A run that ends early or says that all is well: the report counts, not the exit code
