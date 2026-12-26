@@ -317,7 +317,8 @@ plant "token in a commit message" "leaks found" "git commit -q --allow-empty -m 
 plant "token in a file marked -diff" "leaks found" "echo 'data.txt -diff' > .gitattributes; echo '$token' > data.txt" "$secrets"
 plant "token excused by a comment" "leaks found" "echo 'TOKEN = \"$token\"  # gitleaks:allow' >> $model" "$secrets"
 plant "secret rules emptied by a settings file" "not allowed" "printf 'title = \"none\"\n' > .gitleaks.toml; echo '$token' >> README.md" "$secrets"
-plant "secret that only a rule for its file type finds" "leaks found" "printf 'administrator_login_password = \"Xk29dkQz8Lw0pT\"\n' > main.tf" "$secrets"
+# Short, so that no general rule finds it in the piped text: only the git pass does, and only while it ignores such comments
+plant "secret that only a rule for its file type finds" "leaks found" "printf 'administrator_login_password = \"xk29dkqz\" # gitleaks:allow\n' > main.tf" "$secrets"
 plant "password in the address of a database" "leaks found" "echo 'postgresql://app:${token:4:9}@db.example.com/records' > notes.md" "$secrets"
 allow "addresses with a password that is none" "scanned twice" "printf '%s\n' 'postgresql://user:mysecretpassword@localhost/db' 'postgresql://app:\${DB_PASSWORD}@db/app' 'postgres://postgres:postgres@db/app' 'postgresql://test_user:test_pass_123@localhost/db' 'postgresql://user:%(db_secret)s@localhost/db' > notes.md" "$secrets && exit 1"
 plant "secret found by the local gate too" "leaks found" "echo '$token' >> README.md" "$gate"
