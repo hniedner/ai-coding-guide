@@ -62,9 +62,10 @@ packages, and removes the wait of seven days for new releases from `uv.lock`. If
 2. Commit a change, then `make gate BASE=HEAD~1` compares with the commit before it and runs every check. For several
    commits, name the one before the first. With nothing to compare, the secret scan answers "could not check" and fails:
    that is intended. `make audit` checks the packages.
-3. `make prove` plants 149 faults in throwaway clones, and requires the right check to catch each one (about two minutes).
-   Twenty-one more cases must pass: ordinary fixtures, hooks and plugins of tests, the tests on a computer without a
-   locale, a change that leaves the gate alone,
+3. `make prove` plants 155 faults in throwaway clones, and requires the right check to catch each one (about two minutes).
+   Twenty-three more cases must pass: ordinary fixtures, hooks and plugins of tests, the tests on a computer without a
+   locale, a change that leaves the gate alone, addresses whose password is only an example, a package that the audit cannot
+   know and names,
    five with ordinary commands that the agent guard lets run, an ordinary word that is also the name of a tool, two code
    blocks in the guide, the `Makefile` as a reader copies it from the website, and nine good releases that must not be
    refused.
@@ -118,7 +119,7 @@ Do this in one pull request of its own.
 
 The other faults need no change, as long as you keep the limits and the rules in `pyproject.toml`. If you change or add one,
 `make prove` names the faults that no longer fit: change those. If your code needs `sqlparse`, as Django does, plant an old
-version of another package in "package with a known vulnerability".
+version of another package in the cases "package with a known vulnerability".
 
 The faults about code are planted in a small sample, a module `planted.py` and its test, which only the throwaway copies of
 `prove.sh` hold. The sample stands in the script itself, so the gate owners own it, and the checks read it only in those copies.

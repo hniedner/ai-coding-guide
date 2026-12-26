@@ -6,7 +6,6 @@ coverage.xml
 .import_linter_cache/
 mutants/
 dist/
-requirements.audit.txt
 tests.xml
 site/
 .cache/

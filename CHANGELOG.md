@@ -45,7 +45,8 @@ Nothing, if you only read the guide. If you copied the kit and want these change
 is yours. These belong together: `Makefile`, `ci.yml`, `audit.yml`, `.agents`, `scripts`, and two more in which only some
 lines are new:
 
-- `pyproject.toml`: the last three lines of `filterwarnings`.
+- `pyproject.toml`: the last three lines of `filterwarnings`. The package `pip-audit` is no longer needed,
+  and an old `requirements.audit.txt` in your folder can go.
 - `.github/CODEOWNERS`: the line `conftest.py`, with your own gate owners. Keep the comment that starts with `# The gate`,
   because `ci.yml` looks for it.
 
@@ -53,7 +54,7 @@ Your gate can then turn red:
 
 - A test that is written in `tests/` and did not run now fails the gate. A helper there whose name starts with `test_`
   needs another name.
-- A failure in a thread, in a coroutine that nobody awaits, or while an object is deleted now fails its test.
+- A failure in a `threading.Thread`, in a coroutine that nobody awaits, or while an object is deleted now fails its test.
 - Hooks of pytest belong in `conftest.py`. `no_type_check`, `not TYPE_CHECKING` and `continue-on-error` are refused, and so
   are a `uv.toml`, a `GNUmakefile`, an `.ignore` file, and a changed file that `.gitattributes` hides.
 - `ci.yml` has a job `proof` in place of `secrets`. It runs `make prove` when a file of the gate changed. The check that the
@@ -64,8 +65,11 @@ Your gate can then turn red:
 
 **Security fixes:** none with an identifier. What was weaker than the pages said, and is corrected:
 
-- **`make audit` left out packages.** It did not look at dependency groups other than `dev`, for example the group that builds
-  the website. It now audits every group and every extra. No known vulnerability was found in the packages that it had left out.
+- **`make audit` passed packages that it had not checked.** It skipped those of a dependency group other than `dev`, those
+  locked only for another platform or another version of Python, and those from another index, such as a CPU build of
+  PyTorch. It now calls `uv audit`, which reads all of `uv.lock`. In the kit itself nothing vulnerable had been skipped.
+  **If you have a copy, run this in it today:** `uv audit --locked`. It looks at every package in `uv.lock`.
+- **A password in the address of a database** passed the secret scan. The kit now has a rule for it.
 - **Approval of a release:** GitHub lets an administrator pass it by, unless you switch that off in the environment. For a
   package, enter the environment at PyPI too. The pages now say both.
 - **Private copies:** GitHub Pages puts the website on the open internet, also from a private repository. The page on copies
@@ -82,6 +86,10 @@ Your gate can then turn red:
 - `make prove` does not notice every limit that somebody lowers, for example a longer line or one lint rule less. That is
   [issue 76](https://github.com/hniedner/ai-coding-guide/issues/76). Until then, read every change of a number in
   `pyproject.toml`.
+- An attacker showed three things that no check stops yet: a failed assertion in a thread pool, one untested side of a
+  condition on one line, and a Python script whose name does not end in `.py`.
+  [Setup A3](https://hniedner.github.io/ai-coding-guide/01-setup-a-repository/) says what to look for.
+- `uv` calls its `audit` command experimental. `make prove` turns red if its answers change.
 - The gate has not run on a codebase that already existed, and the kit has not run on Windows.
 - No other person has set up a copy, and the button "Use this template" itself was not tried.
 - The guard does not understand the shell, so another spelling of a forbidden command can pass. It is no boundary.
@@ -91,7 +99,7 @@ Your gate can then turn red:
 
 **Details**
 
-- `make prove` plants 149 faults, 31 more than before, and 21 good cases must pass, four more than before.
+- `make prove` plants 155 faults, 37 more than before, and 23 good cases must pass, six more than before.
 - The gate has 17 lines. Each was taken out once, and `make prove` noticed every time.
 - Evidence has new parts on tests written by agents, on how far a change reaches, and on agents left alone.
 

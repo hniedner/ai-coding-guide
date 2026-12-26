@@ -111,8 +111,8 @@ secrets:
 	bash scripts/gate/secrets.sh $(BASE) HEAD
 
 audit:
-	uv export --locked --all-groups --all-extras --no-emit-project --quiet --output-file requirements.audit.txt
-	$(RUN) pip-audit --requirement requirements.audit.txt --require-hashes --disable-pip
+	awk '/^name = /{name=$$3} /^source = / && !/pypi\.org|(editable|virtual) = "\."/ {print "audit: " name " is not from PyPI. If the database does not know it, it counts as clean"}' uv.lock
+	uv audit --locked --preview-features audit-command
 
 prove:
 	$(RUN) bash scripts/prove.sh
@@ -123,7 +123,7 @@ prove-gate:
 
 - `make static test` needs nothing to compare with. Use it to see whether the starting point is green.
 - `make gate` also compares with `BASE`, so it needs at least one commit after it. While there is no `origin/main`, name one yourself, from the second commit on: `make gate BASE=HEAD~1`.
-- `make audit` depends on what became known today, so CI runs it daily, and on every change to the lockfile.
+- `make audit` depends on what became known today, so CI runs it daily, and on every change to the lockfile. A8 says what it cannot know.
 - The kit’s own gate has two more lines. `neutral.sh` refuses the names of AI tools on a short list, because the kit belongs to none. Your project may name its tools, so leave it out. `indent.sh` checks the lists of this guide, for the website.
 - Pylint is used for two things only: copied blocks and file length.
 - We dropped a separate dead-code tool. The linter and the type checker already caught everything it found.
@@ -135,7 +135,6 @@ __pycache__/
 .coverage
 coverage.xml
 tests.xml
-requirements.audit.txt
 .pytest_cache/
 .ruff_cache/
 .import_linter_cache/
@@ -217,14 +216,14 @@ forbidden_modules = ["records.store", "sqlite3"]
 Then install the tools. This also writes the lockfile, `uv.lock`, which you commit:
 
 ```bash
-uv add --dev ruff basedpyright pytest pytest-cov diff-cover import-linter pylint actionlint-py zizmor pip-audit mutmut
+uv add --dev ruff basedpyright pytest pytest-cov diff-cover import-linter pylint actionlint-py zizmor mutmut
 ```
 
 **Stop calls that are on their way out.** Agents learn from code that may be older than the version you locked. With `filterwarnings`, a test fails when your code, or a package it calls, uses something that is announced for removal. An update of a package can therefore turn the gate red before anything is broken. Fix the call in the pull request of that update. If the call is in a package that you do not control, add one line below the others, such as `"ignore:start of the message:DeprecationWarning:name_of_the_package"`, with the reason and a date to look again. The message is read as a pattern, so copy it only up to the first bracket or colon. If the line has no effect, name the package that gives the warning instead of the one that calls. Never ignore a whole category.
 
 This finds only calls that a test runs, and only if the library warns. A call can still pass in another process, or in code that catches the error. A test can also switch the setting off for itself. The script in A4 refuses the usual ways to do that.
 
-The last three lines are for tests that fail where nobody looks. A failed assertion in a thread, or in a coroutine that is never awaited, otherwise leaves the test green.
+The last three lines are for tests that fail where nobody looks. A failed assertion in a `threading.Thread`, or in a coroutine that is never awaited, otherwise leaves the test green. They do not see a failure in a thread pool: see “What the gate does not see” below.
 
 **Close the ways around the gate.** Two independent reviewers got bad code past our own gate, although it was green and every fault we had planted was caught. Each way in was a check that reported success without looking. Three short scripts close them.
 
@@ -288,6 +287,12 @@ done
 exit "$status"
 ```
 
+**What the gate does not see.** An attacker showed these on 26 December 2026, and no check stops them yet. Look for them when you read a change:
+
+- **A failure in a thread pool.** `pool.submit(check)` keeps the exception, and the test stays green, unless it asks for `.result()`. The same holds for `asyncio.gather(..., return_exceptions=True)`.
+- **One side of a condition on one line.** `return everything if is_support else own` counts as covered when a test runs only one side.
+- **A Python script whose name does not end in `.py`.** No tool of the gate reads it.
+
 **Before the proof,** save `suppressions.sh` from A4 and `ci.yml` from A6 too: `make static` runs the first and reads the second. Your package is in `src`, and has at least one test in `tests`.
 
 **Proof:** `make static test; echo $?` prints 0 on clean code. Break one test, skip one, or add an empty `ruff.toml`, and each time it prints something else.
@@ -348,7 +353,7 @@ Scan the added lines **and the commit messages** of each change. Pipe the patch 
 #!/usr/bin/env bash
 # scripts/gate/secrets.sh <base> <head>
 set -euo pipefail
-base=$1 head=$2
+base=$1 head=$2 rules=scripts/gate/secrets.toml
 count=$(git rev-list --count "$base..$head")
 if [ "$count" -eq 0 ]; then
   echo "secrets: no commit in $base..$head: could not check" >&2; exit 2
@@ -359,10 +364,33 @@ done
 git log --patch --text --no-textconv --no-ext-diff --no-color -U0 --diff-merges=first-parent \
   --output-indicator-new=' ' "$base..$head" |
   LC_ALL=C sed '/^-/d' |
-  gitleaks stdin --ignore-gitleaks-allow --redact --no-banner
-gitleaks git --log-opts="$base..$head" --ignore-gitleaks-allow --redact --no-banner .
+  gitleaks stdin --config "$rules" --ignore-gitleaks-allow --redact --no-banner
+gitleaks git --config "$rules" --log-opts="$base..$head" --ignore-gitleaks-allow --redact --no-banner .
 echo "secrets: $count commit(s) scanned twice"
 ```
+
+The scanner’s own rules miss a password in the address of a database, so the kit adds one rule. The script names this file, so no other settings count:
+
+```toml
+# scripts/gate/secrets.toml: all rules of gitleaks, and one of our own. secrets.sh names this file, so no other settings count
+[extend]
+useDefault = true
+
+# gitleaks has no rule for the most ordinary secret: a password in the address of a database.
+# It must look random, so that `user:password@localhost` in a page or a test is no finding. An entropy of 3 is about 8 different characters
+[[rules]]
+id = "password-in-an-address"
+description = "A password inside an address, such as a connection string"
+regex = '''[a-zA-Z][a-zA-Z0-9+.-]*://[^\s:/@'"`<>]*:([^\s/@'"`<>{}$]{8,})@[^\s@]'''
+secretGroup = 1
+entropy = 3
+keywords = ["://"]
+[[rules.allowlists]]
+description = "Passwords in examples"
+stopwords = ["password", "example"]
+```
+
+This rule passes over short passwords, and those with few different characters. No scanner finds every secret.
 
 **Why two passes?** Each one misses something. In our tests the scanner’s git mode reported “no leaks found” for a token in a file that `.gitattributes` marks `-diff`. The piped text found it, but it has no file names, so rules for one file type cannot work: it missed a password in a Terraform file that git mode found.
 
@@ -577,7 +605,7 @@ The number 15368 in the rule stands for GitHub Actions, so that no other program
 2. **Lock** every direct and indirect version.
 3. **Wait** before adopting a new release: 7 days for most, 30 for major versions. The reviewed projects use 3 to 30 days. Security fixes do not wait. Set this in the package manager too (exclude-newer in A3), because an update bot does not see what an agent installs. On our first run it refused a package that we had added ourselves less than a week after its release.
 4. **Turn off install scripts,** and allow them one package at a time. The starter kit does not do this yet, because one of its tools has to be built on installation. Until you have a setting for it, a person checks each new package.
-5. **Audit** the lockfile against an advisory database on every change to it, and daily.
+5. **Audit** the lockfile against an advisory database on every change to it, and daily. Make sure that it looks at every group, every extra and every platform in the lockfile. Ours did not: until 26 December 2026 it skipped packages that were locked for another platform, for a group that is not installed by default, or from another index, and still reported success. Now `uv audit` reads the whole `uv.lock`. A package that is not from PyPI may be unknown to the database, and an unknown package counts as clean. So `make audit` names each such package, and a person checks it.
 6. **Check licences** of new packages against an allowed list. In the starter kit this is a manual step of SOP-03.
 7. **Verify that a package suggested by an agent is real and intended.** In one study, at least 5.2% of packages suggested by commercial models and 21.7% by open-source models did not exist ([USENIX Security 2025](https://www.usenix.org/conference/usenixsecurity25/presentation/spracklen)). An attacker can register such a name. Existing is therefore not enough: check the owner, the source repository, the age and the documentation that recommends it.
 8. **List what is out of date,** once a month (SOP-12). The audit does not show it, because an old version need not have a known weakness. This is a report that a person reads, not a line of the gate.
@@ -668,7 +696,7 @@ jobs:
         run: gh issue create --title "Package audit failed" --body "Follow SOP-09. $RUN"
 ```
 
-This workflow does not run on pull requests, so do not make it a required check (A6). `make audit` ran here and caught a planted old version of sqlparse. The workflow passed on GitHub on 22 December 2026, started by hand, by a pull request and by its schedule. Its alert job runs only after a failed scheduled audit, and has not run yet.
+This workflow does not run on pull requests, so do not make it a required check (A6). `make audit` ran here and caught a planted old version of sqlparse, in four places of the lockfile. `uv` still calls its `audit` command experimental. The planted faults of Setup C3 turn red if its answers change. Then keep the last `uv` that worked, with `required-version`, until you have changed the line. The workflow passed on GitHub on 22 December 2026, started by hand, by a pull request and by its schedule. Its alert job runs only after a failed scheduled audit, and has not run yet.
 
 **Proof:** add a version with a known vulnerability on a branch, and the audit fails. Change a dependency without updating the lockfile, and the install fails.
 

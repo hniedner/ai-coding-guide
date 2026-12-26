@@ -146,7 +146,7 @@ Use this order for a large system: the gate and secret scan, then changed-line c
 
 ## C3. Prove the controls with planted faults
 
-**Make the proof a command, not a promise.** `make prove` clones the repository, plants one fault, runs the check and throws the clone away, once for each fault. Run it now and every quarter. After a change to the gate, CI runs it: now add the step that you left out in Setup A6. In the reference repository it plants 149 faults in about two minutes, and all are caught. All but two do not depend on the example: those about code are planted in a small sample that the script adds to its clones. So they still work when your own code takes its place. The two that are left are about the code itself: the permission check, and the import across a boundary.
+**Make the proof a command, not a promise.** `make prove` clones the repository, plants one fault, runs the check and throws the clone away, once for each fault. Run it now and every quarter. After a change to the gate, CI runs it: now add the step that you left out in Setup A6. In the reference repository it plants 155 faults in about two minutes, and all are caught. All but two do not depend on the example: those about code are planted in a small sample that the script adds to its clones. So they still work when your own code takes its place. The two that are left are about the code itself: the permission check, and the import across a boundary.
 
 A fault counts as caught only if the command fails **and** its output names the planted reason. Without the second half, any broken tool looks like a working control.
 
@@ -157,7 +157,7 @@ A fault counts as caught only if the command fails **and** its output names the 
 | Behaviour | Failing test skipped, or marked as expected to fail | `ran.sh` |
 | Behaviour | Test that never ran: in a file or class that pytest does not know, or left out by a hook | `ran.sh` |
 | Behaviour | Tests that fail behind an exit code of success, or a report of an earlier run | `ran.sh` |
-| Behaviour | Test that fails in a thread, or in a coroutine that nobody awaits | Tests, with these warnings as errors |
+| Behaviour | Test that fails in a `threading.Thread`, or in a coroutine that nobody awaits | Tests, with these warnings as errors |
 | Behaviour | Call of something that is announced for removal | Tests, with these warnings as errors |
 | Behaviour | Large new function without a test | Coverage of the whole |
 | Behaviour | One untested line in well tested code | Changed-line coverage |
@@ -187,9 +187,11 @@ A fault counts as caught only if the command fails **and** its output names the 
 | Workflow | Job that is allowed to fail | `suppressions.sh` |
 | Secret | Token in code, in a message, in a file marked `-diff` | Secret scan as text |
 | Secret | Password that only a rule for its file type finds | Secret scan in git mode |
+| Secret | Password in the address of a database | The kit’s own rule, `secrets.toml` |
 | Secret | Settings file that empties the rules | `secrets.sh` |
 | Could not check | Empty commit range, no git repository | The scripts themselves, with exit code 2 |
-| Package | Version with a known vulnerability | Audit |
+| Package | Version with a known vulnerability: in a group, in an extra, for another platform, for another version of Python | Audit |
+| Package | Database that cannot be reached, lockfile that is out of date | Audit |
 | Package | Dependency changed without the lockfile | Locked install |
 | Release | Tag that is not the version, commit that `main` only merged, missing or empty notes | `release/check.sh` |
 | Release | Environment in which nobody has to approve, or that cannot be read | `release/approval.sh` |

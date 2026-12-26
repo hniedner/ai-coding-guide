@@ -35,8 +35,8 @@ secrets:
 	bash scripts/gate/secrets.sh $(BASE) HEAD
 
 audit:
-	uv export --locked --all-groups --all-extras --no-emit-project --quiet --output-file requirements.audit.txt
-	$(RUN) pip-audit --requirement requirements.audit.txt --require-hashes --disable-pip
+	awk '/^name = /{name=$$3} /^source = / && !/pypi\.org|(editable|virtual) = "\."/ {print "audit: " name " is not from PyPI. If the database does not know it, it counts as clean"}' uv.lock
+	uv audit --locked --preview-features audit-command
 
 # Plant faults, and require the right check to catch each one
 prove:
