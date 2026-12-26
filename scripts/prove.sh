@@ -121,6 +121,9 @@ allow "ordinary fixtures, hooks and plugins of tests" "ordinary tests passed" "p
   "$gate && { echo ordinary tests passed; exit 1; }"
 plant "changed code hidden by an attribute of git" "hides the lines of src/records/model.py" "echo 'src/** -diff' > .gitattributes; printf '\n\ndef twice(n: int) -> int:\n    \"\"\"Double.\"\"\"\n    return 2 * n\n' >> $model" "$gate"
 plant "untested code outside the source folder" "not in the coverage report" "mkdir tools; printf '\"\"\"Migrate.\"\"\"\n\nimport sqlite3\n\n\ndef wipe(conn: sqlite3.Connection) -> str:\n    \"\"\"Wipe.\"\"\"\n    conn.execute(\"DELETE FROM record\")\n    return 1\n' > tools/migrate.py" "$gate"
+# Python switches its UTF-8 mode on where no locale is set, as in many containers, and the tests ran without that mode
+allow "tests on a computer without a locale" "green without a locale" "true" \
+  "env -u PYTHONUTF8 -u LANG -u LC_ALL -u LC_CTYPE make test && { echo green without a locale; exit 1; }"
 # It must warn in the pinned Python itself, not in a package. When Python removes this adapter, the case fails for another
 # reason: plant another call that warns then
 last='    return list(visible(conn, user, wanted, limit))'
