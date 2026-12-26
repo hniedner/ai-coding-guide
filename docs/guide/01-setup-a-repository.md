@@ -80,6 +80,8 @@ People, agents and CI must run the same command. Use the plainest runner you hav
 BASE ?= origin/main
 RUN ?= uv run --frozen
 export PYTHONPATH := src
+# Without a locale, as in many containers, Python would switch its UTF-8 mode on and hide faults with encodings
+export PYTHONUTF8 := 0
 
 .PHONY: gate static test changed secrets audit prove prove-gate
 # the secret scan comes first: it runs before any test of the change
@@ -132,7 +134,7 @@ Keep limits in the tool’s own configuration file, so that editors and agents s
 # pyproject.toml, the settings of the tools. Replace `records` with the name of your package
 [tool.uv]
 required-version = ">=0.11.32,<0.12"
-exclude-newer = "7 days" # no package release younger than this, for `uv add` too
+exclude-newer = "7 days" # no younger release. An error here: uv is too old. Do NOT run `uv lock`, install a uv that fits the line above
 
 [tool.ruff]
 line-length = 100

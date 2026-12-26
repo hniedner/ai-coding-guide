@@ -213,10 +213,10 @@ export GIT_COMMITTER_NAME=$GIT_AUTHOR_NAME GIT_COMMITTER_EMAIL=$GIT_AUTHOR_EMAIL
 swap() { # swap <file> <old> <new>: replace the first match of a fixed text, or fail. `sed -i` differs on macOS
   python -c 'import pathlib, sys
 file, old, new = pathlib.Path(sys.argv[1]), *sys.argv[2:]
-text = file.read_text()
+text = file.read_text(encoding="utf-8")
 if old not in text:
     sys.exit(f"swap: not found in {file}: {old!r}")
-file.write_text(text.replace(old, new, 1))' "$@"
+file.write_text(text.replace(old, new, 1), encoding="utf-8")' "$@"
 }
 export -f swap
 

@@ -3,6 +3,8 @@
 BASE ?= origin/main
 RUN ?= uv run --frozen
 export PYTHONPATH := src
+# Without a locale, as in many containers, Python would switch its UTF-8 mode on and hide faults with encodings
+export PYTHONUTF8 := 0
 
 .PHONY: gate static test changed secrets audit prove prove-gate site
 gate: secrets static test changed
