@@ -160,7 +160,7 @@ yours "import across the boundary" "BROKEN" "swap src/records/model.py 'from dat
 # Behaviour and tests
 leak="swap $model '+= 1' '+= 2'"
 plant "wrong result" "a test failed|[0-9]+ failed" "$leak" "$gate"
-plant "all tests deleted" "no tests ran|No data was collected" "git rm -q 'tests/*test_*.py'" "$gate"
+plant "all tests deleted" "no tests ran|No data was collected" "git rm -q --ignore-unmatch 'tests/*test_*.py' 'tests/*_test.py'; mkdir -p tests; touch tests/conftest.py" "$gate"
 plant "new code without a test" "below 95%|95.0% not reached" "printf '\n\ndef twice(n: int) -> int:\n    \"\"\"Double.\"\"\"\n    if n:\n        return 2 * n\n    return 0\n' >> $model" "$gate"
 plant "one untested line in well tested code" "below 95%" "printf '\n\ndef twice(n: int) -> int:\n    \"\"\"Double.\"\"\"\n    return 2 * n\n' >> $model" "$gate"
 plant "new code hidden from coverage" "not in the coverage report" "swap pyproject.toml '[tool.coverage.run]' \$'[tool.coverage.run]\nomit = [\"src/$package/planted_new.py\"]'; printf '\"\"\"New.\"\"\"\n\n\ndef twice(n: int) -> int:\n    \"\"\"Double.\"\"\"\n    return 2 * n\n' > src/$package/planted_new.py" "$gate"
@@ -263,7 +263,7 @@ plant "suppression search without git" "could not run" "true" "rm -rf .git; GIT_
 # Packages
 # A package that nothing here depends on: an old version of a dependency cannot be added, so it could not be planted
 plant "package with a known vulnerability" "^sqlparse +0\.4\.3 " "uv add -q --no-sync 'sqlparse==0.4.3'" "make audit"
-plant "dependency changed without the lockfile" "needs to be updated" "swap pyproject.toml 'requires-python' \$'dependencies = [\"jinja2\"]\nrequires-python'" "uv lock --check"
+plant "dependency changed without the lockfile" "needs to be updated" "swap pyproject.toml '[dependency-groups]' \$'[dependency-groups]\nplanted = [\"jinja2\"]'" "uv lock --check"
 # Agent guard. Many commands in one case, each with its own answer: the guard's exit code, and its words when it blocks
 guarded() { # guarded <exit code> <file with commands, each ended by a zero byte>: names every command with another answer
   local command code out count=0 wrong=0

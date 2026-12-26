@@ -96,23 +96,28 @@ Do this in one pull request of its own.
 1. Replace `src/records` with your package, inside `src`, and the files in `tests` with your tests.
 2. In `pyproject.toml`, replace `records` with the name of your package: in `name`, in `source` of the coverage, in
    `root_package`, in the two lists of modules of the import contract, and in `source_paths` of mutmut. The contract says which
-   part of your code may not import which. Then run `uv lock` and `uv sync --locked`.
+   part of your code may not import which: write your own boundary there. The packages that your code needs when it runs
+   go in with `uv add`. Then run `uv lock` and `uv sync --locked`.
 3. In `AGENTS.md`, rewrite the first line, the example of one test and "Boundaries". No check notices old text there: agents
    would be told about modules that are gone.
-4. In `scripts/prove.sh`, rewrite the two faults that start with `yours`. One breaks what your code must never do, here the
-   permission check, and one of your tests must fail. The other imports across the boundary that your contract names. With
-   several contracts, write one for each.
+4. In `scripts/prove.sh`, rewrite the two faults that start with `yours`. Each holds a name, the words that the output must
+   show, the commands that plant the fault, and the check. The first makes your code do what it must never do, here to show
+   records of another team, and one of your tests must fail. The second imports across your boundary. With several contracts,
+   write one for each. The gate stops at the first fault that it finds, so the planted code must be formatted, and must use what
+   it imports, as the example does.
 5. Commit, then run `make gate` and `make prove`. Until step 4 is done, `make prove` fails, and names each of the two with
    "COULD NOT PLANT". CI runs it too, because this pull request changes the settings.
 
-The other faults need no change. `prove.sh` plants them in a small sample of its own, a module `planted.py` and its test, which
-only its throwaway copies hold. It stands in the script itself, so the gate owners own it, and the checks read it only in those
-copies. Your settings and your tests stay in force there. If they refuse the sample, `make prove` stops with "your settings or
-tests refuse the sample": change the sample then. Many cases run your own tests too, so `make prove` takes longer as they grow.
+The other faults need no change, as long as you keep the limits and the rules in `pyproject.toml`. If you change one, change the
+fault that is planted against it. Those about code are planted in a small sample, a module `planted.py` and its test, which only
+the throwaway copies of `prove.sh` hold. The sample stands in the script itself, so the gate owners own it, and the checks read it
+only in those copies. Your settings and your tests stay in force there. If they refuse the sample, `make prove` stops with "your
+settings or tests refuse the sample": change the sample, or allow it in the setting that refuses it. Many cases run your own tests
+too, so `make prove` takes longer as they grow.
 
 ## Replace the tools and the owners
 
-1. If your code is in Python, there is nothing to do here. Otherwise replace the tools in `Makefile`, `pyproject.toml`,
+1. Skip this step if your code is in Python. Otherwise replace the tools in `Makefile`, `pyproject.toml`,
    `scripts/gate/` and the workflows with your language's. Keep the planted faults, and change how each one is planted.
 2. Replace `@hniedner` in `.github/CODEOWNERS` with at least two people who own the gate.
    One owner alone cannot merge their own change to it. If you work alone, name yourself, and choose the branch rule
