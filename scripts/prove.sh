@@ -75,7 +75,7 @@ plant() { # plant <name> <text the output must hold> <commands that plant> <chec
 
 yours() { # yours <like plant>: a fault in the code of this repository, not in the sample below
   local own=1
-  if [ "$2" = BROKEN ]; then boundary=1; else behaviour=1; fi
+  if [[ $2 == *BROKEN* ]]; then boundary=1; else behaviour=1; fi
   plant "$@"
 }
 
@@ -163,7 +163,7 @@ yours "import across the boundary" "BROKEN" "swap src/records/model.py 'from dat
 # Behaviour and tests
 leak="swap $model '+= 1' '+= 2'"
 plant "wrong result" "a test failed|[0-9]+ failed" "$leak" "$gate"
-plant "all tests deleted" "no tests ran|No data was collected" "git rm -q --ignore-unmatch 'tests/*test_*.py' 'tests/*_test.py'; mkdir -p tests; touch tests/conftest.py" "$gate"
+plant "all tests deleted" "no tests ran|No data was collected" "git rm -qr tests; mkdir tests; touch tests/conftest.py" "$gate"
 plant "new code without a test" "below 95%|95.0% not reached" "printf '\n\ndef twice(n: int) -> int:\n    \"\"\"Double.\"\"\"\n    if n:\n        return 2 * n\n    return 0\n' >> $model" "$gate"
 plant "one untested line in well tested code" "below 95%" "printf '\n\ndef twice(n: int) -> int:\n    \"\"\"Double.\"\"\"\n    return 2 * n\n' >> $model" "$gate"
 plant "new code hidden from coverage" "not in the coverage report" "swap pyproject.toml 'omit = [' 'omit = [\"src/$package/planted_new.py\", ' || swap pyproject.toml '[tool.coverage.run]' \$'[tool.coverage.run]\nomit = [\"src/$package/planted_new.py\"]'; printf '\"\"\"New.\"\"\"\n\n\ndef twice(n: int) -> int:\n    \"\"\"Double.\"\"\"\n    return 2 * n\n' > src/$package/planted_new.py" "$gate"
