@@ -72,10 +72,12 @@ The numbers, with dates and limits, are in
 ## Try it
 
 You need `git`, `make`, `jq`, [uv](https://docs.astral.sh/uv/) and [gitleaks](https://github.com/gitleaks/gitleaks).
-A version of `uv` that does not fit is refused with a message: [what to do then](docs/adopting.md#what-you-need).
+`uv --version` must say 0.11.32 or a later 0.11 release. Any other version stops with an error. If that error advises
+`uv lock`, do not run it: [what to do instead](docs/adopting.md#what-you-need).
 
 ```bash
 git clone https://github.com/hniedner/ai-coding-guide.git && cd ai-coding-guide
+uv --version                           # 0.11.32 or a later 0.11 release
 uv sync --locked && make static test   # every check that needs no earlier commit to compare with
 make prove                             # one line for each fault, and for good cases that must pass
 ```
