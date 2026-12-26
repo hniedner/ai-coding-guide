@@ -597,7 +597,7 @@ The number 15368 in the rule stands for GitHub Actions, so that no other program
 
 **How to know the list is complete:** ask which files could turn a red gate green without fixing the code. Every one of them belongs here. Owners must be people, never the account your agents use.
 
-**What this rule does not enforce.** It asks for one approval. The second reader of a critical change (SOP-07) is an agreement between people. If you want it enforced, require two approvals for all changes.
+**What this rule does not enforce.** It asks for one approval. The second reader of a critical change (SOP-07) is an agreement between people. If you want it enforced, require two approvals for all changes. The code host also does not know who directed an agent. That this person does not approve the change is an agreement too.
 
 **Working alone?** Give the agent its own account on the code host, and let it open the pull requests. You can then approve them, and the rule can keep its one required approval. If you and the agent share an account, you must set the approvals to 0 and turn off code-owner review and last-push approval (ruleset-solo.json in the kit). After that nothing but its instructions stops an agent from merging its own green change, including a change to the gate. For critical changes, ask a second person.
 

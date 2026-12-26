@@ -85,7 +85,7 @@ Set it on the issue. Any **yes** in the first row makes the change critical. Whe
 
 Leave out step 2 for low risk, but look how far the change reaches before the first edit ([SOP-02](04-sop-01-03-plan.md)). Add a security reviewer, a second reader and SOP-03 for critical risk. Setup B4 names the other changes that need the security reviewer. If you work alone, let an agent review, take a break of a few hours, and then do steps 4 and 5 yourself. For a critical change, ask a second person ([SOP-07](06-sop-07-review-and-merge.md), “Exceptions”).
 
-**A small correction has a shorter way.** It corrects the wording of a text: no code, no test, no rule, command, number or claim, and no file that `CODEOWNERS` lists as part of the gate. It needs an issue, where one line is enough, a green gate, and a person who did not write it and reads all of it. It needs no review by an agent, and no “In production” and “Undo” in the pull request. When in doubt, it is not a small correction.
+**A small correction has a shorter way.** It corrects the wording of a text: no code, no test, no rule, command, number or claim, and no file that `CODEOWNERS` lists as part of the gate. It needs an issue, where one line is enough, a green gate, and a person who reads all of it, and who neither wrote nor directed it, unless you work alone. It needs no review by an agent, and no “In production” and “Undo” in the pull request. When in doubt, it is not a small correction.
 
 ## What has been tested
 
