@@ -111,7 +111,7 @@ secrets:
 	bash scripts/gate/secrets.sh $(BASE) HEAD
 
 audit:
-	uv export --locked --no-emit-project --quiet --output-file requirements.audit.txt
+	uv export --locked --all-groups --all-extras --no-emit-project --quiet --output-file requirements.audit.txt
 	$(RUN) pip-audit --requirement requirements.audit.txt --require-hashes --disable-pip
 
 prove:
