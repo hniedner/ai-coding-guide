@@ -39,10 +39,10 @@ When confidence depends on a person reading every line, it cannot keep up with a
 
 **What it costs:**
 
-- **To begin:** the first steps of the [Pilot plan](14-pilot-plan.md) take one engineer about a day, by our estimate. The first real change comes on top.
+- **To begin:** the first steps of the [Pilot plan](14-pilot-plan.md) take one engineer about a day, by our estimate. The first real change comes on top. The full setup takes longer, and we have not measured it.
 - **People:** you name a sponsor, a product owner, an architect and a security owner. One person may hold several of these roles. You also name two people who own the checks.
 - **Each change of ordinary risk:** about six short agent sessions, and more when the review finds something. They look up, plan, attack the plan, write the tests, write the code and review. Then a person who did not direct the work reads it. For a critical change, two people do.
-- **On GitHub:** a private repository needs a paid plan, because otherwise nothing stops a merge while a check is red. If a release there has to wait for a person’s approval, it needs the Enterprise plan.
+- **On GitHub:** a private repository needs a paid plan, because otherwise nothing stops a merge while a check is red. This guide also has a person approve each release. In a private repository, GitHub holds a release for that approval only on the Enterprise plan. On a smaller plan it is an agreement between people.
 - **Not measured:** what a change costs in money and in people’s hours.
 
 **What it does not promise.** No process makes software free of faults, and no team has piloted this one as a whole yet. The starter kit has run with Python only, and no person outside the project has reviewed the guide. Even when every check is green, much remains for people to judge: see “What a green gate does not tell you” in [Start here](00-start-here.md). Its value in a given organisation can only be shown by that organisation’s own results.

@@ -58,9 +58,9 @@ your own code. The full table is in [Roles and reliance](docs/guide/10-roles-and
 - Every planted fault is caught, on Linux and on macOS. Each line of the gate was taken out once, and `make prove` turned
   red every time.
 - Agents that had not written the gate attacked it, and each got past it. Most of their ways in are closed, and are
-  planted faults now. For [those that are open](docs/guide/01-setup-a-repository.md#a3-put-the-checks-behind-one-command), a person
-  who reads the change is the only control. All were models of the family that drafted the guide, so they may share its
-  blind spots.
+  planted faults now. [Setup A3 to A5](docs/guide/01-setup-a-repository.md) name open ones, for example under "What the
+  gate does not see". There it takes a person who reads the change. All were models of the family that drafted the
+  guide, so they may share its blind spots.
 
 **Not shown yet:**
 
