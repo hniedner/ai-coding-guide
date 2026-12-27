@@ -125,6 +125,7 @@ Treat every bold entry as a proof you still owe yourself.
 - **That each package it uses is declared.** The gate stops an `import` of a package that is not declared. One that is loaded by its name while the program runs passed ([Setup A3](01-setup-a-repository.md)).
 - **That the commit is complete.** The gate runs in your folder, so a new file that you forgot to add to git is there. CI sees only what you committed. Look at `git status` ([SOP-06](05-sop-04-06-build.md)).
 - **That it looked everywhere.** [Setup A3](01-setup-a-repository.md) names more gaps, “What the gate does not see”, for example a failure in a thread pool, one side of a condition on one line, or a block copied within one file. [Issue 81](https://github.com/hniedner/ai-coding-guide/issues/81) is about closing the first three in its list.
+- **That it survives real use.** The gate runs your tests, in your settings. Whether the product recovers after another system has failed, it says only if a test does exactly that ([SOP-08](07-sop-08-12-operate.md)).
 - **That it is the right thing.** Whether this should be built, and whether the expected result in the test is correct, no check can know ([Roles and reliance](10-roles-and-reliance.md), “What no amount of green can tell you”).
 
 That is why a person reads every line at first, and why review comes after the gate ([SOP-07](06-sop-07-review-and-merge.md)).

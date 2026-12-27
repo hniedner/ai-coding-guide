@@ -126,6 +126,18 @@ The four studies are preprints. In the first, one task is five points, and peopl
 - A security company’s team forbids people to write or review code. It judges by scenarios, often kept outside the codebase, and by copies of outside services.
 - A maker of agent tools tried to work without reading in 2025, and now argues that engineers must read the code. We know this from a summary of its talk, which also quotes another company’s report on rising incidents. We have not read that report.
 
+### The last look before a release
+
+| Question | Measured result | Consequence |
+| --- | --- | --- |
+| Where do the worst failures come from? | 198 failures of five distributed systems. Of the 48 catastrophic ones, 92% came from wrong handling of errors that the software had signalled. In 58%, simple tests of that handling could easily have found the fault ([OSDI 2014](https://www.usenix.org/system/files/conference/osdi14/osdi14-paper-yuan.pdf), section 1 and Table 1) | Test the code that handles errors, also for the case that the other side fails |
+| Do existing tests find faults in settings? | 64 failures that users had reported after changing a setting. In 13 of them the setting was valid and the software was wrong. Existing tests, changed so that they read the real values, found 11 of these 13, one of them only after a rewrite by hand ([OSDI 2020](https://samchengcs.github.io/paper/sun2020testing.pdf), Tables 4 and 5) | Run the tests with the settings that you recommend |
+| Are recent changes the right place to look? | 23,000 reports of automatic tests with random input: 77% were faults that a change had brought in. For the first report of a project it was 20%, after a few hundred reports 92% ([CCS 2021](https://mboehme.github.io/paper/CCS21.pdf), abstract) | Yes, for code that was tested this way for long. In code that was never tested this way, look everywhere |
+| Does a hint make a reviewer blind to the rest? | 85 developers, 38 of them in this part. After a hint at one kind of fault, 66% found the other fault, and 82% without a hint. The difference can be chance (p = 0.275). In the other part, with 47 people, there was no clear difference either ([ICSE 2020](https://gulcalikli.github.io/files/priming.pdf), Tables 3 and 5) | Not shown. That the testers in the later case below missed a fault because they were pointed elsewhere is our inference |
+| Does a checklist help? | 150 developers who reviewed code. The request to look for security problems helped. A checklist on top of it added nothing significant ([ICSE 2022](https://arxiv.org/abs/2202.04586), abstract) | It speaks against our table as a way to find more. We use it mainly to show what nobody tried |
+
+None of the five looks at the last test of a package by a stranger. The consequences are our inferences.
+
 ## Lessons from five real projects
 
 The products held up well. Most of the waste came from tooling and process that agents built around them.
@@ -171,6 +183,8 @@ OncoSpec and SvelteKG are days old. They show which practices were carried forwa
 | datatables-backend 1.0 shipped with strong tests | [Two security advisories](https://github.com/hniedner/datatables-backend/blob/main/CHANGELOG.md) were fixed two days later: unbounded memory use, and a cache shared between data sources | Behaviour tests do not find such faults unless someone asks |
 | datatables-backend tested a security fix in private. Its [pull request](https://github.com/hniedner/datatables-backend/pull/773) names the databases on which the full test suite ran before, but not the versions of Python | On 26 December 2026, Pacific time, the [first public run](https://github.com/hniedner/datatables-backend/actions/runs/52063504909) failed in two test jobs, both on Python 3.14 with an older SQLite. A test and the documentation had to change, not the library. The fix was public for 63 minutes before the fixed version could be installed. The run that passed started 16 minutes after the red one | Run the whole public CI in private before the first public push (SOP-09) |
 
+A later case comes from another project. A version had passed all its tests, a full mutation run and several rounds of fresh testers. Soon after its release, a new tester with only the package and its documentation needed about 25 minutes to find a serious fault: set up as the documentation recommends, a service did not recover after another system had failed. The later testers had been pointed at the last repairs, no test had used that setup for real, and nobody saw that this was untried. SOP-08 now asks for a table that shows it. This is one case, and nobody has measured whether the table finds more.
+
 The owner’s correction of 29 November sums up the pattern: remove everything that does not directly improve the code, the tests or how easily others can maintain and adopt the software.
 
 - Limits of this review
@@ -200,7 +214,7 @@ At least one began with a plain question. This is one project with one owner: it
 - **Supported by measurements and by the projects:** independent review with a clear workflow, and project checks beyond tests.
 - **Supported by measurements only:** expected values that come from the issue, not from the code. The direct support is one preprint on small programming tasks, and there it held only while the code was out of view.
 - **Observed in the projects only:** standard tools over home-made ones, planted faults, the size limits, and fewer agent roles.
-- **Proposed by this guide and not yet tested as a whole:** the risk levels, the look at how far a change reaches, the two stages of autonomy, the three-round rule, the attack before a release, the twelve SOPs as a set, the 90-day plan, the 15-minute review and the pass marks. The pilot is designed to test them.
+- **Proposed by this guide and not yet tested as a whole:** the risk levels, the look at how far a change reaches, the two stages of autonomy, the three-round rule, the attack before a release with its table of situations, the twelve SOPs as a set, the 90-day plan, the 15-minute review and the pass marks. The pilot is designed to test them.
 - **Judgement from practice, not measured:** that a session of its own writes the tests. The written method of one reviewed project says the opposite. That the test comes before the code is not measured either. All five projects require that a new test fails without its code. For one small model, a study points the other way on a long instruction to write tests first (“How far a change reaches”, above).
 
 ## How this guide was reviewed
@@ -260,6 +274,11 @@ Opened and read in December 2026, in some cases through a stored copy, through p
 - [Can CaMeLs talk? Securing multi-agent systems against indirect prompt injection attacks](https://arxiv.org/abs/2610.05640), preprint, October 2026
 - [Towards a zero-trust communication plane for networked LLM agent systems](https://arxiv.org/abs/2612.17184), December 2026, accepted at IEEE INFOCOM 2027
 - [Adversarial review: structured disagreement for grounded agentic code review](https://arxiv.org/abs/2608.18167), workshop at ICML 2026
+- [Simple testing can prevent most critical failures](https://www.usenix.org/system/files/conference/osdi14/osdi14-paper-yuan.pdf), OSDI 2014
+- [Testing configuration changes in context to prevent production failures](https://samchengcs.github.io/paper/sun2020testing.pdf), OSDI 2020
+- [Regression greybox fuzzing](https://mboehme.github.io/paper/CCS21.pdf), CCS 2021
+- [Primers or reminders? The effects of existing review comments on code review](https://gulcalikli.github.io/files/priming.pdf), ICSE 2020
+- [Less is more: supporting developers in vulnerability detection during code review](https://arxiv.org/abs/2202.04586), ICSE 2022
 - [What to look for in a code review](https://google.github.io/eng-practices/review/reviewer/looking-for.html), Google
 
 Product documentation, opened in December 2026, in some cases through passages that a tool extracted:

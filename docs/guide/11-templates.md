@@ -250,7 +250,8 @@ Work only in this folder and on that test system. Do not look for issues, review
 For each finding give: who can trigger it, the commands, their output, and who is harmed. Before you report
 it, run its commands again from a clean state, and report only what that run showed. If you have no
 command, call it a suspicion. Do not rate the findings. A person does that.
-End with what you tried and what you did not try. Do not say that the product is safe.
+End with what you tried and what you did not try. Go through the table of situations for that: [table].
+Do not say that the product is safe.
 ```
 
 ## Records
@@ -273,6 +274,26 @@ Not covered:      [what this run does not show]
 | Boundary | Attacker | Threat | Control | Test that proves it | Owner |
 | --- | --- | --- | --- | --- | --- |
 | Browser to API | User of another team | Reads records by direct request | One access check in the query | second user asks for the record | [name] |
+```
+### Situations before a release (SOP-08)
+
+Leave out the rows that cannot happen to your product, and add your own. The answer is a test, a script, or “nobody tried”.
+
+```text
+| Situation | Question | Answer |
+| --- | --- | --- |
+| Start | First start, empty data, two instances at once? | |
+| The other side fails | A service it needs restarts, answers late or with an error: does the product recover by itself? | |
+| Shared resources, such as workers or open files | Smallest number, all in use, a broken one given back? | |
+| Limits | Time, memory, size, rows, disk full? | |
+| Long life | Hours of work, thousands of requests? | |
+| Several at once | Threads, processes, a cancelled request? | |
+| Upgrade | From the last version, and back? | |
+| Rights | Read-only, missing, two users? | |
+| Unusual data | Empty, very long, other scripts, wrong types? | |
+| Page in a browser | Leave and return, slow network, closed in the middle of work? | |
+| Versions around it | Oldest and newest promised version of the language, the database and the system, as CI has them? | |
+| Recommended settings | Each one with the real thing, also in a failure? | |
 ```
 ### Exception to a rule (all SOPs)
 
