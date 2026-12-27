@@ -75,23 +75,23 @@ Set it on the issue. Any **yes** in the first row makes the change critical. Whe
 
 **This table is the way through a change.** The SOPs are for looking things up: they explain each step, and what to do when it goes wrong.
 
-| Step | You do | Agents do | You have |
+| Step | People do | Agents do | You have |
 | --- | --- | --- | --- |
 | 1. Issue | Approve one example, the failure cases and what is out of scope | Draft, ask for gaps | A testable request |
 | 2. Plan | Read one page, decide on objections | Look up the practice, write the plan, a second one attacks it | An agreed approach |
 | 3. Build | Read the first test and the first diff | One session writes the tests, another the code, then `make gate` | A green pull request |
-| 4. Review | Read the issue, the evidence, then the code | A fresh one looks for faults | Findings, each fixed or rejected |
-| 5. Merge | Accept by name, and watch `main` | Nothing | A record of who knew what |
+| 4. Review | Somebody who did not direct the work reads the issue, then the evidence, then the code | A fresh one looks for faults | Findings, each fixed or rejected |
+| 5. Merge | The same person accepts by name, and watches `main` | Nothing | A record of who knew what |
 
-Leave out step 2 for low risk, but look how far the change reaches before the first edit ([SOP-02](04-sop-01-03-plan.md)). Add a security reviewer, a second reader and SOP-03 for critical risk. Setup B4 names the other changes that need the security reviewer.
+Leave out step 2 for low risk, but look how far the change reaches before the first edit ([SOP-02](04-sop-01-03-plan.md)). Add a security reviewer, a second reader and SOP-03 for critical risk. Setup B4 names the other changes that need the security reviewer. If you work alone, let an agent review, take a break of a few hours, and then do steps 4 and 5 yourself. For a critical change, ask a second person ([SOP-07](06-sop-07-review-and-merge.md), “Exceptions”).
 
-**A small correction has a shorter way.** It corrects the wording of a text: no code, no test, no rule, command, number or claim, and no file that `CODEOWNERS` lists as part of the gate. It needs an issue, where one line is enough, a green gate, and a person who did not write it and reads all of it. It needs no review by an agent, and no “In production” and “Undo” in the pull request. When in doubt, it is not a small correction.
+**A small correction has a shorter way.** It corrects the wording of a text: no code, no test, no rule, command, number or claim, and no file that `CODEOWNERS` lists as part of the gate. It needs an issue, where one line is enough, a green gate, and a person who reads all of it, and who neither wrote nor directed it, unless you work alone. It needs no review by an agent, and no “In production” and “Undo” in the pull request. When in doubt, it is not a small correction.
 
 ## What has been tested
 
 | Part | State |
 | --- | --- |
-| Gate, scripts, limits, package audit | Run in a small Python and SQLite repository. 156 of 156 planted faults caught on Linux and on macOS, and each of the 17 gate lines proven |
+| Gate, scripts, limits, package audit | Run in a small Python and SQLite repository. 166 of 166 planted faults caught on Linux and on macOS, and each of the 17 gate lines proven |
 | Attack on the gate by agents that had not written it | Two attacked it on 22 December 2026, three more on 24 December and one on 26 December. Each of them got past it. Most of their ways in are closed and are now planted faults. Setup A3 to A5 name open ones, and there it takes a person who reads the change. All six were models of the family that drafted the guide, so they may share its blind spots |
 | Reviewer agents | Found 12 of 12 planted faults, with no false alarm on 4 clean changes. Small and easy sample, see Evidence |
 | Guard hook for agents | Run with allowed, forbidden and unreadable input. A review with 470 sample commands on 24 December 2026 found faults in both directions. Those that daily work meets are fixed, and other spellings still pass |
@@ -117,7 +117,7 @@ Treat every bold entry as a proof you still owe yourself.
 - **That an error is reported.** Code that turned a failure of the database into an empty list passed, because a test had run its lines ([Standards](09-standards.md), “Errors and limits”).
 - **That every read asks for permission.** A new function that read past the permission check passed, with an ordinary test. Only a test for exactly that, or a reader, finds it ([Standards](09-standards.md), “Secure code”).
 - **That no secret is in it.** A simple password in the address of a database passed ([Setup A5](01-setup-a-repository.md)).
-- **That the limits are still the same.** With the limit for coverage lowered from 95 to 50, the gate was green. CI then plants the faults again, but that does not notice every lowered limit, and not this one ([issue 76](https://github.com/hniedner/ai-coding-guide/issues/76)). So an owner of the gate reads each changed number in the settings ([Setup A7](01-setup-a-repository.md)).
+- **That the limits are still the same.** With the limit for coverage lowered from 95 to 50, the gate was green. CI then plants the faults again and notices this one, but not every change, for example a single rule that is switched off. So an owner of the gate reads each changed line in the files of the gate ([Setup A6 and A7](01-setup-a-repository.md)).
 - **That each package it uses is declared.** An import of a package that only the tools bring passed ([record 001](https://github.com/hniedner/ai-coding-guide/blob/main/docs/decisions/001-foundations.md)).
 - **That the commit is complete.** The gate runs in your folder, so a new file that you forgot to add to git is there. CI sees only what you committed. Look at `git status` ([SOP-06](05-sop-04-06-build.md)).
 - **That it looked everywhere.** [Setup A3](01-setup-a-repository.md) names three more gaps, “What the gate does not see”: a failure in a thread pool, one side of a condition on one line, and a Python script whose name does not end in `.py`. [Issue 81](https://github.com/hniedner/ai-coding-guide/issues/81) is about closing them.

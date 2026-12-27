@@ -93,7 +93,7 @@ A 90-day pilot with one team can show that the process works in practice and exp
 | If you are | Keep | Simplify |
 | --- | --- | --- |
 | One developer | SOP-01, 05, 06 and 07, and separate moments for planning and judging | Use a reviewer agent in place of a colleague. Ask a person to read critical changes |
-| A small company | The full procedure for standard and critical changes | One person may hold several roles, but not author and approver of a critical change |
+| A small company | The full procedure for standard and critical changes | One person may hold several roles, but nobody accepts a change that they wrote or directed |
 | A large or regulated organisation | Everything, plus an audit trail for decisions and exceptions | Map the evidence bundle to existing controls instead of creating new forms |
 
 ## The objections you will hear

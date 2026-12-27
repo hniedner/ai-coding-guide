@@ -62,14 +62,14 @@ packages, and removes the wait of seven days for new releases from `uv.lock`. If
 2. Commit a change, then `make gate BASE=HEAD~1` compares with the commit before it and runs every check. For several
    commits, name the one before the first. With nothing to compare, the secret scan answers "could not check" and fails:
    that is intended. `make audit` checks the packages.
-3. `make prove` plants 156 faults in throwaway clones, and requires the right check to catch each one (about two minutes).
+3. `make prove` plants 166 faults in throwaway clones, and requires the right check to catch each one (four to six minutes).
    Twenty-three more cases must pass: ordinary fixtures, hooks and plugins of tests, the tests on a computer without a
    locale, a change that leaves the gate alone, addresses whose password is only an example, a package that the audit cannot
    know and names,
    five with ordinary commands that the agent guard lets run, an ordinary word that is also the name of a tool, two code
    blocks in the guide, the `Makefile` as a reader copies it from the website, and nine good releases that must not be
    refused.
-   `make prove-gate` removes each line of the gate in turn, and requires `make prove` to notice (some minutes).
+   `make prove-gate` removes each line of the gate in turn, and requires `make prove` to notice (about six times as long).
 
 ## Keep the guide, or drop it
 
@@ -118,8 +118,8 @@ Do this in one pull request of its own.
    "COULD NOT PLANT". CI runs it too, because this pull request changes the settings.
 
 The other faults need no change, as long as you keep the limits and the rules in `pyproject.toml`. If you change or add one,
-`make prove` names the faults that no longer fit: change those. It does not notice every lowered limit, for example a lower
-`fail_under`. If your code needs `sqlparse`, as Django does, plant an old
+`make prove` names the faults that no longer fit: change those. It does not notice every change, for example a
+single rule that is switched off ([Setup A6](https://hniedner.github.io/ai-coding-guide/01-setup-a-repository/)). If your code needs `sqlparse`, as Django does, plant an old
 version of another package in the cases "package with a known vulnerability".
 
 The faults about code are planted in a small sample, a module `planted.py` and its test, which only the throwaway copies of
@@ -147,8 +147,8 @@ its tools, delete that line, the script and the cases for it in `scripts/prove.s
 
 First choose the branch rule. Nobody can approve their own pull request, so it depends on who opens them:
 
-- **Several people, or an agent with its own account:** `ruleset-main.json`. Somebody else approves, or you approve what
-  your agent opened.
+- **Several people, or an agent with its own account:** `ruleset-main.json`. Somebody who did not direct the work
+  approves. Only if you work alone, you approve what your agent opened.
 - **You alone open them, or you and your agent share one account:** `ruleset-solo.json`. It still requires a green
   `gate`, but no approval.
 
