@@ -233,6 +233,22 @@ Follow the code path with real values. If the claim holds, write the smallest te
 Answer with: CONFIRMED with the test, REFUTED with the line that prevents it, or UNDECIDED with what is missing.
 ```
 
+### Break a release (SOP-08)
+
+```text
+You get: (1) a build of [product], or the address of a test system and two accounts; (2) its public
+documentation; (3) its source, if it is public: [paths, address, accounts].
+Break it, as a stranger would.
+Try at least: what one user can see or change of another; limits that are empty, zero, huge or
+combined; every example in the documentation, as written; small requests that cause a lot of work.
+Work only in this folder and on that test system. Do not look for issues, reviews or earlier reports.
+
+For each finding give: who can trigger it, the commands, their output, and who is harmed. Before you report
+it, run its commands again from a clean state, and report only what that run showed. If you have no
+command, call it a suspicion. Do not rate the findings. A person does that.
+End with what you tried and what you did not try. Do not say that the product is safe.
+```
+
 ## Records
 
 ### Experiment (SOP-03)
