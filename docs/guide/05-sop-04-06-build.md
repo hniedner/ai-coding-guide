@@ -48,7 +48,7 @@ End every session with a note in the issue. The next session starts from the not
 State:      [branch, last commit, gate result on that commit]
 Done:       [behaviours proved, by test name]
 Next:       [one step]
-Decided:    [choices made, with the reason]
+Decided:    [choices made, with the reason. A person's decision: who and when, written when it is made]
 Tried:      [what failed, and why, so nobody repeats it]
 Open:       [questions, with a recommended answer]
 Not checked:[what nobody verified]

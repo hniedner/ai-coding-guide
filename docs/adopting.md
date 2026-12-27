@@ -198,6 +198,7 @@ only if `release` has an environment with a required reviewer.
    `CHANGELOG.md`. In your own copy, first replace the sections that are there, with their headings, and the paragraph
    about dates: they describe this kit. Do not delete the section of the current version: `make prove` needs it. Your copy can
    use any three numbers without leading zeros, as long as each release is higher than the last.
+   Before you merge it, let somebody try to break what you ship (SOP-08, “Attack before release”).
 2. After the merge, push the tag `vX.Y.Z` on `main`. `release.yml` checks that commit and builds the website, then waits.
 3. Read the notes in the summary of the run, look at the commit, and approve within 7 days: the built site is kept that
    long. The checks come from the tagged commit itself, so your approval is the control that this commit is the one you

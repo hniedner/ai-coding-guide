@@ -38,9 +38,11 @@ A small correction ([Start here](00-start-here.md)) goes straight to part 2.
     | Wrong | Reject, with the evidence in one line |
     | Style or wording | Collect in one list. It never starts a new round |
 
+    At the second finding of one kind, do not fix them one by one: search for relatives first (SOP-10).
+
 5. **Review the fixes.** Read only the new diff and what it touches, which includes who else uses that code. A fix is new code, and it can be wrong too. If what you find raises the risk level (SOP-02, “How far does it reach?”), change it on the issue and in the pull request, and review for the new level.
 6. **Stop** when a round brings nothing of medium severity or above.
-7. **After three rounds with new serious findings, stop fixing.** Go back to the plan. One reviewed project spent at least 11 rounds on a tool that it deleted nine days after starting it.
+7. **After three rounds with new serious findings, stop fixing.** Go back to the plan, and ask first whether the part that the fixes keep breaking can go. One reviewed project spent at least 11 rounds on a tool that it deleted nine days after starting it.
 
 **Do not count approval by an agent as approval.** Agent review produces findings. A person produces the decision.
 
