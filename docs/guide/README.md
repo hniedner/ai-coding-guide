@@ -4,6 +4,8 @@
 and their teams how to produce that confidence: agents do most of the work, and people keep every decision that matters.
 It has three setup parts, and twelve standard operating procedures (SOPs) from the first issue to maintenance.
 
+![People decide, agents produce, checks prove. Evidence, or a clear stop, goes back to people](img/three-verbs.png)
+
 A [starter kit](https://github.com/hniedner/ai-coding-guide) goes with it. It holds the checks, workflows and agent rules
 of the guide as working files, around a small Python example. It needs no particular AI tool.
 
@@ -46,4 +48,4 @@ The guide is written in a document of its own, and the files in `docs/guide` hol
 the same commit. Every script and workflow that the guide prints is a file in the kit, except the package release in
 Setup C. To propose a change, open an issue and then a pull request against these files. The owner brings what is merged
 into that document, so it is not lost.
-The pictures in `img/` are screenshots of its diagrams and charts.
+The pictures in `img/` show its diagrams and charts.
