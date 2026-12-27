@@ -49,10 +49,18 @@ def test_no_cell_is_a_formula_whatever_separator_the_spreadsheet_uses(conn, ana,
     assert [cell for line in lines for cell in line if cell.startswith("=")] == []
 
 
-@pytest.mark.parametrize(("cap", "rows", "truncated"), [(4, 4, False), (3, 3, True)])
+@pytest.mark.parametrize(("cap", "rows", "truncated"), [(4, 4, False), (3, 3, True), (0, 0, True)])
 def test_the_cap_limits_the_rows_and_says_so(conn, ana, cap, rows, truncated):
     result, lines = exported(conn, ana, Filter(), cap=cap)
     assert (len(lines) - 1, result.rows, result.truncated) == (rows, rows, truncated)
+
+
+@pytest.mark.parametrize("cap", [-1, -2])
+def test_a_cap_below_zero_is_refused_by_its_value_and_nothing_is_written(conn, ana, cap):
+    out = io.StringIO()
+    with pytest.raises(ValueError, match=str(cap)):
+        export_csv(conn, ana, Filter(), out, cap=cap)
+    assert out.getvalue() == ""
 
 
 def test_a_saved_export_holds_the_rows(conn, ana, tmp_path):

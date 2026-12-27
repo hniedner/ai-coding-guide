@@ -19,6 +19,16 @@ def test_a_page_holds_at_most_the_limit(conn, ana):
     assert [row[0] for row in search(conn, ana, Filter(), limit=2)] == [1, 2]
 
 
+def test_a_limit_of_zero_returns_nothing(conn, ana):
+    assert search(conn, ana, Filter(), limit=0) == []
+
+
+@pytest.mark.parametrize("limit", [-1, -2])
+def test_a_limit_below_zero_is_refused_by_its_value(conn, ana, limit):
+    with pytest.raises(ValueError, match=str(limit)):
+        search(conn, ana, Filter(), limit=limit)
+
+
 def test_a_status_narrows_the_search(conn, ana):
     assert [row[0] for row in search(conn, ana, Filter("Alpha", "open"), limit=10)] == [1, 2]
 

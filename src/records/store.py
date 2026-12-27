@@ -18,6 +18,8 @@ def _contains(text: str) -> str:
 
 def visible(conn: sqlite3.Connection, user: User, wanted: Filter, limit: int) -> Iterator[Row]:
     """Yield the records the filter matches and the user may read. The one permission check."""
+    if limit < 0:  # SQLite reads it as no limit
+        raise ValueError(f"limit is below zero: {limit}")
     return conn.execute(
         "SELECT id, title, status, amount FROM record "
         "WHERE title LIKE ? ESCAPE '\\' AND (? IS NULL OR status = ?) "

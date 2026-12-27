@@ -33,6 +33,8 @@ def export_csv(
     conn: sqlite3.Connection, user: User, wanted: Filter, out: TextIO, *, cap: int = CAP
 ) -> Exported:
     """Write the rows the user's search shows, in the same order, at most ``cap`` of them."""
+    if cap < 0:
+        raise ValueError(f"cap is below zero: {cap}")
     writer = csv.writer(out)
     writer.writerow(COLUMNS)
     count = 0
