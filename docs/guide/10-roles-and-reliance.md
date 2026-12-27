@@ -58,12 +58,13 @@ One person can hold several roles. Where this guide says tech lead, it means the
     - **Plan challenger.** Reads the plan before any code exists and tries to prove it wrong. It has no shell, so it names the measurement that would settle a claim.
     - **Reviewer.** Works read-only in a fresh context, without the author’s argument for why the change is right.
     - **Security reviewer.** The same, with a threat list and the question “who could trigger this, and what would they gain?”
+    - **Release tester.** Tries to break the finished build with only what a stranger can get. It has a shell, in a throwaway sandbox ([SOP-08](07-sop-08-12-operate.md)).
 
     Add a role only when it finds things the others miss. One of the reviewed projects retired four of its six agent roles after 12 days and kept the plan challenger and security reviewer. Its written method has had one session write the tests and the code since then, and still eleven later commits name a test agent.
 
-    The test author is the one role that we recommend without such a count. A session that writes both the code and its tests can put one misunderstanding into both. This is a judgement from practice: we found no study that measures what the second session gains on real work ([Evidence](12-evidence.md)). It costs one more session and one more hand-over for each change.
+    The test author and the release tester are the two roles that we recommend without such a count. A session that writes both the code and its tests can put one misunderstanding into both. This is a judgement from practice: we found no study that measures what the second session gains on real work ([Evidence](12-evidence.md)). It costs one more session and one more hand-over for each change. What a release tester costs stands in SOP-08.
 
-    **What separate sessions share:** the issue, the names of the interface, the committed code and tests, the results of the checks, and a note that names the commit and the red tests. Not the conversation, and not the arguments of another session. What counts is the fresh context: a helper that another session starts will do.
+    **What separate sessions share:** the issue, the names of the interface, the committed code and tests, the results of the checks, and a note that names the commit and the red tests. Not the conversation, and not the arguments of another session. What counts is the fresh context: a helper that another session starts will do. The release tester is the exception: it gets only what SOP-08 names.
 
     A second agent comes in two forms:
 

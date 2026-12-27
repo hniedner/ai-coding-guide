@@ -156,6 +156,7 @@ OncoSpec and SvelteKG are days old. They show which practices were carried forwa
 | A deployment job was [silently skipped](https://github.com/CBIIT/nci-sip-mcp/commit/9476f6b) because an earlier job was skipped | Nothing was published, and nothing failed | Confirm the result, not the absence of an error |
 | Secret scanning passed over files marked as binary | A token in such a file would have gone unseen until the fix on 21 Dec | Test each gate with a planted fault |
 | datatables-backend 1.0 shipped with strong tests | [Two security advisories](https://github.com/hniedner/datatables-backend/blob/main/CHANGELOG.md) were fixed two days later: unbounded memory use, and a cache shared between data sources | Behaviour tests do not find such faults unless someone asks |
+| datatables-backend tested a security fix in private. Its [pull request](https://github.com/hniedner/datatables-backend/pull/773) names the databases on which the full test suite ran before, but not the versions of Python | On 26 December 2026, Pacific time, the [first public run](https://github.com/hniedner/datatables-backend/actions/runs/52063504909) failed in two test jobs, both on Python 3.14 with an older SQLite. A test and the documentation had to change, not the library. The fix was public for 63 minutes before the fixed version could be installed. The run that passed started 16 minutes after the red one | Run the whole public CI in private before the first public push (SOP-09) |
 
 The owner’s correction of 29 November sums up the pattern: remove everything that does not directly improve the code, the tests or how easily others can maintain and adopt the software.
 
@@ -186,7 +187,7 @@ At least one began with a plain question. This is one project with one owner: it
 - **Supported by measurements and by the projects:** independent review with a clear workflow, and project checks beyond tests.
 - **Supported by measurements only:** expected values that come from the issue, not from the code. The direct support is one preprint on small programming tasks, and there it held only while the code was out of view.
 - **Observed in the projects only:** standard tools over home-made ones, planted faults, the size limits, and fewer agent roles.
-- **Proposed by this guide and not yet tested as a whole:** the risk levels, the look at how far a change reaches, the two stages of autonomy, the three-round rule, the twelve SOPs as a set, the 90-day plan, the 15-minute review and the pass marks. The pilot is designed to test them.
+- **Proposed by this guide and not yet tested as a whole:** the risk levels, the look at how far a change reaches, the two stages of autonomy, the three-round rule, the attack before a release, the twelve SOPs as a set, the 90-day plan, the 15-minute review and the pass marks. The pilot is designed to test them.
 - **Judgement from practice, not measured:** that a session of its own writes the tests. The written method of one reviewed project says the opposite. That the test comes before the code is not measured either. All five projects require that a new test fails without its code. For one small model, a study points the other way on a long instruction to write tests first (“How far a change reaches”, above).
 
 ## How this guide was reviewed
