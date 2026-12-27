@@ -86,7 +86,7 @@ make prove
 ```
 
 `make static test` runs every check that needs no earlier commit to compare with. `make prove` prints one line for each fault,
-and for good cases that must pass. It works in throwaway copies and leaves your files alone. It takes about two minutes on a quiet machine.
+and for good cases that must pass. It works in throwaway copies and leaves your files alone. It takes four to six minutes.
 
 ## Make it yours
 
