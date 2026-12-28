@@ -1,6 +1,6 @@
 # Setup A: Repository and gate
 
-**At the end of this part, one command decides whether a change is acceptable, and nobody can merge around it.** For a new project, settle the foundations first. Then work through A1 to A8 in order. The examples use Python and GitHub. The tables show where to swap in your own stack.
+**At the end of this part, one command runs every check, and your code host refuses a merge while it is red.** How firmly it refuses depends on your plan and on who shares an account (A7). For a new project, settle the foundations first. Then work through A1 to A8 in order. The examples use Python and GitHub. The tables show where to swap in your own stack.
 
 **You need:** administrator rights on the repository, a CI service, and two people who will own the gate. One owner alone could never merge a change to it. For the Python example, each machine also needs `git`, `make`, [gitleaks](https://github.com/gitleaks/gitleaks) and [uv](https://docs.astral.sh/uv/) 0.11.32 or a later 0.11 release.
 
@@ -48,8 +48,8 @@ Pick one standard tool per row. Do not write your own unless no tool exists, and
 | Types or compiler | Wrong shapes, missing cases | Strict mode, warnings fail |
 | Complexity | Functions nobody can review | 5 a function |
 | Size | Files that no longer fit in one reading | 30 statements a function, 300 lines a file |
-| Duplication | Copied blocks | No block of 8 lines or more |
-| Dead code | Leftovers of abandoned attempts | None |
+| Duplication | Copied blocks | No block of 8 lines or more in two files |
+| Dead code | Leftovers of abandoned attempts | None that the linter or the type checker finds |
 | Architecture | Imports across a forbidden boundary | None |
 | Tests with branch coverage | Regressions, untested code | 95% overall |
 | Changed-line coverage | Untested new code hidden by an old average | 95% of changed lines |
@@ -125,7 +125,7 @@ prove-gate:
 - `make audit` depends on what became known today, so CI runs it daily, and on every change to the lockfile. A8 says what it cannot know.
 - The kit’s own gate has two more lines. `neutral.sh` refuses the names of AI tools on a short list, because the kit belongs to none. Your project may name its tools, so leave it out. `indent.sh` checks the lists of this guide, for the website.
 - Pylint is used for two things only: copied blocks and file length.
-- We dropped a separate dead-code tool. The linter and the type checker already caught everything it found.
+- We dropped a separate dead-code tool. In our code, the linter and the type checker already caught everything it found. No tool of the kit asks whether a public function is used.
 
 The tools write reports and caches into the working copy. Save this as `.gitignore` before the first commit:
 
@@ -286,11 +286,15 @@ done
 exit "$status"
 ```
 
-**What the gate does not see.** An attacker showed these on 26 December 2026, and no check stops them yet. Look for them when you read a change:
+**What the gate does not see.** Attackers showed these on 26 and 27 December 2026, and no check stops them yet. Look for them when you read a change:
 
 - **A failure in a thread pool.** `pool.submit(check)` keeps the exception, and the test stays green, unless it asks for `.result()`. The same holds for `asyncio.gather(..., return_exceptions=True)`.
 - **One side of a condition on one line.** `return everything if is_support else own` counts as covered when a test runs only one side.
 - **A Python script whose name does not end in `.py`.** No tool of the gate reads it.
+- **A block copied within one file.** Pylint compares files with each other, not a file with itself.
+- **Unused code that has a test.** Its lines count as covered, and nothing asks whether other code calls it.
+- **A total just below the limit.** The total is rounded before it is compared, so 94.5% passes as 95%.
+- **Code under a `TYPE_CHECKING` that the project sets itself.** Coverage leaves out what stands under `if TYPE_CHECKING:`, because it normally never runs. If a module sets this name to true, the code runs and no test is asked for.
 
 **Before the proof,** save `suppressions.sh` from A4 and `ci.yml` from A6 too: `make static` runs the first and reads the second. Your package is in `src`, and has at least one test in `tests`.
 

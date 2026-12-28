@@ -13,6 +13,16 @@ Principles, in order of importance:
 5. **A person approves** in a protected environment.
 6. **Confirm the published result,** not only the exit code of the upload.
 
+The workflow builds with the tool that your lockfile pins. Setup A did not need one yet. For Python, add this to `pyproject.toml`. Hatchling finds the package in `src` by the name of the project:
+
+```toml
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+```
+
+Then run `uv add --dev hatchling`, which also brings the lockfile up to date. Try the build before the first tag: `uv run --frozen uv build --no-build-isolation`.
+
 ```yaml
 name: Release
 on:
