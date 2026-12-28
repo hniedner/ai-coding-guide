@@ -12,7 +12,12 @@ names='claude|anthropic|codex|openai|chatgpt|gemini|copilot|opencode'
 owned='(^"?|/)\.((cursor|pi)(/|"?$)|cursorrules"?$)'
 files=$(git ls-files --cached) || { echo "neutral: git could not run" >&2; exit 2; }
 # Three files must hold the names: what is ignored, what is looked for, and what is planted
-search() { git grep "$@" -naiE "$names" -- . ':!/.gitignore' ':!/scripts/gate/neutral.sh' ':!/scripts/prove.sh'; [ $? -le 1 ]; }
+# One page cites the makers of models as sources. There only, a numbered line with a link may hold a name
+sources=docs/guide/15-why-this-guide.md
+search() {
+  git grep "$@" -naiE "$names" -- . ':!/.gitignore' ':!/scripts/gate/neutral.sh' ':!/scripts/prove.sh' ":!/$sources"; [ $? -le 1 ] || return
+  git grep "$@" -naiE -e "$names" --and --not -e '^[0-9]+\. .*\]\(https://' -- ":/$sources"; [ $? -le 1 ]
+}
 # In the working copy, and in what a commit would take: they can differ
 texts=$(search && search --cached) || { echo "neutral: git could not run" >&2; exit 2; }
 paths=$(printf '%s\n' "$files" | grep -iE "$names|$owned")

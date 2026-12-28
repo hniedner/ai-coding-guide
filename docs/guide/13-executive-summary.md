@@ -16,6 +16,8 @@ Created with AI assistance, under the supervision, guidance and direction of R. 
 
 *The operating loop behind every change*
 
+**Do not give away the ability to judge.** Skill is doing the task. Competence is knowing what a good result is, and noticing a wrong one. An organisation that hands over both no longer controls what it gets ([Why this guide is built this way](15-why-this-guide.md)).
+
 When confidence depends on a person reading every line, it cannot keep up with agents. This system asks for proof at each step and spends human judgement where only people can supply it.
 
 | From | To |

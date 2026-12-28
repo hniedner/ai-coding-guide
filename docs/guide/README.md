@@ -6,7 +6,11 @@ It has three setup parts, and twelve standard operating procedures (SOPs) from t
 
 ![People decide, agents produce, checks prove. Evidence, or a clear stop, goes back to people](img/three-verbs.png)
 
-A [starter kit](https://github.com/hniedner/ai-coding-guide) goes with it. It holds the checks, workflows and agent rules
+**What stays with people.** Skill is doing the task. Competence is knowing what a good result is, and noticing a wrong one. An agent
+can do more and more of the first. The second must stay with people, because whoever cannot judge a result does not control it.
+[Why this guide is built this way](15-why-this-guide.md) has the view behind it.
+
+A [starter kit](https://github.com/hniedner/ai-coding-guide) goes with the guide. It holds the checks, workflows and agent rules
 of the guide as working files, around a small Python example. It needs no particular AI tool.
 
 | You are | Begin with |
@@ -26,6 +30,7 @@ engineer, without the first real change. The [Executive summary](13-executive-su
 
 | Part | Content |
 | --- | --- |
+| [Why this guide is built this way](15-why-this-guide.md) | The view behind the guide: what an agent draws on, and what stays with people |
 | [Start here](00-start-here.md) | What the guide is, the shortest safe path, risk levels, what has been tested, and what a green gate does not tell you |
 | [Setup A: Repository](01-setup-a-repository.md) | One gate command, CI, branch rule, secrets and packages |
 | [Setup B: Agents](02-setup-b-agents.md) | Isolation, permissions, a guard that stops forbidden commands, instructions and reviewer agents |
@@ -39,7 +44,6 @@ engineer, without the first real change. The [Executive summary](13-executive-su
 | [Roles and reliance](10-roles-and-reliance.md) | Who decides what, and how far to rely on agents |
 | [Templates](11-templates.md) | Issue, pull request, briefs, prompts and records |
 | [Evidence](12-evidence.md) | Studies, lessons from five projects, and how this guide was reviewed |
-| [Why this guide is built this way](15-why-this-guide.md) | The view behind the guide: what an agent draws on, and what stays with people |
 | [Executive summary](13-executive-summary.md) | One page for people who decide |
 | [Pilot plan](14-pilot-plan.md) | An optional 90-day introduction |
 

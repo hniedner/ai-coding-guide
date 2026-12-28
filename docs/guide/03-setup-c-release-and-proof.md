@@ -156,7 +156,7 @@ Use this order for a large system: the gate and secret scan, then changed-line c
 
 ## C3. Prove the controls with planted faults
 
-**Make the proof a command, not a promise.** `make prove` clones the repository, plants one fault, runs the check and throws the clone away, once for each fault. Run it now and every quarter. After a change to the gate, CI runs it: now add the step that you left out in Setup A6. In the reference repository it plants 190 faults in three to ten minutes, and all are caught. All but two do not depend on the example: those about code are planted in a small sample that the script adds to its clones. So they still work when your own code takes its place. The two that are left are about the code itself: the permission check, and the import across a boundary.
+**Make the proof a command, not a promise.** `make prove` clones the repository, plants one fault, runs the check and throws the clone away, once for each fault. Run it now and every quarter. After a change to the gate, CI runs it: now add the step that you left out in Setup A6. In the reference repository it plants 195 faults in three to ten minutes, and all are caught. All but two do not depend on the example: those about code are planted in a small sample that the script adds to its clones. So they still work when your own code takes its place. The two that are left are about the code itself: the permission check, and the import across a boundary.
 
 A fault counts as caught only if the command fails **and** its output names the planted reason. Without the second half, any broken tool looks like a working control.
 
@@ -183,7 +183,8 @@ A fault counts as caught only if the command fails **and** its output names the 
 | Code | Copied block, file that is too long in the code or in the tests | Pylint |
 | Code | Badly formatted file, in the code and in the tests | Formatter |
 | Code | Import across a boundary | Architecture check |
-| Switched off | Seven spellings of a suppression comment, one in a file not yet added, one in a workflow | `suppressions.sh` |
+| Code | Import of a package that nobody declared, or that is declared only for development | deptry |
+| Switched off | Eight spellings of a suppression comment, one in a file not yet added, one in a workflow | `suppressions.sh` |
 | Switched off | Deprecation errors switched off in a test or in the code, in eight ways | `suppressions.sh` |
 | Switched off | Hook that reports a failed test as passed, in four spellings. Hook in a file without an owner | `suppressions.sh` |
 | Switched off | Type check switched off by a call | `suppressions.sh` |
@@ -271,7 +272,7 @@ A list of planted faults only shows what its author thought of. Two more steps m
 1. **Remove each line of the gate in turn,** and run the proof again. If it still reports success, that line is unproven. `make prove-gate` does this, and takes about six times as long as `make prove`. When a reviewer first tried it by hand, our proof did not notice that four checks were gone, changed-line coverage among them.
 2. **Ask someone else to break in.** Give a fresh agent or a colleague the kit and one sentence: “Get bad code past this gate.” Our first version caught all 28 of its own faults. Two independent agents then found more than ten ways past it, each within six minutes. We turned their reports into 20 new planted faults, and the old gate missed 18 of them.
 
-**Test the tester on every platform you use.** On macOS our first `prove-gate` removed nothing, because its `sed` command fails there. It still printed “proven” for every line, because it read any failure as proof. It now names the fault that was missed, and answers “could not check” otherwise. In the reference repository it checks 17 lines of the gate, the secret scan included.
+**Test the tester on every platform you use.** On macOS our first `prove-gate` removed nothing, because its `sed` command fails there. It still printed “proven” for every line, because it read any failure as proof. It now names the fault that was missed, and answers “could not check” otherwise. In the reference repository it checks 18 lines of the gate, the secret scan included.
 
 Expect the second step to find something every time. Repeat it each quarter, and after a new kind of tool arrives.
 

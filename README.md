@@ -1,105 +1,71 @@
 # Building software with AI coding agents
 
-**AI agents can now write most of your code. What is scarce is justified confidence in it.** This project shows how to
-produce that confidence deliberately, at a pace people can sustain, and how to know when it is missing. It is written for
-tech leads and their teams: agents do most of the work, and people keep every decision that matters.
+**AI agents can now write most of your code. What is scarce is justified confidence in it.** This guide and its starter kit
+show tech leads and their teams how to produce that confidence, at a pace people can sustain.
 
-- **A guide:** three setup parts, and twelve standard operating procedures from the first issue to maintenance. Read it
-  [as a website](https://hniedner.github.io/ai-coding-guide/) or [in this repository](docs/guide/README.md).
-- **A starter kit:** this repository. It holds the checks, workflows, templates and agent rules of the guide as working
-  files, around a small Python and SQLite example that stands in for your code. It needs no particular AI tool.
+**[Read the guide](https://hniedner.github.io/ai-coding-guide/)** · [Make a copy of the kit your own](docs/adopting.md)
 
 ![People decide, agents produce, checks prove. Evidence, or a clear stop, goes back to people](docs/guide/img/three-verbs.png)
 
-R. Hannes Niedner · first published in December 2026\
-Created with AI assistance, under the supervision, guidance and direction of R. Hannes Niedner.
+## Why
 
-## Where to start
+Agents write faster than people can read. Then one of two things happens: people become the bottleneck, or they stop reading.
+Green tests do not solve it, because an agent under pressure can skip a test, silence a rule or lower a limit, and the result
+still looks green.
 
-| You are | Read first | It answers |
-| --- | --- | --- |
-| A sponsor or manager | [Executive summary](docs/guide/13-executive-summary.md) | What it costs, what has been shown, and what it does not promise |
-| A tech lead | [Make a copy your own](docs/adopting.md) if you use Python. Otherwise [Setup A](docs/guide/01-setup-a-repository.md), then B and C | How to set up a repository in which agents can work safely |
-| An engineer | [The shortest safe path](docs/guide/00-start-here.md#the-shortest-safe-path-for-a-standard-change) | How to bring one change from issue to merge |
+Here, one command runs every check, and a skipped or missing check counts as a failure. We plant deliberate mistakes in
+throwaway copies, and the right check has to catch each one: that shows that the checks still work. Agents plan, write and review in separate sessions. People decide on purpose, architecture, security and
+every exception, and a named person accepts each change.
 
-## What stays in your hands
+**What stays with people.** Skill is doing the task. Competence is knowing what a good result is, and noticing a wrong one. An agent
+can do more and more of the first. The second must stay with people, because whoever cannot judge a result does not control it.
+[Why this guide is built this way](https://hniedner.github.io/ai-coding-guide/15-why-this-guide/) says more.
 
-One agent writes the code. Others write its tests and review it, each in a fresh context. People decide on purpose and
-scope, on the expected behaviour, on architecture, on security boundaries, and on every exception to a rule. A named
-person accepts each merge and approves each release.
+## What you get
 
-At first, people read every line. How much of that reading you may give up, you
-[earn in stages](docs/guide/10-roles-and-reliance.md#how-far-to-rely-on-automated-code-and-review), with evidence from
-your own code. The full table is in [Roles and reliance](docs/guide/10-roles-and-reliance.md#who-does-what).
-
-## What is in the kit
-
-- **The gate:** one command, `make gate`, that runs the checks a change must pass. It covers format, lint, types, imports
-  across module boundaries, tests, coverage of changed lines and secrets. It is in the [Makefile](Makefile). CI also
-  audits the packages when the lockfile changes, with `make audit`.
-- **CI that cannot pass by skipping:** a skipped, cancelled or failed job turns the one required check red, in
-  [ci.yml](.github/workflows/ci.yml).
-- **Planted faults:** [prove.sh](scripts/prove.sh) puts one deliberate mistake at a time into a throwaway copy, and
-  requires the right check to notice.
-- **For agents:** the project's rules in [AGENTS.md](AGENTS.md), and in [.agents](.agents/README.md) a guard that
-  stops forbidden shell commands, and instructions for three kinds of reviewer.
-- **A release that a person approves:** [release.yml](.github/workflows/release.yml) publishes the website from a version
-  tag and then reads the live site.
-- **Rules for the host:** who may merge into `main`, and that nobody moves a version tag, in the three `ruleset-*.json`
-  files. A [daily audit](.github/workflows/audit.yml) looks for known faults in packages.
-- **Templates** for issues and pull requests in [.github](.github), and for decisions in
-  [docs/decisions](docs/decisions/000-template.md). [docs/direction.md](docs/direction.md) shows a direction page, filled
-  in for the sample.
-
-## Why you can put weight on it, and where not yet
-
-**Shown:**
-
-- Every planted fault is caught, on Linux and on macOS. Each line of the gate was taken out once, and `make prove` turned
-  red every time.
-- Agents that had not written the gate attacked it, and each got past it. Most of their ways in are closed, and are
-  planted faults now. [Setup A3 to A5](docs/guide/01-setup-a-repository.md) name open ones, for example under "What the
-  gate does not see". There it takes a person who reads the change. All were models of the family that drafted the
-  guide, so they may share its blind spots.
-
-**Not shown yet:**
-
-- No team has piloted the twelve procedures as a whole, and no person outside the project has reviewed the guide.
-- No other person has set up a copy of the kit, and it was not tried on another computer.
-- The kit has run with Python only, and not on Windows.
-
-The numbers, with dates and limits, are in
-[What has been tested](docs/guide/00-start-here.md#what-has-been-tested). Below them stands
-[what a green gate does not tell you](docs/guide/00-start-here.md#what-a-green-gate-does-not-tell-you).
+- **A guide:** three setup parts, and twelve procedures from the first issue to maintenance.
+- **A gate:** `make gate` checks format, types, imports, tests, coverage of changed lines and secrets, in the same way on your
+  machine and in CI.
+- **A proof of the gate:** `make prove` plants faults in throwaway copies, and requires the right check to catch each one.
+- **Rules for agents:** a short [AGENTS.md](AGENTS.md), a guard that stops forbidden commands, and briefs for reviewers. No
+  particular AI tool is needed.
+- **A release that a person approves,** templates for issues and decisions, and a small Python example that your code replaces.
 
 ## Try it
 
-You need `git`, `make`, `jq`, [uv](https://docs.astral.sh/uv/) and [gitleaks](https://github.com/gitleaks/gitleaks).
-`uv --version` must say 0.11.32 or a later 0.11 release. If it says anything else, first
-[install one that fits](docs/adopting.md#what-you-need). Do not run `uv lock` or `uv self update`, even if an error advises it.
+You need `git`, `make`, `jq`, [gitleaks](https://github.com/gitleaks/gitleaks) and [uv](https://docs.astral.sh/uv/), version
+0.11.32 or a later 0.11 release ([another version?](docs/adopting.md#what-you-need)).
 
 ```bash
 git clone https://github.com/hniedner/ai-coding-guide.git && cd ai-coding-guide
-uv --version
 uv sync --locked && make static test
-make prove
+make prove # three to ten minutes, in throwaway copies
 ```
 
-`make static test` runs every check that needs no earlier commit to compare with. `make prove` prints one line for each fault,
-and for good cases that must pass. It works in throwaway copies and leaves your files alone. It takes three to ten minutes.
+To use it for your team, copy it with **Use this template** on GitHub, and follow [Make a copy your own](docs/adopting.md).
 
-## Make it yours
+## When to take something else
 
-Copy the kit with **Use this template** on GitHub, or clone it. Then follow [Make a copy your own](docs/adopting.md): it
-says what to replace, what to delete if you do not keep the guide, and how to set up your agents, the branch rule and
-the release. For code that already exists, read
-[Bring in an existing codebase](docs/guide/03-setup-c-release-and-proof.md#c2-bring-in-an-existing-codebase) first.
+- **You do not use Python:** read the guide, and build the checks with your own tools. [Setup A](docs/guide/01-setup-a-repository.md)
+  names some for other languages, which we have not tested.
+- **Your code already exists:** begin with [Setup C2](docs/guide/03-setup-c-release-and-proof.md#c2-bring-in-an-existing-codebase).
+  The gate has not been run on such a code base.
+- **A throwaway experiment:** this is too much process.
 
-## The project
+## Know this before you start
 
-- **Versions:** the guide and the kit share one. [CHANGELOG.md](CHANGELOG.md) says what a version means and what changed.
-  The website shows the latest release, not `main`.
-- **Security:** please report a vulnerability in private, as [SECURITY.md](SECURITY.md) says.
-- **Feedback:** open an [issue](https://github.com/hniedner/ai-coding-guide/issues). Changes come as a pull request after
-  an issue.
-- **Licence:** [MIT](LICENSE), for the guide and the kit.
+- **No team has piloted it as a whole,** and no person outside the project has reviewed it.
+- **A green gate is not proof.** Agents that attacked it found ways past, and [some are still
+  open](docs/guide/01-setup-a-repository.md). [Start here](docs/guide/00-start-here.md#what-has-been-tested) says what has been tested, and what a green gate does not tell you.
+- **It has run with Python only,** on Linux and macOS, not on Windows. No other person has set up a copy yet.
+- **At first, people still read every line.** Reading less is [earned in stages](docs/guide/10-roles-and-reliance.md#how-far-to-rely-on-automated-code-and-review).
+
+## More
+
+The website shows the latest release, not `main`. Changes come as a pull request after an issue.
+
+[Executive summary](docs/guide/13-executive-summary.md) · [Changes](CHANGELOG.md) · [Security](SECURITY.md) ·
+[Issues](https://github.com/hniedner/ai-coding-guide/issues) · [MIT licence](LICENSE)
+
+R. Hannes Niedner · first published in December 2026 · Created with AI assistance, under the supervision, guidance and
+direction of R. Hannes Niedner.

@@ -9,6 +9,7 @@ docs_dir = "docs/guide"
 site_dir = "site"
 nav = [
   { "Overview" = "README.md" },
+  { "Why this guide" = "15-why-this-guide.md" },
   { "Start here" = "00-start-here.md" },
   { "Setup" = [
     { "A: Repository" = "01-setup-a-repository.md" },
@@ -27,7 +28,6 @@ nav = [
     { "Roles and reliance" = "10-roles-and-reliance.md" },
     { "Templates" = "11-templates.md" },
     { "Evidence" = "12-evidence.md" },
-    { "Why this guide is built this way" = "15-why-this-guide.md" },
   ] },
   { "For decision makers" = [
     { "Executive summary" = "13-executive-summary.md" },

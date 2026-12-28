@@ -51,6 +51,7 @@ Pick one standard tool per row. Do not write your own unless no tool exists, and
 | Duplication | Copied blocks | No block of more than 8 lines in two files |
 | Dead code | Leftovers of abandoned attempts | None that the linter or the type checker finds |
 | Architecture | Imports across a forbidden boundary | None |
+| Declared packages | Import of a package that nobody declared, or only for development | None |
 | Tests with branch coverage | Regressions, untested code | 95% overall |
 | Changed-line coverage | Untested new code hidden by an old average | 95% of changed lines |
 | Suppression search | Comments that switch a check off | None |
@@ -93,6 +94,7 @@ static:
 	$(RUN) ruff check .
 	sh scripts/gate/suppressions.sh
 	$(RUN) lint-imports
+	$(RUN) deptry src
 	$(RUN) basedpyright
 	$(RUN) pylint src tests
 	$(RUN) actionlint
@@ -201,6 +203,9 @@ source = ["records"]
 fail_under = 95
 show_missing = true
 
+[tool.deptry]
+ignore = ["DEP002"] # a declared package that nobody uses is no fault here
+
 [tool.importlinter]
 root_package = "records"
 include_external_packages = true
@@ -215,7 +220,7 @@ forbidden_modules = ["records.store", "sqlite3"]
 Then install the tools. This also writes the lockfile, `uv.lock`, which you commit:
 
 ```bash
-uv add --dev ruff basedpyright pytest pytest-cov diff-cover import-linter pylint actionlint-py zizmor mutmut
+uv add --dev ruff basedpyright pytest pytest-cov diff-cover import-linter deptry pylint actionlint-py zizmor mutmut
 ```
 
 **Stop calls that are on their way out.** Agents learn from code that may be older than the version you locked. With `filterwarnings`, a test fails when your code, or a package it calls, uses something that is announced for removal. An update of a package can therefore turn the gate red before anything is broken. Fix the call in the pull request of that update. If the call is in a package that you do not control, add one line below the others, such as `"ignore:start of the message:DeprecationWarning:name_of_the_package"`, with the reason and a date to look again. The message is read as a pattern, so copy it only up to the first bracket or colon. If the line has no effect, name the package that gives the warning instead of the one that calls. Never ignore a whole category.
@@ -297,6 +302,7 @@ exit "$status"
 - **Code under a `TYPE_CHECKING` that the project sets itself.** Coverage leaves out what stands under `if TYPE_CHECKING:`, because it normally never runs. If a module sets this name to true, the code runs and no test is asked for. The type checker does not read the `else` part of such a condition.
 - **A subfolder of `tests`, once `tests` has an `__init__.py`.** Pylint then looks only into subfolders that have one too, so a long file or a copied block in the others passes.
 - **A folder without `__init__.py`.** import-linter does not see the modules in it, so a forbidden import there passes.
+- **A package that is loaded by its name while the program runs,** for example with `tool = importlib.import_module("name")`. deptry looks at the `import` lines in `src`, and misses most such calls.
 - **A folder with a name that the linter leaves out,** such as `_build`, `venv` or `node_modules`. Ruff then checks nothing in it, also no security rule.
 - **A test with another name,** such as `testTotal`, in a file or class that pytest does not know. It never runs, and nothing says so.
 - **The comment `# yapf: disable`.** It switches the formatter off for the lines after it.
@@ -322,7 +328,7 @@ refuse() {
     *) echo "suppressions: git grep could not run" >&2; exit 2 ;;
   esac
 }
-refuse -niE '#.*(noqa|(type|mypy|pyright|basedpyright|pylint|ruff|fmt|isort):|pragma|nosec)' -- '*.py' '*.pyi'
+refuse -niE '#.*(noqa|(type|mypy|pyright|basedpyright|pylint|ruff|fmt|isort|deptry):|pragma|nosec)' -- '*.py' '*.pyi'
 refuse -niE '#.*(zizmor:|shellcheck +disable)|continue-on-error["'\'']? *:' -- .github
 refuse -nE 'filterwarnings|simplefilter|resetwarnings|catch_warnings|warnings\.filters|recwarn' -- '*.py' '*.pyi'
 refuse -nE 'no_type_check|not TYPE_CHECKING' -- '*.py' '*.pyi'

@@ -118,9 +118,28 @@ Leave out the attack only if every change in the release has low risk and the no
 1. **Reproduce it** in a test that fails as the user described. SOP-05 says which session writes it.
 2. **Find the first cause.** Ask “which change made this possible, and which layer should have caught it?” Use `git bisect start --first-parent` with that test if the cause is not clear. It skips the commits inside a branch, which can be red on purpose (SOP-05).
 3. **Search for relatives.** Ask an agent to find the same pattern elsewhere. Check its list. If the result depends on the input, also try the neighbouring inputs: a test with generated inputs beside the user’s case, which asserts what must hold for all of them ([Standards](09-standards.md)). If several places read the input, run that test through each of them. In the [worked example](08-worked-example.md), the first fix stopped a spreadsheet formula inside a text, but not one with a quotation mark before it.
-4. **Fix the cause** with SOP-05. Keep the fix free of other improvements.
+4. **Fix the cause** with SOP-05. Keep the fix free of other improvements. If you cannot, see “When the cause cannot simply be repaired” below.
 5. **Review** at one risk level higher than the code normally has.
 6. **Release** and confirm with the person who reported it.
+
+### When the cause cannot simply be repaired
+
+It may be rare, or lie in a package that is not yours. Then try these in order, and give the reason for each step down:
+
+1. **Repair the cause.**
+2. **Detect it when it happens.** Stop there, or replace what is broken and warn. The feature and its speed stay as designed.
+3. **Refuse by default,** with one explicit option for the user who has understood the risk.
+4. **Name it as a limit,** with what the user can do about it.
+
+Agents like to jump from 1 to 3 or 4, because it is easier to forbid or to describe than to detect. Ask what a detection would take before you accept that. An invented example: connections are lent from a pool, and rarely one comes back with an open transaction. Do not forbid the pool, and do not only warn in the manual. Check each connection when it is lent again, replace a dirty one, and write a warning.
+
+A detection counts only if all of this holds:
+
+- [ ] It runs before harm is done, and when in doubt it stops.
+- [ ] A test causes the fault on purpose.
+- [ ] Its cost is measured.
+- [ ] Its message says what happened and what to do, without data of users.
+- [ ] Wrong data or wrong permissions stop the work. A warning is not enough for them.
 
 ### Learn from an escaped defect
 

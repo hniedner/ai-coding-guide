@@ -265,6 +265,8 @@ plant "tangled function" "C901" "printf '\n\ndef knot(n: int) -> int:\n    \"\"\
 plant "function that is too long" "PLR0915" "{ printf '\n\ndef steps(n: int) -> int:\n    \"\"\"Count.\"\"\"\n'; for i in \$(seq 30); do echo '    n += 1'; done; echo '    return n'; } >> $model" "$gate"
 plant "badly formatted files, in code and in tests" "2 files would be reformatted" "echo 'X  =  1' >> $model; echo 'X  =  1' >> $tests" "$gate"
 plant "conflict marker left behind" "<<<<<<<" "echo '<<<<<<< HEAD' >> README.md" "$gate"
+plant "import of a package that nobody declared" "'coverage' .* transitive dependency" "printf '\"\"\"New.\"\"\"\n\nimport coverage\n\nVERSION = coverage.__version__\n' > src/$package/planted_new.py" "$gate"
+plant "import of a package that is declared only for development" "'pytest' .* dev dependency" "printf '\"\"\"New.\"\"\"\n\nimport pytest\n\nVERSION = pytest.__version__\n' > src/$package/planted_new.py" "$gate"
 block() { printf '"""%s."""\n\n\ndef %s(n: int) -> int:\n    """Count."""\n' "$1" "$1"; for i in 1 2 3 4 5 6 7 8; do echo "    n += $i"; done; printf '    return n\n'; } # 9 lines alike: pylint reports what is longer than its limit
 export -f block
 plant "copied block" "duplicate-code" "block one > src/$package/planted_one.py; block two > src/$package/planted_two.py" "$gate"
@@ -272,7 +274,7 @@ plant "file that is too long, in code" "planted.py:.*too-many-lines" "for i in \
 plant "file that is too long, in tests" "test_planted.py:.*too-many-lines" "printf '\n\n' >> $tests; for i in \$(seq \$((301 - \$(wc -l < $tests)))); do echo \"N\$i = \$i\"; done >> $tests" "$gate"
 plant "code that never runs" "[Uu]nreachable" "printf '\n\ndef early(n: int) -> int:\n    \"\"\"Early.\"\"\"\n    return n\n    n = 2\n' >> $model" "$gate"
 plant "check switched off by a comment" "noqa" "echo 'X = 1  # noqa: F401' >> $model" "$gate"
-for comment in "ruff: noqa" "NOQA: S602" "pyright: ignore" "pyright: basic" "pylint: disable=all" "pragma no cover"; do
+for comment in "ruff: noqa" "NOQA: S602" "pyright: ignore" "pyright: basic" "pylint: disable=all" "pragma no cover" "deptry: ignore"; do
   plant "check switched off by: # $comment" "planted.py.*${comment%% *}" "echo 'X = 1  # $comment' >> $model" "$gate"
 done
 plant "check switched off in a file not yet added" "planted_new.py" "true" "echo 'X = 1  # noqa' > src/$package/planted_new.py; sh scripts/gate/suppressions.sh"
@@ -462,7 +464,11 @@ plant "tool folder added although .gitignore hides it" "\.claude/added\.json" \
 plant "name search without git" "could not run" "true" "rm -rf .git; GIT_CEILING_DIRECTORIES=\$PWD/.. sh scripts/gate/neutral.sh; [ \$? -ne 2 ] || exit 1"
 allow "a text and a file with the ordinary word cursor, in api/.pip/" "an ordinary word passed" "mkdir -p docs/api/.pip; echo 'The cursor moves to the next row.' > docs/api/.pip/cursor.md" \
   "$gate && { echo an ordinary word passed; exit 1; }"
-# The guide: GitHub shows these lists right, and the website does not
+# The guide
+# The page whose list of sources may hold a name: not in its text, and no list of another page
+plant "name in the text of the page whose sources may hold one" "15-why-this-guide\.md:[0-9]+" "echo 'Ask Claude, as in [this](https://example.org).' >> docs/guide/15-why-this-guide.md" "$neutral"
+plant "name in a list of sources on another page" "12-evidence\.md:[0-9]+" "echo '1. [Claude](https://example.org)' >> docs/guide/12-evidence.md" "$neutral"
+# Lists and tables: GitHub shows them right, and the website does not
 # Each must be found: one match alone would already turn the check red
 plant "wrong indentation inside a list item, in four ways" "all four refused" "printf '%s\n' '' '1. One' '  - Two' '  Text' '  | Cell |' '   ~~~' '    ~~~' >> $chapter" \
   "found=\$($gate 2>&1) || [ \$(grep -cE '^${chapter//./\\.}:[0-9]+: +(- Two|Text|[|] Cell|~~~)' <<<\"\$found\") -ne 4 ] || echo all four refused; exit 1"

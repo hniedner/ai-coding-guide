@@ -114,6 +114,8 @@ Check in this order:
    If you got the history of the tests: does the issue hold a person's decision for each test that was changed or
    removed in or after the first commit of code? Where does the expected value of each test added since come from?
 4. Design: boundaries, duplication, options or layers nobody asked for.
+   List the functions of the code as it is after the change: place, parameters, purpose. For each new function, look
+   there for one that does the same job. Report only the pairs where one function would do.
 5. Currency: packages or calls that are deprecated or replaced. Judge by the documentation or the installed source
    of the locked version, not from memory. If you can read neither, say so.
 6. Security: input size, access, data separation, outside text reaching a query, page, file, log or prompt.
@@ -158,7 +160,9 @@ Do not write code and do not plan the solution.
 ```text
 Read the issue, the code it touches and these sources: [links and passages, or “none”].
 Write a plan of at most one page, and cite the source where the plan relies on it. Change no file.
-Include: the approach and one rejected alternative; what you reuse; files to change and files that must
+First list the functions that exist, one line each: place, parameters, purpose.
+Include: the approach and one rejected alternative; what you reuse; for each helper function that you will
+write, the existing function that comes closest, or “none”, and why it does not do; files to change and files that must
 not change; who else uses the code or shares its state, with the search; each test with the behaviour it
 proves, its layer and the names it calls; failure handling, limits and permissions; expected size and
 order of commits; what you do not know.
