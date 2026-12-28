@@ -24,7 +24,7 @@ static:
 	$(RUN) zizmor --offline --quiet .github
 
 test:
-	rm -f tests.xml coverage.xml
+	rm -f tests.xml coverage.xml cases.txt
 	$(RUN) pytest --cov --cov-report=term --cov-report=xml --junitxml=tests.xml
 	sh scripts/gate/ran.sh
 

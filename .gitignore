@@ -7,6 +7,7 @@ coverage.xml
 mutants/
 dist/
 tests.xml
+cases.txt
 site/
 .cache/
 # The coding tools' own files stay on each machine: .agents/README.md. The gate refuses them (scripts/gate/neutral.sh)

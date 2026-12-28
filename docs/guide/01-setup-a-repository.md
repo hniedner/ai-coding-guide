@@ -101,7 +101,7 @@ static:
 	$(RUN) zizmor --offline --quiet .github
 
 test:
-	rm -f tests.xml coverage.xml
+	rm -f tests.xml coverage.xml cases.txt
 	$(RUN) pytest --cov --cov-report=term --cov-report=xml --junitxml=tests.xml
 	sh scripts/gate/ran.sh
 
@@ -250,7 +250,7 @@ exit 1
 
 ```bash
 #!/bin/sh
-# scripts/gate/ran.sh: every test in tests/ ran, and none failed, was skipped or excused. The report counts, not the exit
+# scripts/gate/ran.sh: every test in tests/ ran with all its cases, and none failed, was skipped or excused. The report counts, not the exit
 # code of pytest, which other code can change. pytest counts an expected failure as skipped.
 [ -s tests.xml ] || { echo "ran: no test report: could not check" >&2; exit 2; }
 status=0
@@ -265,8 +265,26 @@ names=$(find tests -name '*.py' -exec awk '/^ *@([A-Za-z_]+[.])?fixture([^A-Za-z
 found=$(grep -oE 'classname="[^"]*" name="test_[A-Za-z0-9_]+' tests.xml | sort -u | sed 's/.*"/ran /')
 printf '%s\n' "$found" "$names" | awk '$1 == "ran" {ran[$2]++; next} NF {written[$1]++}
   END {for (name in written) if (ran[name] < written[name]) {print "ran: " name " is in tests/ and did not run. If it is no test, give it another name"; bad = 1}; exit bad}' >&2 || status=1
+# A hook or a setting can leave out one case of a test whose other cases run. So count what pytest found, and what the report holds
+[ -s cases.txt ] || { echo "ran: no list of the cases, which pytest_itemcollected in tests/conftest.py writes: could not check" >&2; exit 2; }
+{ sort -u cases.txt | sed 's/[[:cntrl:]].*//; s/^/found /'; grep -oE 'classname="[^"]*" name="[^"]*' tests.xml | sort -u | sed 's/.* name="//; s/\[.*//; s/^/ran /'; } |
+  awk '{kind = $1; sub(/^[a-z]+ /, ""); count[kind, $0]++; names[$0] = 1}
+  END {for (name in names) if (count["ran", name] < count["found", name]) {print "ran: " name ": pytest found " count["found", name] " cases, and " count["ran", name] + 0 " ran"; bad = 1}; exit bad}' >&2 || status=1
 exit "$status"
 ```
+
+The script also needs a list of all cases that pytest found. This hook in `tests/conftest.py` writes it:
+
+```python
+# Write down every case that pytest finds, before a hook or a setting can leave it out.
+# scripts/gate/ran.sh compares this list with the report
+def pytest_itemcollected(item):
+    if item.config.option.xmlpath:
+        with open("cases.txt", "a", encoding="utf-8") as cases:
+            cases.write(f"{item.name.split('[')[0]}\t{item.nodeid}\n")
+```
+
+It notices when a hook or a setting leaves out one case of a parametrized test and the others run. Before, such a case could fail unseen, with 100% coverage. It cannot notice a case that somebody deletes, or that a hook prevents before pytest makes the test.
 
 If some tests can only run on one platform, let the gate owners keep a list of them, and compare with that list.
 
@@ -345,7 +363,7 @@ exit "$status"
 
 **Warnings have one place.** The third search refuses Python code that changes how warnings are handled, also when the change is harmless. If your own code gives a warning on purpose, test it with `pytest.warns` or `pytest.deprecated_call`: both fail when the warning does not come. Never put them around a call that you should replace. Every other exception for the tests is a line in `pyproject.toml`, with a reason and a date. If the running program must hide a warning from its users, set `PYTHONWARNINGS` where the program is started. The search reads text, so it misses a call that hides behind another name. Question such code in the review.
 
-**Hooks of pytest.** They belong in `conftest.py`, which has an owner, and the script refuses them elsewhere in `tests/`. It refuses the hooks that can report a failed test as passed in `conftest.py` too. Other hooks may stay there: `ran.sh` finds a test that they leave out. If your project needs a refused one, for example to save a picture of a failed page, the gate owner narrows the pattern, and adds a planted fault (Setup C3) which shows that the other hooks are still refused.
+**Hooks of pytest.** They belong in `conftest.py`, which has an owner, and the script refuses them elsewhere in `tests/`. It refuses the hooks that can report a failed test as passed in `conftest.py` too. Other hooks may stay there: `ran.sh` finds a test, or a case of it, that they leave out. If your project needs a refused one, for example to save a picture of a failed page, the gate owner narrows the pattern, and adds a planted fault (Setup C3) which shows that the other hooks are still refused.
 
 | Stack | Comments to search for |
 | --- | --- |
