@@ -17,6 +17,8 @@ Created with AI assistance, under the supervision, guidance and direction of R. 
 3. **Keep the standards open** while planning and reviewing.
 4. **Adapt it.** Replace tools and limits to suit your stack. Record what you change and why (SOP-03).
 
+To know the view behind it, read [Why this guide is built this way](15-why-this-guide.md). You do not need it to begin.
+
 **Fastest start with Python:** the starter kit, `ai-coding-guide`, holds the gate, workflows, agent files and templates from this guide as working files. It is kept in the repository [hniedner/ai-coding-guide](https://github.com/hniedner/ai-coding-guide), which is public. A copy of this guide is in its docs/guide folder. Follow “Try it” in its README first. It ends with `make prove`, where you see the checks of the gate catch their faults. Then [make the copy your own](https://github.com/hniedner/ai-coding-guide/blob/main/docs/adopting.md). **With another language,** begin with Setup A and use the kit as an example: its tools, and the way each fault is planted, are for Python.
 
 | Part | What it gives you | Who does it |
