@@ -37,6 +37,8 @@ These settings catch honest mistakes early. Every coding tool has its own names 
 
 If your tool lacks one of them, B1 must cover it.
 
+**Write down what your tool cannot do.** The same product may run a hook on your computer and not in its cloud, so look it up for each way in which you use it. If no hook can stop a shell command there, write “guard unavailable” into the list of what is connected (B6), and do not count the guard as a control. The proofs of B1 and the branch rule (A7) must then hold without it.
+
 **Decide which edits a person must approve first.** In a mode where the tool decides by itself, an edit to a workflow, the `Makefile` or `AGENTS.md` may pass without a question. Then only the pull request shows it. If you want to be asked before, set a rule for those files, and one for the settings of the tool itself.
 
 **Commit what belongs to the project, and keep what belongs to a tool on each machine.** The kit holds the guard, the reviewer briefs and these five points in `.agents/`. The folders of the tools are in `.gitignore`. The price: a fresh clone or a new worktree has nothing switched on.
@@ -44,6 +46,8 @@ If your tool lacks one of them, B1 must cover it.
 **Set the guard and the rules once for all your projects, in your home folder,** the `make` commands of point 4 excepted, for two reasons. They then cover every clone and worktree. And settings inside the working copy lie where the agent may write: it can switch off its own guard, and because git ignores the file, no pull request shows it. A sandbox that writes only in the working copy does not reach your home folder. Check whether your tool lets settings in a project override yours. Do not let a hook for all projects run a file of whatever project is open: a stranger’s repository could then run its script with your rights. If other projects of yours allow what this guard refuses, such as a push to `main`, put a small script of your own in front of it. It skips the guard only for the repositories that you list, and runs it in every other case, also when it cannot tell. A command that goes into another repository, with `cd` or `git -C`, is judged by the one that the session is in.
 
 The guard gets one JSON object on standard input, with the command in `tool_input.command`. Exit code 2 means that the command must not run, and standard error tells the agent why. The guard also returns 2 when it cannot read its input, or finds no command there. If your tool hands over something else, put a small script in between. What your tool does when the guard cannot start, or ends with another code, is the tool’s choice, and it may be to carry on.
+
+Save the script as `.agents/guard.sh` and run `chmod +x .agents/guard.sh`: without that it cannot start. It needs `jq`, so `jq --version` must answer.
 
 ```bash
 #!/usr/bin/env bash
@@ -181,6 +185,7 @@ git worktree remove ../app-issue-12 && git branch -d feat/12-export
 ```
 
 - Use one worktree and one branch for each issue. Its sessions work one after the other, never two at once: first the tests, then one author ([SOP-05](05-sop-04-06-build.md)).
+- A linked worktree needs the folder of the first working copy, because its history lies there. In a container that gets only the one folder (B1), git does not work. Give each issue a clone of its own there, or make the first working copy and its worktrees inside the container. Run `git status` there before the agent starts.
 - Give each worktree its own environment, ports, database name and temporary folder.
 - Do not run two issues at once if they touch the same files or the same interface.
 - Start with two parallel issues for each directing engineer. Add a third only when nothing waits for review.
