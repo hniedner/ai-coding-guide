@@ -140,6 +140,8 @@ The products held up well. Most of the waste came from tooling and process that 
 
 OncoSpec and SvelteKG are days old. They show which practices were carried forward, not yet how well those practices last.
 
+**Before these five.** Some rules of this guide are older than the five projects. They go back to an earlier, private project: a production application with several thousand commits in about nine months, nearly all of its code written by agents and directed mainly by one developer, the owner of this guide. Written rules for the agent did not hold: notes made after one mistake were ignored at the next. Many of them then became checks, and the number that ran before each commit more than doubled. But checks failed as well. One did nothing for two days, because it was registered in the wrong place. The first version of another missed the very case for which it had been written. This experience is one reason why this guide asks for a check behind a rule wherever one is possible, and for a planted fault behind every check. It is one developer's experience, without a comparison. The history is private, so readers cannot check it, and the numbers in this part do not include it.
+
 ### What worked
 
 - **Tests seen failing first.** All five projects require a new test to fail without the change it covers. Reviews then found and removed tests [that could not fail](https://github.com/hniedner/sveltedt/commit/84379e97).
