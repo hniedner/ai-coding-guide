@@ -39,6 +39,7 @@ engineer, without the first real change. The [Executive summary](13-executive-su
 | [Roles and reliance](10-roles-and-reliance.md) | Who decides what, and how far to rely on agents |
 | [Templates](11-templates.md) | Issue, pull request, briefs, prompts and records |
 | [Evidence](12-evidence.md) | Studies, lessons from five projects, and how this guide was reviewed |
+| [Why this guide is built this way](15-why-this-guide.md) | The view behind the guide: what an agent draws on, and what stays with people |
 | [Executive summary](13-executive-summary.md) | One page for people who decide |
 | [Pilot plan](14-pilot-plan.md) | An optional 90-day introduction |
 
