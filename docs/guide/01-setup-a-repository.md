@@ -1,6 +1,6 @@
 # Setup A: Repository and gate
 
-**At the end of this part, one command decides whether a change is acceptable, and nobody can merge around it.** For a new project, settle the foundations first. Then work through A1 to A8 in order. The examples use Python and GitHub. The tables show where to swap in your own stack.
+**At the end of this part, one command runs every check, and your code host refuses a merge while it is red.** How firmly it refuses depends on your plan and on who shares an account (A7). For a new project, settle the foundations first. Then work through A1 to A8 in order. The examples use Python and GitHub. The tables show where to swap in your own stack.
 
 **You need:** administrator rights on the repository, a CI service, and two people who will own the gate. One owner alone could never merge a change to it. For the Python example, each machine also needs `git`, `make`, [gitleaks](https://github.com/gitleaks/gitleaks) and [uv](https://docs.astral.sh/uv/) 0.11.32 or a later 0.11 release.
 
@@ -48,8 +48,8 @@ Pick one standard tool per row. Do not write your own unless no tool exists, and
 | Types or compiler | Wrong shapes, missing cases | Strict mode, warnings fail |
 | Complexity | Functions nobody can review | 5 a function |
 | Size | Files that no longer fit in one reading | 30 statements a function, 300 lines a file |
-| Duplication | Copied blocks | No block of 8 lines or more |
-| Dead code | Leftovers of abandoned attempts | None |
+| Duplication | Copied blocks | No block of more than 8 lines in two files |
+| Dead code | Leftovers of abandoned attempts | None that the linter or the type checker finds |
 | Architecture | Imports across a forbidden boundary | None |
 | Tests with branch coverage | Regressions, untested code | 95% overall |
 | Changed-line coverage | Untested new code hidden by an old average | 95% of changed lines |
@@ -125,7 +125,7 @@ prove-gate:
 - `make audit` depends on what became known today, so CI runs it daily, and on every change to the lockfile. A8 says what it cannot know.
 - The kit’s own gate has two more lines. `neutral.sh` refuses the names of AI tools on a short list, because the kit belongs to none. Your project may name its tools, so leave it out. `indent.sh` checks the lists of this guide, for the website.
 - Pylint is used for two things only: copied blocks and file length.
-- We dropped a separate dead-code tool. The linter and the type checker already caught everything it found.
+- We dropped a separate dead-code tool. In our code, the linter and the type checker already caught everything it found. No tool of the kit asks whether a public function is used.
 
 The tools write reports and caches into the working copy. Save this as `.gitignore` before the first commit:
 
@@ -241,7 +241,7 @@ rivals=$(printf '%s\n' "$files" | grep -E '(^|/)(\.?ruff\.toml|\.coveragerc[^/]*
 exit 1
 ```
 
-**2. Every test ran.** A failing permission test marked as skipped, or as expected to fail, left the gate green at 100% coverage. So did a test in a file or class whose name pytest does not know, because pytest says nothing about it, and code that changed the exit code of pytest. So the script believes the report, and looks there for every test that is written in `tests/`. A helper there whose name starts with `test_`, and that is no fixture, needs another name. So does a test in a base class that every subclass replaces.
+**2. Every test ran.** A failing permission test marked as skipped, or as expected to fail, left the gate green at 100% coverage. So did a test in a file or class whose name pytest does not know, because pytest says nothing about it, and code that changed the exit code of pytest. So the script believes the report, and looks there for every function in `tests/` whose name starts with `test_`. A helper there whose name starts with `test_`, and that is no fixture, needs another name. So does a test in a base class that every subclass replaces.
 
 ```bash
 #!/bin/sh
@@ -286,11 +286,20 @@ done
 exit "$status"
 ```
 
-**What the gate does not see.** An attacker showed these on 26 December 2026, and no check stops them yet. Look for them when you read a change:
+**What the gate does not see.** Attackers showed these on 26 and 27 December 2026, and no check stops them yet. Look for them when you read a change:
 
 - **A failure in a thread pool.** `pool.submit(check)` keeps the exception, and the test stays green, unless it asks for `.result()`. The same holds for `asyncio.gather(..., return_exceptions=True)`.
 - **One side of a condition on one line.** `return everything if is_support else own` counts as covered when a test runs only one side.
 - **A Python script whose name does not end in `.py`.** No tool of the gate reads it.
+- **A block copied within one file.** Pylint compares files with each other, not a file with itself.
+- **Unused code that has a test.** Its lines count as covered, and nothing asks whether other code calls it.
+- **A total just below the limit.** The total is rounded before it is compared, so 94.6% passes as 95%.
+- **Code under a `TYPE_CHECKING` that the project sets itself.** Coverage leaves out what stands under `if TYPE_CHECKING:`, because it normally never runs. If a module sets this name to true, the code runs and no test is asked for. The type checker does not read the `else` part of such a condition.
+- **A subfolder of `tests`, once `tests` has an `__init__.py`.** Pylint then looks only into subfolders that have one too, so a long file or a copied block in the others passes.
+- **A folder without `__init__.py`.** import-linter does not see the modules in it, so a forbidden import there passes.
+- **A folder with a name that the linter leaves out,** such as `_build`, `venv` or `node_modules`. Ruff then checks nothing in it, also no security rule.
+- **A test with another name,** such as `testTotal`, in a file or class that pytest does not know. It never runs, and nothing says so.
+- **The comment `# yapf: disable`.** It switches the formatter off for the lines after it.
 
 **Before the proof,** save `suppressions.sh` from A4 and `ci.yml` from A6 too: `make static` runs the first and reads the second. Your package is in `src`, and has at least one test in `tests`.
 
@@ -350,22 +359,45 @@ Scan the added lines **and the commit messages** of each change. Pipe the patch 
 
 ```bash
 #!/usr/bin/env bash
-# scripts/gate/secrets.sh <base> <head>
+# scripts/gate/secrets.sh <base> <head>: scan the added lines and the commit messages of base..head.
+# scripts/gate/secrets.sh --all: the same for the whole history of every branch and tag. Run it once on old code.
+# Two passes. As text, gitleaks also sees the commit messages. In its git mode it knows the file names,
+# which some rules need. The rules are those of gitleaks and one more, in secrets.toml.
 set -euo pipefail
-base=$1 head=$2 rules=scripts/gate/secrets.toml
-count=$(git rev-list --count "$base..$head")
+found=0 options=(--config scripts/gate/secrets.toml --ignore-gitleaks-allow --redact --no-banner)
+if [ "$1" = --all ]; then commits=--all; options+=(--verbose); else commits="$1..$2"; fi # the whole history: say where
+if [ "$(git rev-parse --is-shallow-repository)" != false ]; then
+  echo "secrets: this clone does not hold the whole history: could not check" >&2; exit 2
+fi
+count=$(git rev-list --count "$commits" --)
 if [ "$count" -eq 0 ]; then
-  echo "secrets: no commit in $base..$head: could not check" >&2; exit 2
+  echo "secrets: no commit in $commits: could not check" >&2; exit 2
 fi
 for file in .gitleaksignore .gitleaks.toml; do
   if [ -e "$file" ]; then echo "secrets: $file is not allowed: it can empty the rules" >&2; exit 1; fi
 done
-git log --patch --text --no-textconv --no-ext-diff --no-color -U0 --diff-merges=first-parent \
-  --output-indicator-new=' ' "$base..$head" |
-  LC_ALL=C sed '/^-/d' |
-  gitleaks stdin --config "$rules" --ignore-gitleaks-allow --redact --no-banner
-gitleaks git --config "$rules" --log-opts="$base..$head" --ignore-gitleaks-allow --redact --no-banner .
-echo "secrets: $count commit(s) scanned twice"
+# Your own git settings and replaced commits change what git prints, and then either pass can miss a secret
+unset GIT_CONFIG_PARAMETERS # from git -c: it would win over the settings below
+export GIT_NO_REPLACE_OBJECTS=1 GIT_GRAFT_FILE=/dev/null/none
+i=${GIT_CONFIG_COUNT:-0}
+for setting in format.pretty=medium i18n.logOutputEncoding=none log.showRoot=true log.showSignature=false color.diff=false \
+  core.bigFileThreshold=512m; do
+  export "GIT_CONFIG_KEY_$i=${setting%%=*}" "GIT_CONFIG_VALUE_$i=${setting#*=}" GIT_CONFIG_COUNT=$((i += 1))
+done
+show=(--no-textconv --no-ext-diff --diff-merges=first-parent)
+# In front, zeros: gitleaks skips a whole text if a word at the right place makes it look like an archive.
+# The numbers of commits go: beside some words the scanner takes one for a token. GitHub writes the line with Merge
+{ printf '%040000d\n\n' 0; git log --patch --text -U0 --output-indicator-new=' ' "${show[@]}" "$commits" --; } |
+  LC_ALL=C sed -e '/^-/d' -e '/^@@/d' -e 's/^commit .*/commit/' -e 's/^    Merge [0-9a-f]\{40\} into [0-9a-f]\{40\}$/    Merge/' |
+  gitleaks stdin "${options[@]}" || found=1
+# Without --no-renames, a file that only gets a new name would not be read, although its new type can have rules of its own
+report=$(gitleaks git --log-opts="${show[*]} --no-renames $commits" "${options[@]}" . 2>&1) || found=1
+printf '%s\n' "$report"
+case $report in *"stderr is not empty"*) # gitleaks then scans nothing, and exits with 0
+  echo "secrets: git gave a warning, see above: could not check" >&2; exit 2 ;; esac
+if [ "$found" -ne 0 ]; then echo "secrets: a scan found something or could not run, see above. This shows where:" \
+  "bash scripts/gate/secrets.sh --all" >&2; exit 1; fi
+echo "secrets: $count commit(s) scanned twice. That does not mean that no secret is there: Setup A5 names the limits"
 ```
 
 The scanner’s own rules miss a password in the address of a database, so the kit adds one rule. The script names this file, so no other settings count:
@@ -380,24 +412,51 @@ useDefault = true
 [[rules]]
 id = "password-in-an-address"
 description = "A password inside an address, such as a connection string"
-regex = '''[a-zA-Z][a-zA-Z0-9+.-]*://[^\s:/@'"`<>]*:([^\s/@'"`<>{}$(]{8,})@[^\s@]'''
+regex = '''[a-zA-Z][a-zA-Z0-9+.-]*://[^\s:/@'"`<>]*:([^\s/@'"`<>{}$(]{8,})@[^\s@]+'''
 secretGroup = 1
 entropy = 3
 keywords = ["://"]
 [[rules.allowlists]]
+description = "Container images pinned by a digest, such as docker://python:3.13@sha256:..."
+regexTarget = "match"
+regexes = ['''^(docker|docker-image|oci|containers-storage)://[^@]*@sha256:''']
+[[rules.allowlists]]
 description = "Passwords in examples"
 stopwords = ["password", "example", "changeme", "secret", "test"]
+
+# In the piped text the scanner does not know the names of the files, so it stops this, which holds no secret
+[[allowlists]]
+description = "Checksums in go.sum"
+targetRules = ["generic-api-key"]
+regexTarget = "line"
+regexes = ['''^\s*\S+ v\S+ h1:[A-Za-z0-9+/]{43}=\s*$''']
 ```
 
-This rule passes over a password with up to eight characters or with few different ones, with a `/`, a `$` or a bracket in it, or with one of the words in `stopwords`. Nor does it know an address without `://`, as Go writes it for MySQL. No scanner finds every secret. If the rule stops an address that holds no secret, the gate owner adds a word of it to `stopwords`, with the reason.
+This rule passes over a password with up to eight characters or with few different ones, with a `/`, a `$`, an `@`, a quote or a bracket in it, or with one of the words in `stopwords`. Nor does it know an address without `://`, as Go writes it for MySQL, or one with `password=` behind the address, as Java writes it. No scanner finds every secret. When the gate finds a secret, it shows only how many. `bash scripts/gate/secrets.sh --all`, on your own machine, also shows where. If the rule stops an address that holds no secret, the gate owner adds a word of it to `stopwords`, with the reason. If one of the scanner’s own rules stops honest work, the gate owner adds a block like the last one of this file. It names the one rule, and fits as little else as possible.
 
-**Why two passes?** Each one misses something. In our tests the scanner’s git mode reported “no leaks found” for a token in a file that `.gitattributes` marks `-diff`. The piped text found it, but it has no file names, so rules for one file type cannot work: it missed a password in a Terraform file that git mode found.
+**The scan needs a full clone.** With a part of the history it answers “could not check”. In CI, set `fetch-depth: 0` (A6).
+
+**Why two passes?** Each one misses something. The piped text holds the commit messages, but no file names, so rules for one file type cannot work: it missed a password in a Terraform file that the scanner’s git mode found. Git mode knows the files, but it does not read the messages.
+
+**Why the settings?** What `git log` prints depends on the settings of the person, on `.gitattributes` and on replaced commits. With a short format for the log, the text of a commit message is missing. With colours always on, or after a warning from git, the scanner’s git mode finds nothing. In each of these cases an earlier version of this script said “no leaks found”.
+
+**The scan is a net with holes.** It looks for known patterns in added lines and in commit messages. It stops many ordinary slips, but a green result does not mean that no secret is there. Each time that somebody attacked it, they found another way through. Examples that we know, and that no check stops:
+
+- **A private key that replaces an older one in the same file.** The line `BEGIN PRIVATE KEY` has not changed, so the scan does not see that a key follows. The same holds for a template with that line, once somebody fills in the key.
+- **A key file in a binary format,** such as `.pfx` or `.p12`. The scanner has a rule for such names, but it does not look at binary files here.
+- **A secret that only a rule for its file type knows, in a file that `.gitattributes` marks `-diff` or `binary`.** An example is a line `*.tf -diff`, and a short password in `main.tf`. Tokens with a known form are still found there.
+- **A changed value in a file that already existed,** if only the lines around it show that it is a secret, as in a Secret of Kubernetes.
+- **A file saved as UTF-16.** Some programs on Windows write one.
+- **A token at an unlucky place in a very long commit message, or in a long binary file.** The scanner cuts such a text into pieces, and a cut can go through a token. In a message with 12,000 tokens it missed about 15.
+- **What is not a line of a file or a commit message:** the message of a tag, the name of the committer, the content of a compressed file or of a submodule.
+
+The scanner’s own rules also pass over some findings on purpose, for example a password that starts with `true`, holds `false` or ends with `null`. So keep secrets out of the folder of the project in the first place, look at each new key file and at each change to `.gitattributes` when you review, and revoke a secret that got out.
 
 The local gate runs this before you push. A secret that CI finds has already left your machine.
 
 Also turn on your host’s secret scanning and push protection. Treat them as a second net.
 
-**Proof:** on a throwaway branch, a fake token is found in code, in a commit message and in a file marked `-diff`. An empty commit range fails. The token must look random. The scanner passes over well-known examples and repeated letters, so `ghp_xxxx…` proves nothing. This writes one that it finds:
+**Proof:** on a throwaway branch, a fake token is found in code, in a commit message and in a file marked `-diff`. An empty commit range fails, and so does every scan in a clone that does not hold the whole history. Then run `git config format.pretty oneline` and try a token in the body of a message: `git commit --allow-empty -m title -m "TOKEN"`. Take the setting back with `git config --unset format.pretty`. The token must look random. The scanner passes over well-known examples and repeated letters, so `ghp_xxxx…` proves nothing. This writes one that it finds:
 
 ```bash
 printf 'token = "ghp_%s"\n' aB3dE6gH9jK2mN5pQ8sT1vW4yZ7cF0iL3oR6 > fake.txt

@@ -8,7 +8,7 @@ Created with AI assistance, under the supervision, guidance and direction of R. 
 
 ![Output has outgrown review, and a better process can narrow the gap](img/review-gap.png)
 
-*Three measurements, not one scale. Left: one enterprise, 802 developers. Middle: 6 agents, 50 tasks, 900 attempts. Right: one agent, seven tasks of one repository, and the workflow was developed on the same tasks. Sources and limits in Evidence*
+*Three measurements, not one scale. Left: one enterprise, 802 developers. Middle: 6 agents, 50 tasks, 900 attempts. One minor review request was enough to fail a fix: if such requests are allowed, about 88% of the working fixes were ready. Right: one agent, seven tasks of one repository, the workflow was developed on the same tasks, and each attempt cost about 2.6 times as much. Sources and limits in Evidence*
 
 ## The idea
 

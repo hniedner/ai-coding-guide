@@ -7,6 +7,7 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/prove-gate.XXXXXX") || exit 2 # macOS ignores 
 trap 'rm -rf "$work"' EXIT
 export GIT_AUTHOR_NAME=prove GIT_AUTHOR_EMAIL=prove@example.invalid
 export GIT_COMMITTER_NAME=$GIT_AUTHOR_NAME GIT_COMMITTER_EMAIL=$GIT_AUTHOR_EMAIL
+export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=commit.gpgsign GIT_CONFIG_VALUE_0=false
 # Every line of every target that `gate` names. A target without lines is an error: its checks would go unnoticed
 lines=$(awk '/^gate:/ {for (i = 2; i <= NF; i++) want[$i] = 1; next}
   /^[^\t]/ {split($0, name, ":"); on = name[1] in want ? name[1] : ""}

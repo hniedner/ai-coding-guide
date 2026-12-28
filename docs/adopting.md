@@ -62,11 +62,12 @@ packages, and removes the wait of seven days for new releases from `uv.lock`. If
 2. Commit a change, then `make gate BASE=HEAD~1` compares with the commit before it and runs every check. For several
    commits, name the one before the first. With nothing to compare, the secret scan answers "could not check" and fails:
    that is intended. `make audit` checks the packages.
-3. `make prove` plants 166 faults in throwaway clones, and requires the right check to catch each one (four to six minutes).
-   Twenty-three more cases must pass: ordinary fixtures, hooks and plugins of tests, the tests on a computer without a
-   locale, a change that leaves the gate alone, addresses whose password is only an example, a package that the audit cannot
-   know and names,
-   five with ordinary commands that the agent guard lets run, an ordinary word that is also the name of a tool, two code
+3. `make prove` plants 190 faults in throwaway clones, and requires the right check to catch each one (three to ten minutes).
+   Twenty-nine more cases must pass: ordinary fixtures, hooks and plugins of tests, the tests on a computer without a
+   locale, a change that leaves the gate alone, addresses whose password is only an example, a new line below an old secret, a container image named by its digest,
+   a checksum of a Go package, a word that makes the number of a commit look like a token, a history without a secret, an old token
+   that the scan finds but does not show,
+   a package that the audit cannot know and names, five with ordinary commands that the agent guard lets run, an ordinary word that is also the name of a tool, two code
    blocks in the guide, the `Makefile` as a reader copies it from the website, and nine good releases that must not be
    refused.
    `make prove-gate` removes each line of the gate in turn, and requires `make prove` to notice (about six times as long).
@@ -102,6 +103,8 @@ Nobody is asked before that release is created, unless you give `release` an env
 Do this in one pull request of its own.
 
 1. Replace `src/records` with your package, inside `src`, and the files in `tests` with your tests.
+   Put no `__init__.py` straight into `tests`: pylint would then pass over its subfolders without one, and `make prove` would
+   miss the fault "file that is too long, in tests".
 2. In `pyproject.toml`, replace `records` with the name of your package: in `name`, in `source` of the coverage, in
    `root_package`, in the two lists of modules of the import contract, and in `source_paths` of mutmut. The contract says which
    part of your code may not import which: write your own boundary there. The packages that your code needs when it runs
