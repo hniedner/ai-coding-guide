@@ -17,6 +17,7 @@ static:
 	$(RUN) ruff check .
 	sh scripts/gate/suppressions.sh
 	$(RUN) lint-imports
+	$(RUN) deptry src
 	$(RUN) basedpyright
 	$(RUN) pylint src tests
 	$(RUN) actionlint

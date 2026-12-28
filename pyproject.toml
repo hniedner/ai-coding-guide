@@ -49,6 +49,9 @@ source = ["records"]
 fail_under = 95
 show_missing = true
 
+[tool.deptry]
+ignore = ["DEP002"] # a declared package that nobody uses is no fault here
+
 [tool.importlinter]
 root_package = "records"
 include_external_packages = true
@@ -82,6 +85,7 @@ pytest_add_cli_args_test_selection = ["tests/"]
 dev = [
     "actionlint-py>=1",
     "basedpyright>=1",
+    "deptry>=0",
     "diff-cover>=9",
     "hatchling",
     "import-linter>=2",

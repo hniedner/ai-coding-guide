@@ -265,6 +265,8 @@ plant "tangled function" "C901" "printf '\n\ndef knot(n: int) -> int:\n    \"\"\
 plant "function that is too long" "PLR0915" "{ printf '\n\ndef steps(n: int) -> int:\n    \"\"\"Count.\"\"\"\n'; for i in \$(seq 30); do echo '    n += 1'; done; echo '    return n'; } >> $model" "$gate"
 plant "badly formatted files, in code and in tests" "2 files would be reformatted" "echo 'X  =  1' >> $model; echo 'X  =  1' >> $tests" "$gate"
 plant "conflict marker left behind" "<<<<<<<" "echo '<<<<<<< HEAD' >> README.md" "$gate"
+plant "import of a package that nobody declared" "'coverage' .* transitive dependency" "printf '\"\"\"New.\"\"\"\n\nimport coverage\n\nVERSION = coverage.__version__\n' > src/$package/planted_new.py" "$gate"
+plant "import of a package that is declared only for development" "'pytest' .* dev dependency" "printf '\"\"\"New.\"\"\"\n\nimport pytest\n\nVERSION = pytest.__version__\n' > src/$package/planted_new.py" "$gate"
 block() { printf '"""%s."""\n\n\ndef %s(n: int) -> int:\n    """Count."""\n' "$1" "$1"; for i in 1 2 3 4 5 6 7 8; do echo "    n += $i"; done; printf '    return n\n'; } # 9 lines alike: pylint reports what is longer than its limit
 export -f block
 plant "copied block" "duplicate-code" "block one > src/$package/planted_one.py; block two > src/$package/planted_two.py" "$gate"

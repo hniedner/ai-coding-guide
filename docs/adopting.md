@@ -62,7 +62,7 @@ packages, and removes the wait of seven days for new releases from `uv.lock`. If
 2. Commit a change, then `make gate BASE=HEAD~1` compares with the commit before it and runs every check. For several
    commits, name the one before the first. With nothing to compare, the secret scan answers "could not check" and fails:
    that is intended. `make audit` checks the packages.
-3. `make prove` plants 190 faults in throwaway clones, and requires the right check to catch each one (three to ten minutes).
+3. `make prove` plants 192 faults in throwaway clones, and requires the right check to catch each one (three to ten minutes).
    Twenty-nine more cases must pass: ordinary fixtures, hooks and plugins of tests, the tests on a computer without a
    locale, a change that leaves the gate alone, addresses whose password is only an example, a new line below an old secret, a container image named by its digest,
    a checksum of a Go package, a word that makes the number of a commit look like a token, a history without a secret, an old token
@@ -108,7 +108,8 @@ Do this in one pull request of its own.
 2. In `pyproject.toml`, replace `records` with the name of your package: in `name`, in `source` of the coverage, in
    `root_package`, in the two lists of modules of the import contract, and in `source_paths` of mutmut. The contract says which
    part of your code may not import which: write your own boundary there. The packages that your code needs when it runs
-   go in with `uv add`. Then run `uv lock` and `uv sync --locked`.
+   go in with `uv add`: the gate stops an import of a package that is not declared, or only for development. If the name to import differs
+   from the name of the package and deptry does not know it, tell it so under `package_module_name_map`. Then run `uv lock` and `uv sync --locked`.
 3. In `AGENTS.md`, rewrite the first line, the example of one test and "Boundaries". No check notices old text there: agents
    would be told about modules that are gone.
 4. In `scripts/prove.sh`, rewrite the two faults that start with `yours`. Each holds a name, the words that the output must
