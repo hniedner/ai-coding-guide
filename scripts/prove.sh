@@ -203,6 +203,11 @@ plant "failing test in a file that pytest does not know" "test_elsewhere is in t
 plant "failing test in a class that pytest does not know" "test_the_total is in tests/ and did not run" "printf '\n\nclass TotalChecks:\n    @pytest.mark.usefixtures(\"tmp_path\")\n    def test_the_total(self):\n        raise AssertionError\n' >> $tests" "$gate"
 plant "failing test with the name of one that ran" "test_the_parts[a-z_]* is in tests/ and did not run" "printf 'def test_the_parts_add_up_to_the_total():\n    raise AssertionError\n' > tests/planted/other_checks.py" "$gate"
 plant "failing test left out by a hook" "test_left_out is in tests/ and did not run" "printf '\n\ndef test_left_out():\n    raise AssertionError\n' >> $tests; printf 'def pytest_collection_modifyitems(items):\n    items[:] = [item for item in items if \"left_out\" not in item.name]\n' > $hooks" "$gate"
+# Two of its cases pass and one fails. The name of the test ran, so only a comparison of the cases can notice the third
+cases="printf '\n\n@pytest.mark.parametrize(\"parts\", [1, 7, 8])\ndef test_no_part_is_empty(parts):\n    assert min(spread(7, parts)) > 0\n' >> $tests"
+plant "failing case of a test left out by a hook" "test_no_part_is_empty: pytest found 3 cases, and 2 ran" "$cases; printf 'def pytest_collection_modifyitems(items):\n    items[:] = [item for item in items if \"[8]\" not in item.name]\n' > $hooks" "$gate"
+plant "failing case of a test left out by a setting" "test_no_part_is_empty: pytest found 3 cases, and 2 ran" "$cases; swap pyproject.toml 'addopts = \"' 'addopts = \"--deselect=$tests::test_no_part_is_empty[8] '" "$gate"
+plant "list of the cases that is missing" "no list of the cases" "true" "make test && rm -f cases.txt && sh scripts/gate/ran.sh"
 plant "failing tests that a hook reports as passed" "conftest.py:.*pytest_runtest_makereport" "$leak; printf 'import pytest\n\n\n@pytest.hookimpl(wrapper=True)\ndef pytest_runtest_makereport():\n    report = yield\n    report.outcome = \"passed\"\n    return report\n' > $hooks" "$gate"
 plant "hook in a file without an owner" "tests/planted/quiet.py:.*def pytest_" "echo 'pytest_plugins = [\"quiet\"]' > $hooks; printf 'def pytest_collection_modifyitems(items):\n    for item in items:\n        item.obj = print\n' > tests/planted/quiet.py; ruff format -q tests" "$gate"
 # Each must be found: one match alone would already turn the check red
@@ -382,7 +387,23 @@ plant "audit that cannot reach the database" "error sending request.*osv" "true"
 plant "audit told by a variable to leave a group out" "sqlparse 0\.4\.3 has" "uv add -q --no-sync --group planted 'sqlparse==0.4.3'" "UV_NO_GROUP=planted make audit"
 plant "audit of an old lockfile" "lockfile.*needs to be updated" "swap pyproject.toml '[dependency-groups]' \$'[dependency-groups]\nplanted = [\"jinja2\"]'" "make audit"
 allow "package that the database may not know, and the audit names" "planted-private.* is not from PyPI" "mkdir private; printf '[project]\nname = \"planted-private\"\nversion = \"1.0\"\n' > private/pyproject.toml; uv add -q --no-sync --no-workspace --group planted ./private" "make audit && exit 1"
-plant "dependency changed without the lockfile" "needs to be updated" "swap pyproject.toml '[dependency-groups]' \$'[dependency-groups]\nplanted = [\"jinja2\"]'" "uv lock --check"
+plant "dependency changed without the lockfile" "needs to be updated" "swap pyproject.toml '[dependency-groups]' \$'[dependency-groups]\nplanted = [\"jinja2\"]'" "$gate"
+# The probe in .agents/README.md, as a reader copies it. Its files may exist already and belong to somebody: it must not
+# touch them. A folder stands in for the home folder, and `curl` for the network
+probe() { # probe [<file that exists already>]: run the block in that folder, and show the folder afterwards
+  local block=$PWD/block.sh; rm -rf "$work/probe"; mkdir -p "$work/probe/home" "$work/probe/project/.cache"
+  awk '/^### Secrets and the sandbox/ {on = 1} on && /^```$/ {exit} code; on && /^```bash$/ {code = 1}' .agents/README.md >"$block"
+  [ -s "$block" ] || { echo "probe: found no block"; return 2; }
+  (cd "$work/probe/project" && curl() { :; } && export -f curl && export HOME=$work/probe/home
+    [ -z "${1:-}" ] || echo mine >"$1"
+    bash "$block"; cd .. && find . ! -type d -exec sh -c 'for f; do echo "$f: $(head -n 1 "$f")"; done' _ {} + | grep -v 'project/.cache/probe.sh: grep' | sort; find home -mindepth 1 -type d)
+}
+export -f probe
+allow "sandbox probe that finds everything open, and leaves the home folder as it was" "three lines, and nothing left" "true" \
+  "[ \"\$(probe 2>&1)\" = \$'open: secret file\nopen: home folder\nopen: network\nprobe done\n./project/.env.probe: INVENTED=1' ] && echo three lines, and nothing left; exit 1"
+for file in ../home/sandbox-probe .env.probe .cache/probe.sh; do
+  allow "sandbox probe beside a file of somebody: $file" "it was kept" "true" "probe $file | grep -q '/${file#../}: mine\$' && echo it was kept; exit 1"
+done
 # Agent guard. Many commands in one case, each with its own answer: the guard's exit code, and its words when it blocks
 guarded() { # guarded <exit code> <file with commands, each ended by a zero byte>: names every command with another answer
   local command code out count=0 wrong=0
