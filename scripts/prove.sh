@@ -454,6 +454,9 @@ plant "tracked tool file: .cursorrules" "\.cursorrules" "echo 'Rules.' > .cursor
 plant "tool folder that is a link" "\.pi" "ln -s .agents .pi; git add -f .pi" "$neutral"
 plant "tool file under a path with an umlaut" "\.cursorrules" "mkdir docs/ü; echo 'Rules.' > docs/ü/.cursorrules; git add -f docs/ü" "$neutral"
 # What is committed counts, not only what lies in the working copy, and no attribute hides it
+# The page whose list of sources may hold a name: not in its text, and no list of another page
+plant "name in the text of the page whose sources may hold one" "15-why-this-guide\.md:[0-9]+" "echo 'Ask Claude, as in [this](https://example.org).' >> docs/guide/15-why-this-guide.md" "$neutral"
+plant "name in a list of sources on another page" "12-evidence\.md:[0-9]+" "echo '1. [Claude](https://example.org)' >> docs/guide/12-evidence.md" "$neutral"
 plant "name committed, and corrected only in the working copy" "README\.md:[0-9]+" "echo 'Ask Claude.' >> README.md" \
   "swap README.md 'Ask Claude.' 'Ask it.'; refused sh scripts/gate/neutral.sh"
 plant "name in a file marked -diff, beside a byte that is no text" "uv\.lock:[0-9]+" "echo 'uv.lock -diff' > .gitattributes; printf '# claude \377\n' >> uv.lock" "$neutral"
