@@ -70,7 +70,7 @@ Each part must be useful or safe on its own. Do not cut by layer, such as “dat
 2. **Start the author agent read-only,** with the prompt “Write a plan” from [Templates](11-templates.md#write-a-plan-sop-02). Give it the links and passages of step 1.
 3. **Check that the plan contains** all of these:
     - the approach in a few sentences, and one alternative with the reason it lost
-    - what already exists and will be reused
+    - what already exists and will be reused. For each helper function that the plan writes: the existing function that comes closest, or “none” (“Does it exist already?”, below)
     - files to change, and files that must not change
     - how far the change reaches (below)
     - the tests, each with the behaviour it proves, the layer it runs at and the names it calls
@@ -105,8 +105,25 @@ The level on the issue is a first answer, given before anybody knows which code 
 
     A change that is no longer of low risk needs a plan before its first edit: begin this SOP at “Look up established practice”. For critical risk, [Start here](00-start-here.md) names what is added.
 
+### Does it exist already?
+
+Agents often write again what the code already has, under another name and in another form. The check for copied blocks does not see that. A search does not help much either, because nobody knows the other name. So let the agent make a list of all functions first, and compare each planned helper with it. In Python this prints one line for each function, with its place, its parameters and the first line of its comment:
+
+```python
+import ast, pathlib
+
+for file in sorted(pathlib.Path("src").rglob("*.py")):
+    for node in ast.walk(ast.parse(file.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
+            purpose = (ast.get_docstring(node) or "").partition("\n")[0]
+            print(f"{file}:{node.lineno} {node.name}({ast.unparse(node.args)}) {purpose}")
+```
+
+For other languages, take what the documentation tool or the language server prints. The list is only as good as the comment that says what each function is for. In a large code base, list the parts that the change touches and the shared helpers. Two functions that look alike may still be separate on purpose, so the plan gives a reason, and a person decides.
+
 ### Exit check
 
+- [ ] Each helper function in the plan names the existing one that comes closest, or “none”.
 - [ ] Every claim about the code is marked measured, read or inferred.
 - [ ] Each behaviour and failure case in the issue has a test in the plan.
 - [ ] No objection with a realistic trigger is open.

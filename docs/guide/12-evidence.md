@@ -73,6 +73,15 @@ The first four are preprints, with small or self-made sets of tasks in two of th
 
 All three are preprints. The consequences are our inferences, and the shares of single tasks are our calculation. An agent that can search the repository may find more than the second study shows. None of the three tests the step in SOP-02 itself: a look before the change, and a risk level that can rise.
 
+### Functions that exist already
+
+| Question | Measured result | Consequence |
+| --- | --- | --- |
+| Do agents reuse the code that is there? | Two coding tools, four models, 75 chains of five requests in five mature Python libraries. After the first request, 13.8% of the chains held code that wrote an existing function again. After the fifth it was 50.8%, while the share of passed tests hardly changed ([September 2026](https://arxiv.org/abs/2609.35357)) | Tests do not show it. Ask in the plan, before the second version exists |
+| Does a list of the functions help to find the double? | **Our own test,** 27 December 2026: ten merged changes from two of the projects, eight doubles that we knew. A fresh agent with a list of all functions found seven, one that searched alone found three. The list cost about 1.8 times as many tokens. With a list made after the change, as a reviewer has it, six were found, and fewer false hints came up | Make the list first |
+
+The study is a preprint that its authors call work in progress. Our test was small: one run for each change and one small model, and we chose five of the ten changes because they held doubles. We knew the doubles from the hints of another tool, so nobody knows what all of them missed. Nor are they common there: in 40 changes, only two pairs should have been one function. In a copy of the kit, with three planted helpers in four small files, the question in the plan made no difference: an agent without it found all three too. We expect it to matter in larger code, and have not measured that for the plan itself.
+
 ### Tests written by agents
 
 | Question | Measured result | Consequence |
@@ -208,6 +217,7 @@ On 22 December 2026, agents that had not written the guide tested it. All were m
 
 Opened and read in December 2026, in some cases through a stored copy, through passages that a tool extracted, or without the final pages:
 
+- [Do coding agents reuse existing code or reinvent the wheel?](https://arxiv.org/abs/2609.35357), preprint, 2026
 - [MergeReady-Bench: evaluating and improving coding agents beyond test passing](https://arxiv.org/pdf/2612.02506), preprint, 2026
 - [Many SWE-bench-passing PRs would not be merged into main](https://metr.org/notes/2026-03-10-many-swe-bench-passing-prs-would-not-be-merged-into-main/), METR, March 2026
 - [We are changing our developer productivity experiment design](https://metr.org/blog/2026-02-24-uplift-update/), METR, February 2026
