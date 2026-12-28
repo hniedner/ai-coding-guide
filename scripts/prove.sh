@@ -11,6 +11,8 @@ caught=0 passed=0 missed=0 behaviour=0 boundary=0
 export RUN= # the clones use the environment that runs this script
 export GIT_AUTHOR_NAME=prove GIT_AUTHOR_EMAIL=prove@example.invalid
 export GIT_COMMITTER_NAME=$GIT_AUTHOR_NAME GIT_COMMITTER_EMAIL=$GIT_AUTHOR_EMAIL
+# Nobody signs the commits and tags of a throwaway clone, also if your git settings ask for it
+export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=commit.gpgsign GIT_CONFIG_VALUE_0=false GIT_CONFIG_KEY_1=tag.gpgsign GIT_CONFIG_VALUE_1=false
 
 swap() { # swap <file> <old> <new>: replace the first match of a fixed text, or fail. `sed -i` differs on macOS
   python -c 'import pathlib, sys
@@ -322,6 +324,33 @@ plant "secret that only a rule for its file type finds" "leaks found" "printf 'a
 plant "password in the address of a database" "leaks found" "echo 'postgresql://app:${token:4:9}@db.example.com/records' > notes.md" "$secrets"
 allow "addresses with a password that is none" "scanned twice" "printf '%s\n' 'postgresql://user:mysecretpassword@localhost/db' 'postgresql://app:\${DB_PASSWORD}@db/app' 'postgres://postgres:postgres@db/app' 'postgresql://test_user:test_pass_123@localhost/db' 'postgresql://user:%(db_secret)s@localhost/db' > notes.md" "$secrets && exit 1"
 plant "secret found by the local gate too" "leaks found" "echo '$token' >> README.md" "$gate"
+# What git log prints depends on the settings of git, on attributes and on the kind of commit
+plant "token in the text of a commit message, with a short log format" "leaks found" "git config format.pretty oneline; git commit -q --allow-empty -m title -m 'use $token'" "$secrets"
+plant "token in a commit message, with another encoding of the log" "leaks found" "git config i18n.logOutputEncoding UTF-16; git commit -q --allow-empty -m 'use $token'" "$secrets"
+plant "secret that only a rule for its file type finds, with colours always on" "leaks found" "git config color.diff always; printf 'administrator_login_password = \"xk29dkqz\"\n' > main.tf" "$secrets"
+tf="printf 'administrator_login_password = \"xk29dkqz\"\n' > main.tf"
+plant "secret scan that git warns about" "could not check" "echo '!*.x text' > .gitattributes; $tf" "$secrets"
+plant "secret that comes in with a merge commit" "leaks found" "git checkout -q -b side; git commit -q --allow-empty -m side; git checkout -q -; git commit -q --allow-empty -m main; git merge -q --no-ff --no-commit side; $tf; git add -A; git commit -q -m merge" "$secrets"
+plant "secret scan started by git -c with other settings" "leaks found" "git commit -q --allow-empty -m title -m 'use $token'" "GIT_CONFIG_PARAMETERS=\"'format.pretty=oneline'\" $secrets"
+plant "token in a commit that a replace ref hides" "leaks found" "git commit -q --allow-empty -m 'use $token'; git replace HEAD base" "$secrets"
+plant "token in a commit that a grafts file hides" "leaks found" "git commit -q --allow-empty -m 'use $token'; git commit -q --allow-empty -m last; git config advice.graftFileDeprecated false; echo \"\$(git rev-parse HEAD) \$(git rev-parse base)\" > .git/info/grafts" "$secrets"
+plant "token in a commit message that says it is UTF-16" "leaks found" "git -c i18n.commitEncoding=UTF-16 commit -q --allow-empty -m 'uses $token'" "$secrets"
+# gitleaks takes a text for a tar archive if a word stands at the right place, and then reads none of it
+plant "commit message that makes the log look like an archive" "leaks found" "git commit -q --allow-empty -m 'use $token'" "git commit -q --allow-empty -m PLACE
+  at=\$(git log -1 --format=medium | python -c 'import sys; print(257 - sys.stdin.read().index(\"PLACE\"))')
+  git commit -q --amend --allow-empty -m \"\$(printf '%*s' \$at x | tr ' ' x)ustar\"; $secrets"
+# gitleaks cuts a long text at an empty line. No key may be cut: 60 of different length, so that a cut meets some
+plant "each of 60 private keys in commit messages" "leaks found: 60" "python -c 'import base64, random; r = random.Random(1); kind = \"PRIVATE \" + \"KEY-----\"; print(\"\\n\".join([\"-----BEGIN \" + kind, *(base64.b64encode(r.randbytes(48)).decode() for _ in range(26)), \"-----END \" + kind]))' > ../key; for n in \$(seq 60); do { printf '%0*d\n\n' \$((n * 37)) 0; cat ../key; } > ../message; git commit -q --allow-empty -F ../message; done" "$secrets"
+allow "new line right below an old secret" "scanned twice" "printf 'token = \"$token\"\n  one\n' > old.py; git add -A; git commit -q -m old; git tag -f base; echo '  two' >> old.py" "$secrets; exit 1"
+allow "container image pinned by its digest" "scanned twice" "echo 'uses: docker://python:3.13.1-slim-bookworm@sha256:$(printf '%064d' 7)' > image.yml" "$secrets; exit 1"
+# The scan of the whole history: each token is older than the base, and a later commit removed it
+old='git add -A; git commit -q --allow-empty -m old; git rm -q --ignore-unmatch old.txt; git commit -q --allow-empty -m removed; git tag -f base' history='bash scripts/gate/secrets.sh --all'
+plant "old token in a commit message" "leaks found" "git commit -q --allow-empty -m title -m 'use $token'; $old" "$history"
+plant "old token in a file marked -diff" "leaks found" "echo 'old.txt -diff' > .gitattributes; echo '$token' > old.txt; $old" "$history"
+plant "old token excused by a comment" "leaks found" "echo '$token # gitleaks:allow' > old.txt; $old" "$history"
+plant "old token in the first commit" "leaks found" "git config log.showRoot false; git checkout -q --orphan first; echo '$token' > old.txt; $old" "$history"
+plant "old token on another branch" "leaks found" "git checkout -q -b other; echo '$token' > old.txt; git add -A; git commit -q -m other; git checkout -q -" "$history"
+plant "scan of the whole history in a clone without it" "could not check" "git clone -q --depth 1 \"file://\$PWD\" short" "cd short && $history"
 plant "secret scan with nothing to scan" "could not check" "true" "bash scripts/gate/secrets.sh HEAD HEAD"
 # Could not check
 plant "suppression search without git" "could not run" "true" "rm -rf .git; GIT_CEILING_DIRECTORIES=\$PWD/.. sh scripts/gate/suppressions.sh"

@@ -123,7 +123,7 @@ The workflow file passed `actionlint` and `zizmor`. We ran the build, and the te
 
 Do not start with a clean-up. Stop the decline first, then improve what you touch.
 
-**Once, before anything else,** scan the whole history for secrets, with the rules of Setup A5: `gitleaks git --config scripts/gate/secrets.toml --redact .` The gate looks only at new commits, so it never reports an old one. Revoke every real secret that this finds, also if a later commit removed it.
+**Once, before anything else,** scan the whole history for secrets. Save `secrets.sh` and `secrets.toml` of [Setup A5](01-setup-a-repository.md) first, then run `bash scripts/gate/secrets.sh --all` in a full clone. It reads every branch and tag that the clone has, with the commit messages, but not the messages of tags, or a tag that points to a single file. If the repository has a `.gitleaks.toml` or `.gitleaksignore` of its own, move it out of the folder first. For each find it shows a part of the line, with the secret blanked out. Another secret on the same line, or one in the name of a file, can still be visible, so do not share this output. If it names no commit, look for the other words of the line, or for the usual start of such a secret, with `git log --all --grep=WORDS` and `git log --all --text -m -G WORDS`. The gate looks only at new commits. It reports an old secret only when a change moves or edits its line, or when a merge brings it into your branch. Revoke every real secret that this finds, also if a later commit removed it.
 
 1. **Record today’s findings as a baseline,** using the tool’s own feature where it has one.
 2. **Fail on anything new.** Changed-line coverage at 95% works from the first day, even when the total is 30%, once the limit for the total is set to that.
@@ -156,7 +156,7 @@ Use this order for a large system: the gate and secret scan, then changed-line c
 
 ## C3. Prove the controls with planted faults
 
-**Make the proof a command, not a promise.** `make prove` clones the repository, plants one fault, runs the check and throws the clone away, once for each fault. Run it now and every quarter. After a change to the gate, CI runs it: now add the step that you left out in Setup A6. In the reference repository it plants 166 faults in four to six minutes, and all are caught. All but two do not depend on the example: those about code are planted in a small sample that the script adds to its clones. So they still work when your own code takes its place. The two that are left are about the code itself: the permission check, and the import across a boundary.
+**Make the proof a command, not a promise.** `make prove` clones the repository, plants one fault, runs the check and throws the clone away, once for each fault. Run it now and every quarter. After a change to the gate, CI runs it: now add the step that you left out in Setup A6. In the reference repository it plants 183 faults in four to six minutes, and all are caught. All but two do not depend on the example: those about code are planted in a small sample that the script adds to its clones. So they still work when your own code takes its place. The two that are left are about the code itself: the permission check, and the import across a boundary.
 
 A fault counts as caught only if the command fails **and** its output names the planted reason. Without the second half, any broken tool looks like a working control.
 
@@ -204,8 +204,9 @@ A fault counts as caught only if the command fails **and** its output names the 
 | Secret | Password that only a rule for its file type finds | Secret scan in git mode |
 | Secret | Token that a comment excuses | Secret scan, which ignores such comments |
 | Secret | Password in the address of a database | The kit’s own rule, `secrets.toml` |
+| Secret | Token in a commit message, with git settings or commits that hide it. Password that comes in with a merge | Secret scan, with settings of its own |
 | Secret | Settings file that empties the rules | `secrets.sh` |
-| Could not check | Empty commit range, no git repository | The scripts themselves, with exit code 2 |
+| Could not check | Empty commit range, no git repository, a warning from git during the secret scan | The scripts themselves, with exit code 2 |
 | Package | Version with a known vulnerability: in a group, in an extra, for another platform, for another version of Python | Audit |
 | Package | Database that cannot be reached, lockfile that is out of date | Audit |
 | Package | Dependency changed without the lockfile | Locked install |
@@ -215,7 +216,7 @@ A fault counts as caught only if the command fails **and** its output names the 
 | Release | Website built without its version. Published website that shows another version, or cannot be read | `release/live.sh` |
 | Agent | Skip a hook, force push, push of `main` with or without its name, merge, `pkill`. A push when git cannot tell the branch | Guard hook |
 
-This is the core of the script. Add one `plant` line for each control you have:
+This is the core of the script. It needs a folder `tests` with at least one file that the second fault leaves, such as `conftest.py`. Add one `plant` line for each control you have:
 
 ```bash
 #!/usr/bin/env bash
