@@ -13,6 +13,110 @@ Each section below becomes the notes of its release. Its order: what changes for
 fixes with their identifiers, what is not proven, then details. A section starts with a line `## X.Y.Z` and ends before
 the next line that starts with `## `, also inside a code block.
 
+## 2026.12.4
+
+`make prove` notices when somebody lowers a number that limits the gate, the pages say what a green gate does not tell you, and a
+release waits until two fresh sessions have tried to break it. **The secret scan could miss secrets: please scan your history
+once more** (“What you must do”).
+
+**What changes for you**
+
+- **Lowered limits:** before, total coverage could go from 95 to 50, the type check from strict to basic, and most families of
+  lint rules could be removed, while `make gate` and `make prove` stayed green. Now a planted fault lies just past each number
+  that limits the gate, and one in each family of lint rules. So `make prove` turns red when one of them is lowered.
+- **What the proof still does not notice:** [Setup A6](https://hniedner.github.io/ai-coding-guide/01-setup-a-repository/) has a
+  list, for example a single rule that is switched off, or a new exception.
+- **What a green gate does not tell you:** [Start here](https://hniedner.github.io/ai-coding-guide/00-start-here/) names nine
+  things, each with the page that says more. We put seven of them into a copy of the kit, and its gate stayed green.
+- **Who accepts a change:** whoever directed the work does not review or accept it, unless they work alone. Before, only one table
+  said so. Now each page that names who accepts says it. No setting can enforce it: it is an agreement between people.
+- **What it costs:** the [Executive summary](https://hniedner.github.io/ai-coding-guide/13-executive-summary/) says what you need
+  to begin, which people, how many agent sessions a change takes, and what nobody has measured. It also says that people still
+  read every line at first. Its first picture now says what its numbers cannot show.
+- **Attack before release:** in [SOP-08](https://hniedner.github.io/ai-coding-guide/07-sop-08-12-operate/), two fresh sessions try to
+  break what you built, with only what a stranger can get. A finding of medium severity or above holds the release. The page says
+  when you may leave this out and what it cost us, and [Templates](https://hniedner.github.io/ai-coding-guide/11-templates/) has
+  the prompt. SOP-08 now has 12 steps: the way back is step 7, the tag step 8, the approval step 9.
+- **A security fault in your own product:** SOP-09 says how to repair it in a private copy, how to run there all that your public CI
+  runs, with the oldest versions that you promise to support, and in which order to publish.
+- **What the gate does not see:** Setup A3 names nine more gaps, for example a forbidden import in a folder without `__init__.py`,
+  or a block that is copied within one file. Look for them when you read a change.
+- **Four false alarms of the secret scan are gone:** an old secret a few lines above a new line, a container image named by its digest, a
+  checksum in `go.sum`, and the number of a commit or of an action in a text with the word “sourcegraph”.
+- **The secret scan needs a full clone.** With only a part of the history it now answers “could not check”. In your CI, set
+  `fetch-depth: 0`, as the workflow of the kit does. It now also stops a change that renames a file with an old secret in it.
+  When git gives a warning, the scan now says “could not check”. When it finds nothing, it says that this proves little.
+- **What a study on ready changes shows,** in Evidence: its rule was strict. If minor review requests are allowed, about 88% of the
+  working fixes were ready, not 43%. The better process in it cost about 2.6 times as much for each attempt.
+- **Setup C1** now says how to add the build tool. Before, its workflow failed in a repository that was built with Setup A.
+- **`make prove` and `make prove-gate`** no longer stop when git signs every commit or tag.
+- **The sample refuses a limit below zero.** SQLite reads such a limit as no limit, so `search` and `export_csv` could return more
+  rows than the caller asked for. They never returned rows of another team.
+- **The picture of the whole system** is drawn anew, and now stands on the Overview page of the website too.
+- **Why this guide is built this way** is a [new page](https://hniedner.github.io/ai-coding-guide/15-why-this-guide/) with the view
+  behind the guide: what an agent draws on, and what stays with people. It is the position of its author. It names its ten sources,
+  with their limits.
+
+**What you must do**
+
+**If you copied the kit, took the secret scan from Setup A5, or scanned old code with Setup C2:**
+
+1. Take over `scripts/gate/secrets.sh` and `scripts/gate/secrets.toml`. Keep the words that you added to `secrets.toml`.
+2. In a full clone, run `bash scripts/gate/secrets.sh --all` once. Revoke every real secret that it finds, also if a later commit
+   removed it. Do not share the output.
+
+The command `gitleaks git …` in the notes of 2026.12.3 is not enough.
+
+**If you copied the kit, also** take over `scripts/prove.sh` and `scripts/prove-gate.sh`. Two faults in your `prove.sh` start with
+`yours`: note them before, and put them back. If your copy is older than 2026.12.3, take over that release first. If you changed a
+limit in `pyproject.toml`, change the fault for that limit too, or `make prove` can miss it.
+
+**If you only read the guide and use none of its scripts,** you have no scan to repeat. But if one person in your team directs an
+agent and also accepts its change, let somebody else accept it. If you release with SOP-08, plan time for the attack, and correct
+your own notes where they name its steps by number.
+
+If your copy still has `src/records`, take over the two checks for a limit below zero, in `store.py` and `export.py`, with their
+tests. If your code passes such a limit on purpose, to get all rows, it now gets a `ValueError`: pass a limit of your own instead.
+
+**Security fixes** (severity: medium)
+
+- **The secret scan of the gate could miss a secret,** in all releases before this one. Which commits and files it saw depended on
+  your own git settings. With a short format for the log, it did not see the text of commit messages. With colours always on, or
+  after a warning from git, one of its two scans read nothing and still reported success. A line in `.gitattributes` could cause
+  such a warning, so it could also miss a secret in CI, if only a rule for one file type finds that secret. Replaced commits, some
+  encodings of commit messages, merge commits and one kind of crafted message could hide a secret as well. So could a file that
+  only got a new name, and a clone without the whole history. This release closes these ways. Others stay open, see “What is not
+  proven”.
+- **The command for old code in Setup C2,** new in 2026.12.3, did not see commit messages, and passed over files marked `-diff` and
+  lines with an allow comment. The script now scans the whole history itself: `bash scripts/gate/secrets.sh --all`.
+
+Testers and a reviewer found these before this release. We know of no real secret that was missed. The new scan found none
+in the history of this repository. That says nothing about yours.
+
+**What is not proven**
+
+- Whether the attack before a release finds enough to be worth its cost. We recommend it from practice, without a count.
+- `make prove` does not notice every change of the settings. Read each changed line in the files of the gate, also when `gate` is
+  green.
+- **The secret scan is a net with holes.** Setup A5 names those that we know, for example a private key that replaces an older one in
+  the same file, a key file such as `.pfx`, and a file in UTF-16. The releases before this one have them too. Turn on the secret
+  scanning of your host as a second net.
+- Each round of attacks on the secret scan found another way through. After the fourth we repaired what was small, named the rest, and
+  stopped. A reviewer read the last repairs and the planted faults cover them, but no new tester has attacked them. That is less
+  than our own SOP-08 asks for.
+- Twelve ways past the gate are named in Setup A3 and are still open. Closing three of them is
+  [issue 81](https://github.com/hniedner/ai-coding-guide/issues/81).
+- What a change costs in money and in people's hours. Nobody has measured it.
+- The other limits listed for [2026.12.3](https://github.com/hniedner/ai-coding-guide/releases/tag/v2026.12.3) and the releases
+  before it still hold.
+
+**Details**
+
+- `make prove` plants 188 faults, 32 more than before, and has 29 good cases instead of 23.
+- The gate has 17 lines. Each was taken out once, and `make prove` noticed every time.
+- `make prove` takes three to ten minutes, depending on what else your computer does. The pages said two.
+  `make prove-gate` takes about six times as long.
+
 ## 2026.12.3
 
 The kit keeps working with your own code in it, and code, tests and review come from three separate sessions.
