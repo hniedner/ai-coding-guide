@@ -17,6 +17,10 @@ Here, one command runs every check, and a skipped or missing check counts as a f
 check still works. Agents plan, write and review in separate sessions. People decide on purpose, architecture, security and
 every exception, and a named person accepts each change.
 
+**What stays with people.** Skill is doing the task. Competence is knowing what a good result is, and noticing a wrong one. An agent
+can do more and more of the first. The second must stay with people, because whoever cannot judge a result does not control it.
+[Why this guide is built this way](https://hniedner.github.io/ai-coding-guide/15-why-this-guide/) says more.
+
 ## What you get
 
 - **A guide:** three setup parts, and twelve procedures from the first issue to maintenance.
