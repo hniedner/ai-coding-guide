@@ -104,7 +104,7 @@ A 90-day pilot with one team can show that the process works in practice and exp
 
 - "The next model will be good enough not to need this."
 
-    Better models help. They do not settle what should be built, who accepts the risk, or whether the evidence is independent. In the MergeReady study every agent lost more than half of its working fixes at the project’s own checks or review. In one repository, a better process around the same agent doubled its merge-ready rate, while more reasoning effort alone did not help significantly.
+    Better models help. They do not settle what should be built, who accepts the risk, or whether the evidence is independent. In the MergeReady study every agent lost more than half of its working fixes at the project’s own checks or a strict review, in which one minor request was enough. If minor requests are allowed, about 88% of the working fixes were ready. In one repository, a better process around the same agent doubled its merge-ready rate, at about 2.6 times the cost for each attempt, while more reasoning effort alone did not help significantly.
 
 - "Others run factories where nobody reads the code."
 
