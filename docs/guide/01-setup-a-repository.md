@@ -90,6 +90,7 @@ gate: secrets static test changed
 
 static:
 	sh scripts/gate/settings.sh
+	uv lock --check
 	$(RUN) ruff format --check .
 	$(RUN) ruff check .
 	sh scripts/gate/suppressions.sh
@@ -122,6 +123,7 @@ prove-gate:
 	$(RUN) bash scripts/prove-gate.sh
 ```
 
+- `uv lock --check` stops a dependency that was changed without the lockfile. All other lines use what is installed and would not see it.
 - `make static test` needs nothing to compare with. Use it to see whether the starting point is green.
 - `make gate` also compares with `BASE`, so it needs at least one commit after it. While there is no `origin/main`, name one yourself, from the second commit on: `make gate BASE=HEAD~1`.
 - `make audit` depends on what became known today, so CI runs it daily, and on every change to the lockfile. A8 says what it cannot know.

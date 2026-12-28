@@ -13,6 +13,7 @@ static:
 	sh scripts/gate/neutral.sh
 	sh scripts/gate/settings.sh
 	sh scripts/gate/indent.sh
+	uv lock --check
 	$(RUN) ruff format --check .
 	$(RUN) ruff check .
 	sh scripts/gate/suppressions.sh
