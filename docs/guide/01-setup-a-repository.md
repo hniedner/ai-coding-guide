@@ -366,7 +366,7 @@ Scan the added lines **and the commit messages** of each change. Pipe the patch 
 set -euo pipefail
 found=0 options=(--config scripts/gate/secrets.toml --ignore-gitleaks-allow --redact --no-banner)
 if [ "$1" = --all ]; then commits=--all; options+=(--verbose); else commits="$1..$2"; fi # the whole history: say where
-if [ "$commits" = --all ] && [ "$(git rev-parse --is-shallow-repository)" != false ]; then
+if [ "$(git rev-parse --is-shallow-repository)" != false ]; then
   echo "secrets: this clone does not hold the whole history: could not check" >&2; exit 2
 fi
 count=$(git rev-list --count "$commits" --)
@@ -380,7 +380,8 @@ done
 unset GIT_CONFIG_PARAMETERS # from git -c: it would win over the settings below
 export GIT_NO_REPLACE_OBJECTS=1 GIT_GRAFT_FILE=/dev/null/none
 i=${GIT_CONFIG_COUNT:-0}
-for setting in format.pretty=medium i18n.logOutputEncoding=none log.showRoot=true log.showSignature=false color.diff=false; do
+for setting in format.pretty=medium i18n.logOutputEncoding=none log.showRoot=true log.showSignature=false color.diff=false \
+  core.bigFileThreshold=512m; do
   export "GIT_CONFIG_KEY_$i=${setting%%=*}" "GIT_CONFIG_VALUE_$i=${setting#*=}" GIT_CONFIG_COUNT=$((i += 1))
 done
 show=(--no-textconv --no-ext-diff --diff-merges=first-parent)
@@ -388,7 +389,8 @@ show=(--no-textconv --no-ext-diff --diff-merges=first-parent)
 { printf '%040000d\n\n' 0; git log --patch --text -U0 --output-indicator-new=' ' "${show[@]}" "$commits" --; } |
   LC_ALL=C sed -e '/^-/d' -e '/^@@/d' |
   gitleaks stdin "${options[@]}" || found=1
-report=$(gitleaks git --log-opts="${show[*]} $commits" "${options[@]}" . 2>&1) || found=1
+# Without --no-renames, a file that only gets a new name would not be read, although its new type can have rules of its own
+report=$(gitleaks git --log-opts="${show[*]} --no-renames $commits" "${options[@]}" . 2>&1) || found=1
 printf '%s\n' "$report"
 case $report in *"stderr is not empty"*) # gitleaks then scans nothing, and exits with 0
   echo "secrets: git gave a warning, see above: could not check" >&2; exit 2 ;; esac
@@ -409,38 +411,56 @@ useDefault = true
 [[rules]]
 id = "password-in-an-address"
 description = "A password inside an address, such as a connection string"
-regex = '''[a-zA-Z][a-zA-Z0-9+.-]*://[^\s:/@'"`<>]*:([^\s/@'"`<>{}$(]{8,})@[^\s@]'''
+regex = '''[a-zA-Z][a-zA-Z0-9+.-]*://[^\s:/@'"`<>]*:([^\s/@'"`<>{}$(]{8,})@[^\s@]+'''
 secretGroup = 1
 entropy = 3
 keywords = ["://"]
 [[rules.allowlists]]
 description = "Container images pinned by a digest, such as docker://python:3.13@sha256:..."
 regexTarget = "match"
-regexes = ['''^(docker|docker-image|oci|containers-storage)://[^@]*@s$''']
+regexes = ['''^(docker|docker-image|oci|containers-storage)://[^@]*@sha256:''']
 [[rules.allowlists]]
 description = "Passwords in examples"
 stopwords = ["password", "example", "changeme", "secret", "test"]
+
+# In the piped text the scanner does not know the names of the files, so it stops these two, which hold no secret
+[[allowlists]]
+description = "Checksums in go.sum"
+targetRules = ["generic-api-key"]
+regexTarget = "line"
+regexes = ['''^\s*\S+ v\S+ h1:[A-Za-z0-9+/]{43}=\s*$''']
+[[allowlists]]
+description = "The number of a commit or of an action, when the word sourcegraph is in the same text"
+targetRules = ["sourcegraph-access-token"]
+regexTarget = "line"
+regexes = ['''(^\s*commit |\buses: \S+@)[0-9a-f]{40}(\s+[(#].*)?\s*$''']
 ```
 
-This rule passes over a password with up to eight characters or with few different ones, with a `/`, a `$`, an `@`, a quote or a bracket in it, or with one of the words in `stopwords`. Nor does it know an address without `://`, as Go writes it for MySQL. No scanner finds every secret. When the gate finds a secret, it shows only how many. `bash scripts/gate/secrets.sh --all`, on your own machine, also shows where. If the rule stops an address that holds no secret, the gate owner adds a word of it to `stopwords`, with the reason.
+This rule passes over a password with up to eight characters or with few different ones, with a `/`, a `$`, an `@`, a quote or a bracket in it, or with one of the words in `stopwords`. Nor does it know an address without `://`, as Go writes it for MySQL, or one with `password=` behind the address, as Java writes it. No scanner finds every secret. When the gate finds a secret, it shows only how many. `bash scripts/gate/secrets.sh --all`, on your own machine, also shows where. If the rule stops an address that holds no secret, the gate owner adds a word of it to `stopwords`, with the reason. If one of the scanner’s own rules stops honest work, the gate owner adds a block like the last two of this file. It names the one rule, and fits as little else as possible.
+
+**The scan needs a full clone.** With a part of the history it answers “could not check”. In CI, set `fetch-depth: 0` (A6).
 
 **Why two passes?** Each one misses something. The piped text holds the commit messages, but no file names, so rules for one file type cannot work: it missed a password in a Terraform file that the scanner’s git mode found. Git mode knows the files, but it does not read the messages.
 
 **Why the settings?** What `git log` prints depends on the settings of the person, on `.gitattributes` and on replaced commits. With a short format for the log, the text of a commit message is missing. With colours always on, or after a warning from git, the scanner’s git mode finds nothing. In each of these cases an earlier version of this script said “no leaks found”.
 
-**What the scan does not see.** A green result does not mean that no secret is there. Attackers showed three limits on 27 December 2026, and no check stops them:
+**The scan is a net with holes.** It looks for known patterns in added lines and in commit messages. It stops many ordinary slips, but a green result does not mean that no secret is there. Each time that somebody attacked it, they found another way through. Examples that we know, and that no check stops:
 
-- **A secret that only a rule for its file type knows, in a file that `.gitattributes` marks `-diff` or `binary`.** An example is a line `*.tf -diff`, and a short password in `main.tf`. A line that marks lockfiles or generated files this way does the same for them. Tokens with a known form are still found there.
+- **A private key that replaces an older one in the same file.** The line `BEGIN PRIVATE KEY` has not changed, so the scan does not see that a key follows. The same holds for a template with that line, once somebody fills in the key.
+- **A key file in a binary format,** such as `.pfx` or `.p12`. The scanner has a rule for such names, but it does not look at binary files here.
+- **A secret that only a rule for its file type knows, in a file that `.gitattributes` marks `-diff` or `binary`.** An example is a line `*.tf -diff`, and a short password in `main.tf`. Tokens with a known form are still found there.
+- **A changed value in a file that already existed,** if only the lines around it show that it is a secret, as in a Secret of Kubernetes.
 - **A file saved as UTF-16.** Some programs on Windows write one.
-- **A token at an unlucky place in a very long text without an empty line.** The scanner cuts such a text into pieces, and a cut can go through a token. In a test it found 11,985 of 12,000.
+- **A token at an unlucky place in a very long commit message, or in a long binary file.** The scanner cuts such a text into pieces, and a cut can go through a token. In a message with 12,000 tokens it found 11,985.
+- **What is not a line of a file or a commit message:** the message of a tag, the name of the committer, the content of a compressed file or of a submodule.
 
-The scanner’s own rules also pass over some findings on purpose, for example a password that starts with `false` or ends with `null`. So look at a change to `.gitattributes` when you review, and keep secrets out of files in the first place.
+The scanner’s own rules also pass over some findings on purpose, for example a password that starts with `true`, holds `false` or ends with `null`. So keep secrets out of the folder of the project in the first place, look at each new key file and at each change to `.gitattributes` when you review, and revoke a secret that got out.
 
 The local gate runs this before you push. A secret that CI finds has already left your machine.
 
 Also turn on your host’s secret scanning and push protection. Treat them as a second net.
 
-**Proof:** on a throwaway branch, a fake token is found in code, in a commit message and in a file marked `-diff`. An empty commit range fails, and so does `--all` in a clone that does not hold the whole history. Then run `git config format.pretty oneline` and try a token in the body of a message: `git commit --allow-empty -m title -m "TOKEN"`. Take the setting back with `git config --unset format.pretty`. The token must look random. The scanner passes over well-known examples and repeated letters, so `ghp_xxxx…` proves nothing. This writes one that it finds:
+**Proof:** on a throwaway branch, a fake token is found in code, in a commit message and in a file marked `-diff`. An empty commit range fails, and so does every scan in a clone that does not hold the whole history. Then run `git config format.pretty oneline` and try a token in the body of a message: `git commit --allow-empty -m title -m "TOKEN"`. Take the setting back with `git config --unset format.pretty`. The token must look random. The scanner passes over well-known examples and repeated letters, so `ghp_xxxx…` proves nothing. This writes one that it finds:
 
 ```bash
 printf 'token = "ghp_%s"\n' aB3dE6gH9jK2mN5pQ8sT1vW4yZ7cF0iL3oR6 > fake.txt

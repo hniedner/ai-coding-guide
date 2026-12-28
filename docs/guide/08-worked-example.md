@@ -124,7 +124,7 @@ All checks passed!
 Contracts: 1 kept, 0 broken.
 Required test coverage of 95.0% reached. Total coverage: 100.00%
 13 passed in 0.21s
-secrets: 1 commit(s) scanned
+secrets: 1 commit(s) scanned twice. That does not mean that no secret is there: Setup A5 names the limits
 ```
 
 Mutation testing then changed the code in 56 small ways. The tests caught 49. Someone has to read the other seven:

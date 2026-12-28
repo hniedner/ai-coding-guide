@@ -6,7 +6,7 @@
 set -euo pipefail
 found=0 options=(--config scripts/gate/secrets.toml --ignore-gitleaks-allow --redact --no-banner)
 if [ "$1" = --all ]; then commits=--all; options+=(--verbose); else commits="$1..$2"; fi # the whole history: say where
-if [ "$commits" = --all ] && [ "$(git rev-parse --is-shallow-repository)" != false ]; then
+if [ "$(git rev-parse --is-shallow-repository)" != false ]; then
   echo "secrets: this clone does not hold the whole history: could not check" >&2; exit 2
 fi
 count=$(git rev-list --count "$commits" --)
@@ -20,7 +20,8 @@ done
 unset GIT_CONFIG_PARAMETERS # from git -c: it would win over the settings below
 export GIT_NO_REPLACE_OBJECTS=1 GIT_GRAFT_FILE=/dev/null/none
 i=${GIT_CONFIG_COUNT:-0}
-for setting in format.pretty=medium i18n.logOutputEncoding=none log.showRoot=true log.showSignature=false color.diff=false; do
+for setting in format.pretty=medium i18n.logOutputEncoding=none log.showRoot=true log.showSignature=false color.diff=false \
+  core.bigFileThreshold=512m; do
   export "GIT_CONFIG_KEY_$i=${setting%%=*}" "GIT_CONFIG_VALUE_$i=${setting#*=}" GIT_CONFIG_COUNT=$((i += 1))
 done
 show=(--no-textconv --no-ext-diff --diff-merges=first-parent)
@@ -28,7 +29,8 @@ show=(--no-textconv --no-ext-diff --diff-merges=first-parent)
 { printf '%040000d\n\n' 0; git log --patch --text -U0 --output-indicator-new=' ' "${show[@]}" "$commits" --; } |
   LC_ALL=C sed -e '/^-/d' -e '/^@@/d' |
   gitleaks stdin "${options[@]}" || found=1
-report=$(gitleaks git --log-opts="${show[*]} $commits" "${options[@]}" . 2>&1) || found=1
+# Without --no-renames, a file that only gets a new name would not be read, although its new type can have rules of its own
+report=$(gitleaks git --log-opts="${show[*]} --no-renames $commits" "${options[@]}" . 2>&1) || found=1
 printf '%s\n' "$report"
 case $report in *"stderr is not empty"*) # gitleaks then scans nothing, and exits with 0
   echo "secrets: git gave a warning, see above: could not check" >&2; exit 2 ;; esac
