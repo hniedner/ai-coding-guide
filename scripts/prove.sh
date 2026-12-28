@@ -349,7 +349,9 @@ plant "password in the address of a container registry" "leaks found: [1-9]" "ec
 plant "secret that only a rule for its file type finds, with a low limit for big files" "leaks found: [1-9]" "git config core.bigFileThreshold 1; $tf" "$secrets"
 allow "container image pinned by its digest" "scanned twice" "echo 'uses: docker://python:3.13.1-slim-bookworm@sha256:$(printf '%064d' 7)' > image.yml" "$secrets; exit 1"
 allow "checksum of a Go package" "scanned twice" "printf 'cloud.google.com/go/auth v0.9.3 h1:%s%s\n' VOEUIAADkkLtyfr3BLa3 R8Ed/j6w1jTBmARx+wb5w5U= > go.sum" "$secrets; exit 1"
-allow "word that makes the number of a commit look like a token" "scanned twice" "git commit -q --allow-empty -m 'link to sourcegraph'; echo \"uses: actions/checkout@\$(git rev-parse HEAD) # v4\" > action.yml" "$secrets; exit 1"
+plant "token of 40 hex digits in a file" "leaks found: [1-9]" "echo \"api_key = '\$(printf x | git hash-object --stdin)'\" > notes.md" "$secrets"
+plant "token of 40 hex digits in a commit message" "leaks found: [1-9]" "git commit -q --allow-empty -m \"Merge, with api_key = '\$(printf x | git hash-object --stdin)'\"" "$secrets"
+allow "word that makes the number of a commit look like a token" "scanned twice" "git commit -q --allow-empty -m 'link to source''graph'; git commit -q --allow-empty -m \"Merge \$(git rev-parse HEAD) into \$(git rev-parse base)\"" "$secrets; exit 1"
 # The scan of the whole history: each token is older than the base, and a later commit removed it
 old='git add -A; git commit -q --allow-empty -m old; git rm -q --ignore-unmatch old.txt; git commit -q --allow-empty -m removed; git tag -f base' history='bash scripts/gate/secrets.sh --all'
 plant "old token in a commit message" "leaks found: [1-9]" "git commit -q --allow-empty -m title -m 'use $token'; $old" "$history"

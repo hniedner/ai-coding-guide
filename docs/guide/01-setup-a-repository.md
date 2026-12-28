@@ -385,9 +385,10 @@ for setting in format.pretty=medium i18n.logOutputEncoding=none log.showRoot=tru
   export "GIT_CONFIG_KEY_$i=${setting%%=*}" "GIT_CONFIG_VALUE_$i=${setting#*=}" GIT_CONFIG_COUNT=$((i += 1))
 done
 show=(--no-textconv --no-ext-diff --diff-merges=first-parent)
-# In front, zeros: gitleaks skips a whole text if a word at the right place makes it look like an archive
+# In front, zeros: gitleaks skips a whole text if a word at the right place makes it look like an archive.
+# The numbers of commits go: beside some words the scanner takes one for a token. GitHub writes the line with Merge
 { printf '%040000d\n\n' 0; git log --patch --text -U0 --output-indicator-new=' ' "${show[@]}" "$commits" --; } |
-  LC_ALL=C sed -e '/^-/d' -e '/^@@/d' |
+  LC_ALL=C sed -e '/^-/d' -e '/^@@/d' -e 's/^commit .*/commit/' -e 's/^    Merge [0-9a-f]\{40\} into [0-9a-f]\{40\}$/    Merge/' |
   gitleaks stdin "${options[@]}" || found=1
 # Without --no-renames, a file that only gets a new name would not be read, although its new type can have rules of its own
 report=$(gitleaks git --log-opts="${show[*]} --no-renames $commits" "${options[@]}" . 2>&1) || found=1
@@ -423,20 +424,15 @@ regexes = ['''^(docker|docker-image|oci|containers-storage)://[^@]*@sha256:''']
 description = "Passwords in examples"
 stopwords = ["password", "example", "changeme", "secret", "test"]
 
-# In the piped text the scanner does not know the names of the files, so it stops these two, which hold no secret
+# In the piped text the scanner does not know the names of the files, so it stops this, which holds no secret
 [[allowlists]]
 description = "Checksums in go.sum"
 targetRules = ["generic-api-key"]
 regexTarget = "line"
 regexes = ['''^\s*\S+ v\S+ h1:[A-Za-z0-9+/]{43}=\s*$''']
-[[allowlists]]
-description = "The number of a commit or of an action, when the word sourcegraph is in the same text"
-targetRules = ["sourcegraph-access-token"]
-regexTarget = "line"
-regexes = ['''(^\s*commit |\buses: \S+@)[0-9a-f]{40}(\s+[(#].*)?\s*$''']
 ```
 
-This rule passes over a password with up to eight characters or with few different ones, with a `/`, a `$`, an `@`, a quote or a bracket in it, or with one of the words in `stopwords`. Nor does it know an address without `://`, as Go writes it for MySQL, or one with `password=` behind the address, as Java writes it. No scanner finds every secret. When the gate finds a secret, it shows only how many. `bash scripts/gate/secrets.sh --all`, on your own machine, also shows where. If the rule stops an address that holds no secret, the gate owner adds a word of it to `stopwords`, with the reason. If one of the scanner’s own rules stops honest work, the gate owner adds a block like the last two of this file. It names the one rule, and fits as little else as possible.
+This rule passes over a password with up to eight characters or with few different ones, with a `/`, a `$`, an `@`, a quote or a bracket in it, or with one of the words in `stopwords`. Nor does it know an address without `://`, as Go writes it for MySQL, or one with `password=` behind the address, as Java writes it. No scanner finds every secret. When the gate finds a secret, it shows only how many. `bash scripts/gate/secrets.sh --all`, on your own machine, also shows where. If the rule stops an address that holds no secret, the gate owner adds a word of it to `stopwords`, with the reason. If one of the scanner’s own rules stops honest work, the gate owner adds a block like the last one of this file. It names the one rule, and fits as little else as possible.
 
 **The scan needs a full clone.** With a part of the history it answers “could not check”. In CI, set `fetch-depth: 0` (A6).
 
@@ -451,7 +447,7 @@ This rule passes over a password with up to eight characters or with few differe
 - **A secret that only a rule for its file type knows, in a file that `.gitattributes` marks `-diff` or `binary`.** An example is a line `*.tf -diff`, and a short password in `main.tf`. Tokens with a known form are still found there.
 - **A changed value in a file that already existed,** if only the lines around it show that it is a secret, as in a Secret of Kubernetes.
 - **A file saved as UTF-16.** Some programs on Windows write one.
-- **A token at an unlucky place in a very long commit message, or in a long binary file.** The scanner cuts such a text into pieces, and a cut can go through a token. In a message with 12,000 tokens it found 11,985.
+- **A token at an unlucky place in a very long commit message, or in a long binary file.** The scanner cuts such a text into pieces, and a cut can go through a token. In a message with 12,000 tokens it missed about 15.
 - **What is not a line of a file or a commit message:** the message of a tag, the name of the committer, the content of a compressed file or of a submodule.
 
 The scanner’s own rules also pass over some findings on purpose, for example a password that starts with `true`, holds `false` or ends with `null`. So keep secrets out of the folder of the project in the first place, look at each new key file and at each change to `.gitattributes` when you review, and revoke a secret that got out.

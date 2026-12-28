@@ -42,7 +42,7 @@ once more** (“What you must do”).
 - **What the gate does not see:** Setup A3 names nine more gaps, for example a forbidden import in a folder without `__init__.py`,
   or a block that is copied within one file. Look for them when you read a change.
 - **Four false alarms of the secret scan are gone:** an old secret a few lines above a new line, a container image named by its digest, a
-  checksum in `go.sum`, and the number of a commit or of an action in a text with the word “sourcegraph”.
+  checksum in `go.sum`, and the number that git gives a commit, which beside some words looked like a token.
 - **The secret scan needs a full clone.** With only a part of the history it now answers “could not check”. In your CI, set
   `fetch-depth: 0`, as the workflow of the kit does. It now also stops a change that renames a file with an old secret in it.
   When git gives a warning, the scan now says “could not check”. When it finds nothing, it says that this proves little.
@@ -112,7 +112,7 @@ in the history of this repository. That says nothing about yours.
 
 **Details**
 
-- `make prove` plants 188 faults, 32 more than before, and has 29 good cases instead of 23.
+- `make prove` plants 190 faults, 34 more than before, and has 29 good cases instead of 23.
 - The gate has 17 lines. Each was taken out once, and `make prove` noticed every time.
 - `make prove` takes three to ten minutes, depending on what else your computer does. The pages said two.
   `make prove-gate` takes about six times as long.
