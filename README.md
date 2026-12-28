@@ -13,8 +13,8 @@ Agents write faster than people can read. Then one of two things happens: people
 Green tests do not solve it, because an agent under pressure can skip a test, silence a rule or lower a limit, and the result
 still looks green.
 
-Here, one command runs every check, and a skipped or missing check counts as a failure. Deliberate mistakes prove that each
-check still works. Agents plan, write and review in separate sessions. People decide on purpose, architecture, security and
+Here, one command runs every check, and a skipped or missing check counts as a failure. We plant deliberate mistakes in
+throwaway copies, and the right check has to catch each one: that shows that the checks still work. Agents plan, write and review in separate sessions. People decide on purpose, architecture, security and
 every exception, and a named person accepts each change.
 
 **What stays with people.** Skill is doing the task. Competence is knowing what a good result is, and noticing a wrong one. An agent
@@ -42,6 +42,8 @@ uv sync --locked && make static test
 make prove # three to ten minutes, in throwaway copies
 ```
 
+To use it for your team, copy it with **Use this template** on GitHub, and follow [Make a copy your own](docs/adopting.md).
+
 ## When to take something else
 
 - **You do not use Python:** read the guide, and build the checks with your own tools. [Setup A](docs/guide/01-setup-a-repository.md)
@@ -53,8 +55,8 @@ make prove # three to ten minutes, in throwaway copies
 ## Know this before you start
 
 - **No team has piloted it as a whole,** and no person outside the project has reviewed it.
-- **A green gate is not proof.** Agents that attacked it found ways past, and some are still open. [Start
-  here](docs/guide/00-start-here.md#what-has-been-tested) says what has been tested, and what a green gate does not tell you.
+- **A green gate is not proof.** Agents that attacked it found ways past, and [some are still
+  open](docs/guide/01-setup-a-repository.md). [Start here](docs/guide/00-start-here.md#what-has-been-tested) says what has been tested, and what a green gate does not tell you.
 - **It has run with Python only,** on Linux and macOS, not on Windows. No other person has set up a copy yet.
 - **At first, people still read every line.** Reading less is [earned in stages](docs/guide/10-roles-and-reliance.md#how-far-to-rely-on-automated-code-and-review).
 

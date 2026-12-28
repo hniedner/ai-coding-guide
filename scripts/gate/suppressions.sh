@@ -10,7 +10,7 @@ refuse() {
     *) echo "suppressions: git grep could not run" >&2; exit 2 ;;
   esac
 }
-refuse -niE '#.*(noqa|(type|mypy|pyright|basedpyright|pylint|ruff|fmt|isort):|pragma|nosec)' -- '*.py' '*.pyi'
+refuse -niE '#.*(noqa|(type|mypy|pyright|basedpyright|pylint|ruff|fmt|isort|deptry):|pragma|nosec)' -- '*.py' '*.pyi'
 refuse -niE '#.*(zizmor:|shellcheck +disable)|continue-on-error["'\'']? *:' -- .github
 refuse -nE 'filterwarnings|simplefilter|resetwarnings|catch_warnings|warnings\.filters|recwarn' -- '*.py' '*.pyi'
 refuse -nE 'no_type_check|not TYPE_CHECKING' -- '*.py' '*.pyi'

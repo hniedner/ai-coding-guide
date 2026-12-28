@@ -35,7 +35,7 @@ A small correction ([Start here](00-start-here.md)) goes straight to part 2.
     | Real, with a realistic trigger | Fix now, starting with a failing test |
     | Real, but not caused by this change | Fix next as its own change, with an issue of its own. One line is enough |
     | Plausible, not shown | Ask for the failing test. If nobody can write one, reject it and say so |
-| Shown only with a stand-in for a library or service | Show it again with the real one, in the locked version. One finding of ours was wrong because the stand-in behaved in another way |
+    | Shown only with a stand-in for a library or service | Show it again with the real one, in the locked version. One finding of ours was wrong because the stand-in behaved in another way |
     | Wrong | Reject, with the evidence in one line |
     | Style or wording | Collect in one list. It never starts a new round |
 

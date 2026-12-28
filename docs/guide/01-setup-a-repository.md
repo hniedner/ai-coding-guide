@@ -302,7 +302,7 @@ exit "$status"
 - **Code under a `TYPE_CHECKING` that the project sets itself.** Coverage leaves out what stands under `if TYPE_CHECKING:`, because it normally never runs. If a module sets this name to true, the code runs and no test is asked for. The type checker does not read the `else` part of such a condition.
 - **A subfolder of `tests`, once `tests` has an `__init__.py`.** Pylint then looks only into subfolders that have one too, so a long file or a copied block in the others passes.
 - **A folder without `__init__.py`.** import-linter does not see the modules in it, so a forbidden import there passes.
-- **A package that is loaded by its name while the program runs,** for example with `importlib.import_module`. deptry reads only `import` lines, and only those in `src`.
+- **A package that is loaded by its name while the program runs,** for example with `tool = importlib.import_module("name")`. deptry looks at the `import` lines in `src`, and misses most such calls.
 - **A folder with a name that the linter leaves out,** such as `_build`, `venv` or `node_modules`. Ruff then checks nothing in it, also no security rule.
 - **A test with another name,** such as `testTotal`, in a file or class that pytest does not know. It never runs, and nothing says so.
 - **The comment `# yapf: disable`.** It switches the formatter off for the lines after it.
@@ -328,7 +328,7 @@ refuse() {
     *) echo "suppressions: git grep could not run" >&2; exit 2 ;;
   esac
 }
-refuse -niE '#.*(noqa|(type|mypy|pyright|basedpyright|pylint|ruff|fmt|isort):|pragma|nosec)' -- '*.py' '*.pyi'
+refuse -niE '#.*(noqa|(type|mypy|pyright|basedpyright|pylint|ruff|fmt|isort|deptry):|pragma|nosec)' -- '*.py' '*.pyi'
 refuse -niE '#.*(zizmor:|shellcheck +disable)|continue-on-error["'\'']? *:' -- .github
 refuse -nE 'filterwarnings|simplefilter|resetwarnings|catch_warnings|warnings\.filters|recwarn' -- '*.py' '*.pyi'
 refuse -nE 'no_type_check|not TYPE_CHECKING' -- '*.py' '*.pyi'

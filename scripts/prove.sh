@@ -274,7 +274,7 @@ plant "file that is too long, in code" "planted.py:.*too-many-lines" "for i in \
 plant "file that is too long, in tests" "test_planted.py:.*too-many-lines" "printf '\n\n' >> $tests; for i in \$(seq \$((301 - \$(wc -l < $tests)))); do echo \"N\$i = \$i\"; done >> $tests" "$gate"
 plant "code that never runs" "[Uu]nreachable" "printf '\n\ndef early(n: int) -> int:\n    \"\"\"Early.\"\"\"\n    return n\n    n = 2\n' >> $model" "$gate"
 plant "check switched off by a comment" "noqa" "echo 'X = 1  # noqa: F401' >> $model" "$gate"
-for comment in "ruff: noqa" "NOQA: S602" "pyright: ignore" "pyright: basic" "pylint: disable=all" "pragma no cover"; do
+for comment in "ruff: noqa" "NOQA: S602" "pyright: ignore" "pyright: basic" "pylint: disable=all" "pragma no cover" "deptry: ignore"; do
   plant "check switched off by: # $comment" "planted.py.*${comment%% *}" "echo 'X = 1  # $comment' >> $model" "$gate"
 done
 plant "check switched off in a file not yet added" "planted_new.py" "true" "echo 'X = 1  # noqa' > src/$package/planted_new.py; sh scripts/gate/suppressions.sh"
@@ -454,9 +454,6 @@ plant "tracked tool file: .cursorrules" "\.cursorrules" "echo 'Rules.' > .cursor
 plant "tool folder that is a link" "\.pi" "ln -s .agents .pi; git add -f .pi" "$neutral"
 plant "tool file under a path with an umlaut" "\.cursorrules" "mkdir docs/ü; echo 'Rules.' > docs/ü/.cursorrules; git add -f docs/ü" "$neutral"
 # What is committed counts, not only what lies in the working copy, and no attribute hides it
-# The page whose list of sources may hold a name: not in its text, and no list of another page
-plant "name in the text of the page whose sources may hold one" "15-why-this-guide\.md:[0-9]+" "echo 'Ask Claude, as in [this](https://example.org).' >> docs/guide/15-why-this-guide.md" "$neutral"
-plant "name in a list of sources on another page" "12-evidence\.md:[0-9]+" "echo '1. [Claude](https://example.org)' >> docs/guide/12-evidence.md" "$neutral"
 plant "name committed, and corrected only in the working copy" "README\.md:[0-9]+" "echo 'Ask Claude.' >> README.md" \
   "swap README.md 'Ask Claude.' 'Ask it.'; refused sh scripts/gate/neutral.sh"
 plant "name in a file marked -diff, beside a byte that is no text" "uv\.lock:[0-9]+" "echo 'uv.lock -diff' > .gitattributes; printf '# claude \377\n' >> uv.lock" "$neutral"
@@ -468,6 +465,10 @@ plant "name search without git" "could not run" "true" "rm -rf .git; GIT_CEILING
 allow "a text and a file with the ordinary word cursor, in api/.pip/" "an ordinary word passed" "mkdir -p docs/api/.pip; echo 'The cursor moves to the next row.' > docs/api/.pip/cursor.md" \
   "$gate && { echo an ordinary word passed; exit 1; }"
 # The guide: GitHub shows these lists right, and the website does not
+# The page whose list of sources may hold a name: not in its text, and no list of another page
+plant "name in the text of the page whose sources may hold one" "15-why-this-guide\.md:[0-9]+" "echo 'Ask Claude, as in [this](https://example.org).' >> docs/guide/15-why-this-guide.md" "$neutral"
+plant "name in a list of sources on another page" "12-evidence\.md:[0-9]+" "echo '1. [Claude](https://example.org)' >> docs/guide/12-evidence.md" "$neutral"
+# Lists and tables
 # Each must be found: one match alone would already turn the check red
 plant "wrong indentation inside a list item, in four ways" "all four refused" "printf '%s\n' '' '1. One' '  - Two' '  Text' '  | Cell |' '   ~~~' '    ~~~' >> $chapter" \
   "found=\$($gate 2>&1) || [ \$(grep -cE '^${chapter//./\\.}:[0-9]+: +(- Two|Text|[|] Cell|~~~)' <<<\"\$found\") -ne 4 ] || echo all four refused; exit 1"
