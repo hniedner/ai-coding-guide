@@ -16,7 +16,7 @@
 A small correction ([Start here](00-start-here.md)) goes straight to part 2.
 
 1. **Prepare the input.** Give the reviewer agent the issue, the complete diff and the check results. Leave out the author’s chat and its arguments. If a session of its own wrote the tests (SOP-05), add what the branch changed in them: `git log -p --cc --full-history origin/main..HEAD -- tests`. If it shows nothing, the tests are gone: stop. If a test was changed or removed in or after the first commit of code, the decision of a person stands in the issue. A test that was added then names the source of its expected value. If a merge of `main` brings a conflict in a test, a person decides that too.
-2. **Start a fresh read-only session** with the reviewer brief. Setup B4 says when the security reviewer is needed too.
+2. **Start a fresh read-only session** with the reviewer brief. Setup B4 says when the security reviewer is needed too. If you can, let one more reviewer be a model of another maker, that does not see the findings of the first. Models of one maker may share their blind spots. In one change of ours, such a reviewer found faults that several reviewers of the first maker had missed. That is one case, not a measurement.
 3. **Ask for findings in one form:**
 
     ```text
@@ -35,6 +35,7 @@ A small correction ([Start here](00-start-here.md)) goes straight to part 2.
     | Real, with a realistic trigger | Fix now, starting with a failing test |
     | Real, but not caused by this change | Fix next as its own change, with an issue of its own. One line is enough |
     | Plausible, not shown | Ask for the failing test. If nobody can write one, reject it and say so |
+| Shown only with a stand-in for a library or service | Show it again with the real one, in the locked version. One finding of ours was wrong because the stand-in behaved in another way |
     | Wrong | Reject, with the evidence in one line |
     | Style or wording | Collect in one list. It never starts a new round |
 
