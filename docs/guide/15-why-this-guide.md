@@ -42,7 +42,7 @@ Competence must also grow. When the work with agents brings up something new, su
 
 ## The model is a dependency too
 
-An organisation that replaces its engineers with agents depends on the provider of the model. The provider sets the price and the limits, and decides how long a model exists. What the providers themselves say:
+An organisation that replaces its engineers with agents depends on the provider of the model. The provider sets the price and the limits, and decides how long a model exists. What providers and tool makers themselves say:
 
 - One large provider promises at least 60 days of notice before it withdraws a model. Another promises at least six months for its main models, and much less for some others ([sources 11 and 12](#sources)).
 - In June 2026, a provider switched off two of its models for all customers, after an order of its government. One came back for everybody after 19 days ([source 13](#sources)).

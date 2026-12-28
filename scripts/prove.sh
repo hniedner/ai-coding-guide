@@ -464,11 +464,11 @@ plant "tool folder added although .gitignore hides it" "\.claude/added\.json" \
 plant "name search without git" "could not run" "true" "rm -rf .git; GIT_CEILING_DIRECTORIES=\$PWD/.. sh scripts/gate/neutral.sh; [ \$? -ne 2 ] || exit 1"
 allow "a text and a file with the ordinary word cursor, in api/.pip/" "an ordinary word passed" "mkdir -p docs/api/.pip; echo 'The cursor moves to the next row.' > docs/api/.pip/cursor.md" \
   "$gate && { echo an ordinary word passed; exit 1; }"
-# The guide: GitHub shows these lists right, and the website does not
+# The guide
 # The page whose list of sources may hold a name: not in its text, and no list of another page
 plant "name in the text of the page whose sources may hold one" "15-why-this-guide\.md:[0-9]+" "echo 'Ask Claude, as in [this](https://example.org).' >> docs/guide/15-why-this-guide.md" "$neutral"
 plant "name in a list of sources on another page" "12-evidence\.md:[0-9]+" "echo '1. [Claude](https://example.org)' >> docs/guide/12-evidence.md" "$neutral"
-# Lists and tables
+# Lists and tables: GitHub shows them right, and the website does not
 # Each must be found: one match alone would already turn the check red
 plant "wrong indentation inside a list item, in four ways" "all four refused" "printf '%s\n' '' '1. One' '  - Two' '  Text' '  | Cell |' '   ~~~' '    ~~~' >> $chapter" \
   "found=\$($gate 2>&1) || [ \$(grep -cE '^${chapter//./\\.}:[0-9]+: +(- Two|Text|[|] Cell|~~~)' <<<\"\$found\") -ne 4 ] || echo all four refused; exit 1"
