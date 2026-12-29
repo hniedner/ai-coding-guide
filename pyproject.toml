@@ -51,6 +51,8 @@ source = ["records"]
 [tool.coverage.report]
 fail_under = 95
 show_missing = true
+# In place of the default, which leaves out a whole function if its body starts with `...`. Here only that line is left out
+exclude_lines = ['^\s*\.\.\.\s*(#|$)', '^\s*if (typing\.)?TYPE_CHECKING:']
 
 [tool.deptry]
 ignore = ["DEP002"] # a declared package that nobody uses is no fault here

@@ -172,7 +172,7 @@ Use this order for a large system: the gate and secret scan, then changed-line c
 
 ## C3. Prove the controls with planted faults
 
-**Make the proof a command, not a promise.** `make prove` clones the repository, plants one fault, runs the check and throws the clone away, once for each fault. Run it now and every quarter. After a change to the gate, CI runs it: now add the step that you left out in Setup A6. In the reference repository it plants 230 faults in three to ten minutes, and all are caught. All but two do not depend on the example: those about code are planted in a small sample that the script adds to its clones. So they still work when your own code takes its place. The two that are left are about the code itself: the permission check, and the import across a boundary.
+**Make the proof a command, not a promise.** `make prove` clones the repository, plants one fault, runs the check and throws the clone away, once for each fault. Run it now and every quarter. After a change to the gate, CI runs it: now add the step that you left out in Setup A6. In the reference repository it plants 232 faults in three to ten minutes, and all are caught. All but two do not depend on the example: those about code are planted in a small sample that the script adds to its clones. So they still work when your own code takes its place. The two that are left are about the code itself: the permission check, and the import across a boundary.
 
 A fault counts as caught only if the command fails **and** its output names the planted reason. Without the second half, any broken tool looks like a working control.
 
@@ -190,6 +190,7 @@ A fault counts as caught only if the command fails **and** its output names the 
 | Behaviour | Test with a mark that nobody declared, unknown setting of pytest | Tests, with the strict options of pytest |
 | Behaviour | Test that passes although it is marked as expected to fail | Tests, with `xfail_strict` |
 | Behaviour | Large new function without a test. Old code or branches without a test, so that the total falls just below the limit | Coverage of the whole |
+| Behaviour | Code without a test in a function that starts with a forgotten `...` | Coverage, with a setting of its own |
 | Behaviour | One untested line of nineteen | Changed-line coverage, at 95% |
 | Behaviour | New code left out of the report, outside the source folder, or hidden by an attribute of git | `measured.sh` |
 | Code | Wrong return type, code that never runs | Type checker |
@@ -201,7 +202,7 @@ A fault counts as caught only if the command fails **and** its output names the 
 | Code | Badly formatted file, in the code and in the tests | Formatter |
 | Code | Import across a boundary | Architecture check |
 | Code | Import of a package that nobody declared, or that is declared only for development | deptry |
-| Switched off | Nine spellings of a suppression comment, one in a file not yet added, one in a workflow | `suppressions.sh` |
+| Switched off | Ten spellings of a suppression comment, one in a file not yet added, one in a notebook, one in a workflow | `suppressions.sh` |
 | Switched off | Deprecation errors switched off in a test or in the code, in eight ways | `suppressions.sh` |
 | Switched off | Hook that reports a failed test as passed, in four spellings. Hook in a file without an owner | `suppressions.sh` |
 | Switched off | Type check switched off by a call, or code that says it is only for the type checker and runs | `suppressions.sh` |

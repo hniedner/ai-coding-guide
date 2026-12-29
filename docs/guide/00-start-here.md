@@ -108,7 +108,7 @@ Leave out step 2 for low risk, but look how far the change reaches before the fi
 
 | Part | State |
 | --- | --- |
-| Gate, scripts, limits, package audit | Run in a small Python and SQLite repository. 230 of 230 planted faults caught on Linux and on macOS, and each of the 19 gate lines proven |
+| Gate, scripts, limits, package audit | Run in a small Python and SQLite repository. 232 of 232 planted faults caught on Linux and on macOS, and each of the 19 gate lines proven |
 | Attack on the gate by agents that had not written it | Two attacked it on 22 December 2026, three more on 24 December and one on 26 December. Each of them got past it. On 27 and 28 December seven attacked version 2026.12.4 before its release, three of them only the secret scan, and most found a way past. On 29 December two attacked version 2026.12.5: no check passed without having run, but other checks could show a secret that the scan had withheld. Most of their ways in are closed and are now planted faults. Setup A3 to A5 name open ones, and there it takes a person who reads the change. All were models of the family that drafted the guide, so they may share its blind spots |
 | Reviewer agents | Found 12 of 12 planted faults, with no false alarm on 4 clean changes. Small and easy sample, see Evidence |
 | Guard hook for agents | Run with allowed, forbidden and unreadable input. A review with 470 sample commands on 24 December 2026 found faults in both directions. Those that daily work meets are fixed, and other spellings still pass |

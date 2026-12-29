@@ -213,6 +213,8 @@ source = ["records"]
 [tool.coverage.report]
 fail_under = 95
 show_missing = true
+# In place of the default, which leaves out a whole function if its body starts with `...`. Here only that line is left out
+exclude_lines = ['^\s*\.\.\.\s*(#|$)', '^\s*if (typing\.)?TYPE_CHECKING:']
 
 [tool.deptry]
 ignore = ["DEP002"] # a declared package that nobody uses is no fault here
@@ -326,6 +328,7 @@ exit "$status"
 - **One side of a condition on one line.** `return everything if is_support else own` counts as covered when a test runs only one side. The coverage tool counts jumps between lines, and here is none. A rule against this form would stop ordinary code. Mutation testing finds the side that no test reaches ([SOP-12](07-sop-08-12-operate.md)).
 - **A stub that somebody forgot.** A function in `src` whose body is only `...` counts as covered, and the type checker accepts it, also if it should return a value. If the stub is a check of permission, it lets everything through. Such a body is also ordinary, in a protocol for example, so no check refuses it.
 - **A Python script whose name does not end in `.py`, and whose first line does not say that it is one.** With a first line such as `#!/usr/bin/env python3`, `suppressions.sh` refuses it. Without, no tool of the gate reads it.
+- **The code in a notebook.** The linter reads it, but nothing asks for a test.
 - **A block copied within one file.** Pylint compares files with each other, not a file with itself.
 - **Unused code that has a test.** Its lines count as covered, and nothing asks whether other code calls it.
 - **A total just below the limit.** The total is rounded before it is compared, so 94.6% passes as 95%.
@@ -350,7 +353,7 @@ An agent under pressure to get a green result may silence a rule. Search for the
 # git grep exits 0 for a match, 1 for none and above 1 for its own error: a bare `!` would read an error as a pass.
 status=0
 refuse() {
-  git grep --color=never --untracked "$@"
+  git -c submodule.recurse=false grep --color=never --untracked "$@"
   case $? in
     0) status=1 ;;
     1) ;;
@@ -358,6 +361,7 @@ refuse() {
   esac
 }
 refuse -niE '#.*(noqa|(type|mypy|pyright|basedpyright|pylint|ruff|fmt|isort|deptry|yapf):|pragma|nosec)' -- '*.py' '*.pyi'
+refuse -niE '# *(noqa|(type|ruff|fmt):)' -- '*.ipynb'
 refuse -niE '#.*(zizmor:|shellcheck +disable)|continue-on-error["'\'']? *:' -- .github
 refuse -nE 'filterwarnings|simplefilter|resetwarnings|catch_warnings|warnings\.filters|recwarn' -- '*.py' '*.pyi'
 refuse -nE 'no_type_check|not TYPE_CHECKING|^ *TYPE_CHECKING *(:[^=]*)?= *(True|1)' -- '*.py' '*.pyi'
@@ -370,7 +374,7 @@ refuse -nIE '^(<{7}|>{7})( |$)'
 refuse -nE '^ *(_ *= *)?([A-Za-z_][A-Za-z0-9_]*[.])*([A-Za-z0-9_]*([Pp]ool|[Ee]xecutor)|ex)[.]submit[(]([^()]|[(][^()]*[)])+[)]( *#.*)?$' -- 'tests/*.py'
 refuse -nE '^ *(_ *= *)?(await |asyncio[.]run[(])([A-Za-z_]+[.])*gather[(][^*].*return_exceptions *= *True' -- 'tests/*.py'
 # The tools read a Python file by the end of its name. Only the first line of a file says what runs it
-scripts=$(git grep --color=never --untracked -nIE '^#!.*[/ ](((python|pypy)[0-9.]*)( .*)?|uv +run( +-[^ ]*)*) *$' -- ':!*.py' ':!*.pyi')
+scripts=$(git -c submodule.recurse=false grep --color=never --untracked -nIE '^#!.*[/ ](((python|pypy)[0-9.]*)( .*)?|uv +run( +-[^ ]*)*) *$' -- ':!*.py' ':!*.pyi')
 [ $? -le 1 ] || { echo "suppressions: git grep could not run" >&2; exit 2; }
 if printf '%s\n' "$scripts" | grep -E ':1:#!'; then
   echo "suppressions: a Python script whose name does not end in .py: no check reads it" >&2; status=1
