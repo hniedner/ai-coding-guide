@@ -2,7 +2,7 @@
 
 **At the end of this part, one command runs every check, and your code host refuses a merge while it is red.** How firmly it refuses depends on your plan and on who shares an account (A7). For a new project, settle the foundations first. Then work through A1 to A8 in order. The examples use Python and GitHub. The tables show where to swap in your own stack.
 
-**You need:** administrator rights on the repository, a CI service, and two people who will own the gate. One owner alone could never merge a change to it. For the Python example, each machine also needs `git`, `make`, [gitleaks](https://github.com/gitleaks/gitleaks) 8.29 or later (the package of Ubuntu 24.04 is too old) and [uv](https://docs.astral.sh/uv/) 0.11.32 or later, up to 0.14.
+**You need:** administrator rights on the repository, a CI service, and two people who will own the gate. One owner alone could never merge a change to it. For the Python example, each machine also needs `git`, `make`, `shellcheck` (without it, `actionlint` leaves out the scripts inside workflows and does not say so), [gitleaks](https://github.com/gitleaks/gitleaks) 8.29 or later (the package of Ubuntu 24.04 is too old) and [uv](https://docs.astral.sh/uv/) 0.11.32 or later, up to 0.14.
 
 ## Before you start a new project
 
