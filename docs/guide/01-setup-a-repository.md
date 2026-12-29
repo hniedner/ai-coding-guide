@@ -213,8 +213,8 @@ source = ["records"]
 [tool.coverage.report]
 fail_under = 95
 show_missing = true
-# In place of the default, which leaves out a whole function if its body starts with `...`. Here only that line is left out, or a function on one line
-exclude_lines = ['^\s*\.\.\.\s*(#|$)', '^ *((async )?def .*|\).*): *\.\.\. *(#|$)', '^\s*if (typing\.)?TYPE_CHECKING:']
+# In place of the default, which leaves out a whole function if its body starts with `...`. Here only a function on one line is left out
+exclude_lines = ['^ *((async )?def [^#\n]*|\)[^#\n]*): *\.\.\. *(#|$)', '^\s*if (typing\.)?TYPE_CHECKING:']
 
 [tool.deptry]
 ignore = ["DEP002"] # a declared package that nobody uses is no fault here
@@ -324,10 +324,11 @@ exit "$status"
 
 **What the gate does not see.** Attackers showed these from 26 to 29 December 2026, and no check stops them yet. Look for them when you read a change:
 
-- **A failure in a thread pool, in most forms.** A pool keeps the exception in the result, and the test stays green, unless it asks for `.result()`. `suppressions.sh` refuses the plain form in `tests`: a line `pool.submit(check)` whose result nobody takes, if the name in front ends in `pool` or `executor` or is `ex`, and a line `asyncio.gather(check(), return_exceptions=True)`. A line `gather(*tasks, return_exceptions=True)` may pass, because it is the usual way to clean up. If a test of yours must drop a result, also that of one task, take it and look at it. The script knows no pool by another name, and it reads single lines, so it misses a call over several lines, a list of results that nobody reads, and `pool.map(check, items)` without a loop over what it returns.
+- **A failure in a thread pool, in most forms.** A pool keeps the exception in the result, and the test stays green, unless it asks for `.result()`. `suppressions.sh` refuses the plain form in `tests`: a line `pool.submit(check)` whose result nobody takes, if the name in front ends in `pool` or `executor` or is `ex`, and a line `asyncio.gather(check(), return_exceptions=True)`. A line `gather(*tasks, return_exceptions=True)` may pass, because it is the usual way to clean up. If a test of yours must drop a result, also that of one task, take it and look at it. The script knows no pool by another name, and it reads single lines. So it also refuses such a line in a list that goes over several lines: write a loop there. And it misses a call over several lines, a list of results that nobody reads, and `pool.map(check, items)` without a loop over what it returns.
 - **One side of a condition on one line.** `return everything if is_support else own` counts as covered when a test runs only one side. The coverage tool counts jumps between lines, and here is none. A rule against this form would stop ordinary code. Mutation testing finds the side that no test reaches ([SOP-12](07-sop-08-12-operate.md)).
 - **A stub that somebody forgot.** A function in `src` whose body is only `...` counts as covered, and the type checker accepts it, also if it should return a value. If the stub is a check of permission, it lets everything through. Such a body is also ordinary, in a protocol for example, so no check refuses it.
 - **A Python script whose name does not end in `.py`, and whose first line does not say that it is one.** With a first line such as `#!/usr/bin/env python3`, `suppressions.sh` refuses it. Without, no tool of the gate reads it.
+- **A test for a function on one line, such as `def size(self) -> int: ...`.** Coverage leaves it out, because a protocol needs it. After a comment under the `def`, leave the `...` away: that line would count as code without a test.
 - **The code in a notebook.** The linter reads it, but nothing asks for a test.
 - **A block copied within one file.** Pylint compares files with each other, not a file with itself.
 - **Unused code that has a test.** Its lines count as covered, and nothing asks whether other code calls it.
@@ -482,12 +483,12 @@ description = "Passwords in examples"
 stopwords = ["password", "example", "changeme", "secret", "test"]
 
 # gitleaks knows a private key by its line with BEGIN. If a new key takes the place of an old one, that line does not change, and
-# the scan reads only changed lines. These are the first characters of the usual kinds: RSA in two forms, P-256 in two, Ed25519, OpenSSH
+# the scan reads only changed lines. These are the first characters of the usual kinds: RSA in two forms, P-256 in four, Ed25519 in two, OpenSSH
 [[rules]]
 id = "private-key-without-its-first-line"
 description = "The inside of a private key"
-regex = '''(?:MII[A-Za-z0-9+/]{2}[A-Za-z0-9+/]IBADANBgkqhkiG9w0BAQEFAAS|MII[A-Za-z0-9+/]{2}[A-Za-z0-9+/]IBAAK[BC]|MIGHAgEAMBMGByqGSM49AgE|MHcCAQEEI|MC4CAQAwBQYDK2VwBCIEI|b3BlbnNzaC1rZXktdjE)[A-Za-z0-9+/=]{8,}'''
-keywords = ["mii", "migh", "mhcc", "mc4c", "b3blbn"]
+regex = '''(?:MII[A-Za-z0-9+/]{2}[A-Za-z0-9+/]IBADANBgkqhkiG9w0BAQEFAAS|MII[A-Za-z0-9+/]{2}[A-Za-z0-9+/]IBAAK[BC]|MIG[A-Za-z0-9+/]AgEAMBMGByqGSM49AgE|MEECAQAwEwYHKoZIzj0CAQ|MHcCAQEEI|MC4CAQAwBQYDK2VwBCIEI|MFECAQEwBQYDK2VwBCIE|b3BlbnNzaC1rZXktdjE)[A-Za-z0-9+/=]{8,}'''
+keywords = ["mii", "mig", "meec", "mhcc", "mc4c", "mfec", "b3blbn"]
 
 # In the piped text the scanner does not know the names of the files, so it stops this, which holds no secret
 [[allowlists]]

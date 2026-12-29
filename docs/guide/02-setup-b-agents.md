@@ -85,7 +85,7 @@ current="$git push($rest (HEAD|@)$end|( -[^ ]+)*( [^- ;&|]+)?( -[^ ]+)* *$)" on=
 while IFS= read -r part; do
   [[ $part = \&* || $on = main ]] || on=''
   part=${part#&}
-  if [[ $part =~ $git\ (checkout|switch)\ main$end ]]; then on=main
+  if [[ $part =~ $git\ (checkout|switch)(\ -[^\ ]+)*\ main$end ]]; then on=main
   elif [[ $part =~ ^\ *git\ (checkout|switch)\ ([^ ]+\ )*(-[cCbB]|--create)\ ([^ ]+) ]]; then on=${BASH_REMATCH[4]}
   elif [[ $part =~ ^\ *git\ switch\ ([^- ][^ ]*)\ *$ ]]; then on=${BASH_REMATCH[1]}
   elif [[ $part =~ ^\ *git\ switch\ -\ *$ ]]; then on=''

@@ -38,7 +38,7 @@ the next line that starts with `## `, also inside a code block.
   linter now also reads folders such as `_build`, and asks for an `__init__.py` in each folder of `src`.
 - **Coverage no longer passes over a function that starts with `...`.** The default of the tool left out the whole
   function, also when code stood below that line. Such code needed no test, and the report said 100%.
-- **The secret scan finds a new private key between the old first and last line,** for seven usual kinds. It says so when
+- **The secret scan finds a new private key between the old first and last line,** for ten usual kinds. It says so when
   the scanner shows a version older than 8.29.
 - **The guard notices a new branch:** `git switch -c x && git push` is no longer stopped on `main`, and a second push in
   the same line is looked at too.
@@ -69,7 +69,7 @@ the next line that starts with `## `, also inside a code block.
 
 **Details**
 
-- `make prove` plants 232 faults, 20 more than before, and has 44 good cases instead of 36.
+- `make prove` plants 237 faults, 25 more than before, and has 44 good cases instead of 36.
 
 ## 2026.12.5
 

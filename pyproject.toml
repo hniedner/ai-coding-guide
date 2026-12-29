@@ -51,8 +51,8 @@ source = ["records"]
 [tool.coverage.report]
 fail_under = 95
 show_missing = true
-# In place of the default, which leaves out a whole function if its body starts with `...`. Here only that line is left out, or a function on one line
-exclude_lines = ['^\s*\.\.\.\s*(#|$)', '^ *((async )?def .*|\).*): *\.\.\. *(#|$)', '^\s*if (typing\.)?TYPE_CHECKING:']
+# In place of the default, which leaves out a whole function if its body starts with `...`. Here only a function on one line is left out
+exclude_lines = ['^ *((async )?def [^#\n]*|\)[^#\n]*): *\.\.\. *(#|$)', '^\s*if (typing\.)?TYPE_CHECKING:']
 
 [tool.deptry]
 ignore = ["DEP002"] # a declared package that nobody uses is no fault here
