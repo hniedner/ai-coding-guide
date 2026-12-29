@@ -60,3 +60,9 @@ def test_a_text_of_the_greatest_length_is_searched(conn, ana):
 def test_a_longer_text_is_refused_by_its_length():
     with pytest.raises(ValueError, match="201"):
         Filter("a" * 201)
+
+
+def test_a_text_with_a_zero_byte_is_refused():
+    # SQLite ends the pattern at this sign, so the rest of the text would not count
+    with pytest.raises(ValueError, match="zero byte"):
+        Filter("\0zzz")

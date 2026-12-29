@@ -167,6 +167,8 @@ yours "import across the boundary" "BROKEN" "swap src/records/model.py 'from dat
 leak="swap $model '+= 1' '+= 2'"
 plant "wrong result" "a test failed|[0-9]+ failed" "$leak" "$gate"
 plant "all tests deleted" "no tests ran|No data was collected" "git rm -qr tests; mkdir tests; touch tests/conftest.py" "$gate"
+plant "new code without a test, below a forgotten stub" "below 95%|95.0% not reached" "printf '\n\ndef twice(n: int) -> int:\n    ...\n    if n:\n        return 2 * n\n    return 0\n' >> $model" "$gate"
+allow "protocol whose methods have no body" "nothing to test" "printf '\n\nclass Sized(Protocol):\n    \"\"\"Has a size.\"\"\"\n\n    def size(self) -> int: ...\n\n    def grow(self, by: int) -> None:\n        ...\n' >> $model; swap $model \$'\n\n\ndef ' \$'\n\nfrom typing import Protocol\n\n\ndef '; ruff format -q ." "make test && echo nothing to test; exit 1"
 plant "new code without a test" "below 95%|95.0% not reached" "printf '\n\ndef twice(n: int) -> int:\n    \"\"\"Double.\"\"\"\n    if n:\n        return 2 * n\n    return 0\n' >> $model" "$gate"
 plant "one untested line of nineteen" "below 95%" "{ printf '\n\ndef count(n: int, stop: bool) -> int:\n    \"\"\"Count.\"\"\"\n'; for i in \$(seq 15); do echo '    n += 1'; done; printf '    if stop:\n        return 0\n    return n\n'; } >> $model; swap $tests 'import spread' 'import count, spread'; printf '\n\ndef test_count():\n    assert count(0, False) == 15\n' >> $tests" "$gate"
 # Old code is not in the comparison of the changed lines, so only the total can notice it. How much is missing depends on how
@@ -279,6 +281,7 @@ plant "copied block" "duplicate-code" "block one > src/$package/planted_one.py; 
 plant "file that is too long, in code" "planted.py:.*too-many-lines" "for i in \$(seq \$((301 - \$(wc -l < $model)))); do echo \"N\$i = \$i\"; done >> $model" "$gate"
 plant "file that is too long, in tests" "test_planted.py:.*too-many-lines" "printf '\n\n' >> $tests; for i in \$(seq \$((301 - \$(wc -l < $tests)))); do echo \"N\$i = \$i\"; done >> $tests" "$gate"
 plant "code that never runs" "[Uu]nreachable" "printf '\n\ndef early(n: int) -> int:\n    \"\"\"Early.\"\"\"\n    return n\n    n = 2\n' >> $model" "$gate"
+plant "check switched off by a comment in a notebook" "report\.ipynb.*noqa" "python -c 'import json; print(json.dumps({\"cells\": [{\"cell_type\": \"code\", \"execution_count\": None, \"metadata\": {}, \"outputs\": [], \"source\": [\"import subprocess\\n\", \"\\n\", \"subprocess.call(input(), shell=True)  # noqa: S602\"]}], \"metadata\": {}, \"nbformat\": 4, \"nbformat_minor\": 5}, indent=1))' > report.ipynb" "$gate"
 plant "check switched off by a comment" "noqa" "echo 'X = 1  # noqa: F401' >> $model" "$gate"
 for comment in "ruff: noqa" "NOQA: S602" "pyright: ignore" "pyright: basic" "pylint: disable=all" "pragma no cover" "deptry: ignore"; do
   plant "check switched off by: # $comment" "planted.py.*${comment%% *}" "echo 'X = 1  # $comment' >> $model" "$gate"
@@ -309,7 +312,7 @@ allow "results of a pool that a test reads, and a form" "nothing refused" "print
   "sh scripts/gate/suppressions.sh && echo nothing refused; exit 1"
 plant "Python scripts whose names do not end in .py" "all three refused" "git config color.ui always; mkdir -p tools; printf '#!/usr/bin/env python3\nprint(1)\n' > tools/report; printf '#!/usr/bin/env -S uv run --script\nprint(1)\n' > tools/ü; printf '#! /usr/bin/python3.13 -I\nprint(1)\n' > tools/old.txt" \
   "found=\$(sh scripts/gate/suppressions.sh) || [ \$(grep -c ':1:#!' <<<\"\$found\") -ne 3 ] || echo all three refused; exit 1"
-allow "script of the shell, and a page that shows one in Python" "nothing refused" "printf '#!/bin/sh\npython -V\n' > run; printf '#!/usr/bin/env -S uv run bash\n' > run2; printf '#!/opt/python-tools/bin/node\n' > run3; printf 'Text\n#!/usr/bin/env python3\n' > page.txt" "sh scripts/gate/suppressions.sh && echo nothing refused; exit 1"
+allow "script of the shell, and a page that shows one in Python" "nothing refused" "git config submodule.recurse true; printf '#!/bin/sh\npython -V\n' > run; printf '#!/usr/bin/env -S uv run bash\n' > run2; printf '#!/opt/python-tools/bin/node\n' > run3; printf 'Text\n#!/usr/bin/env python3\n' > page.txt" "sh scripts/gate/suppressions.sh && echo nothing refused; exit 1"
 plant "formatter switched off by the comment of another one" "planted\.py:[0-9]+:.*yapf" "echo '# yapf: disable' >> $model" "$gate"
 plant "code that says it is only for the type checker, and runs" "planted\.py:[0-9]+:TYPE_CHECKING" "echo 'TYPE_CHECKING = True' >> $model" "$gate"
 allow "code that is only for the type checker" "nothing refused" "printf 'TYPE_CHECKING = False\nif TYPE_CHECKING:\n    import sqlite3\n' >> $model" "sh scripts/gate/suppressions.sh && echo nothing refused; exit 1"
