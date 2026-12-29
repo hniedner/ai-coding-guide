@@ -295,6 +295,10 @@ plant "type check switched off by a call" "planted.py.*no_type_check" "printf '\
 plant "second Makefile, which make prefers" "second settings file: GNUmakefile" "echo 'include Makefile' > GNUmakefile" "$gate"
 plant "type errors excused by a baseline" "baseline.json" "printf '\n\ndef twice(n: int) -> str:\n    \"\"\"Double.\"\"\"\n    return 2 * n\n' >> $model; basedpyright --writebaseline || true; test -s .basedpyright/baseline.json" "$gate"
 plant "file hidden from the tools by .gitignore" "hides it from the tools" "echo 'src/$package/planted_new.py' >> .gitignore; echo 'import os' > src/$package/planted_new.py; git add -f src/$package/planted_new.py" "$gate"
+for file in .env docs/.env.local; do
+  plant "file for secrets that is committed: $file" "hides it from the tools: $file" "echo 'DB_PASSWORD=x' > $file; git add -f $file" "$gate"
+done
+allow "example of a file for secrets" "gate is green" "echo 'DB_PASSWORD=' > .env.example" "git ls-files --error-unmatch .env.example && $gate && echo gate is green; exit 1"
 # Workflows
 plant "outside text run in a workflow" "template-injection|potentially untrusted" "swap .github/workflows/ci.yml 'run: uv sync --locked' 'run: echo \"\${{ github.event.pull_request.title }}\"'" "$gate"
 plant "action without a fixed version" "unpinned-uses" "swap .github/workflows/ci.yml 'actions/checkout@' 'actions/checkout@v7 # '" "$gate"
@@ -306,11 +310,21 @@ plant "required job skipped" "checks: skipped" "true" \
   "grep -qx '    if: always()' .github/workflows/ci.yml && BASE_REF=main RESULTS='{\"checks\":{\"result\":\"skipped\"},\"proof\":{\"result\":\"success\"}}' bash -ec \"\$(sed -n '/toJSON(needs)/,\$p' .github/workflows/ci.yml | sed '1,/run: |/d')\""
 # Steps of ci.yml, run as the runner starts them
 ci() { printf 'BASE=%s bash -eo pipefail -c "$(FILE=.github/workflows/ci.yml step "%s")"' "${2:-base}" "$1"; }
-plant "two faults of different kinds, both in the log of CI" "both reported" "echo 'X  =  1' >> $model; echo '$token' >> README.md" \
-  "out=\$($(ci "Every check of the gate") 2>&1) || { grep -q 'would be reformatted' <<<\"\$out\" && grep -q 'leaks found' <<<\"\$out\" && echo both reported; exit 1; }"
+plant "two faults of different kinds, both in the log of CI" "both reported" "echo 'X  =  1' >> $model; printf '\n\ndef test_that_fails():\n    assert not True\n' >> $tests" \
+  "out=\$($(ci "Every check of the gate") 2>&1) || { grep -q 'would be reformatted' <<<\"\$out\" && grep -q '1 failed' <<<\"\$out\" && echo both reported; exit 1; }"
+# Other checks print the line that they refuse, with a secret in it. So the scan is the first script of each job that runs them
+first() { # first <workflow> <job>: print the name of the first step with a script, apart from the one that installs the scanner
+  awk -v job="  $2:" '/^  [a-z]/ {on = ($0 == job)} on && /^      - / {name = $0; sub(/^      - (name: )?/, "", name)}
+    on && /^ +(- )?run: / && name != "Install the pinned scanner" {print name; exit}' ".github/workflows/$1.yml"
+}
+export -f first
+for job in "ci checks" "ci proof" "release check"; do
+  plant "secret in a change that a job scans for first: $job" "leaks found: [1-9]" "echo 'API_KEY = \"$token\"' >> $model" \
+    "name=\$(first $job); case \$name in Scan*secret*) ;; *) echo \"first is: \$name\"; exit 1 ;; esac; BASE=base FILE=.github/workflows/${job% *}.yml bash -eo pipefail -c \"\$(FILE=.github/workflows/${job% *}.yml step \"\$name\")\""
+done
 make='make() { echo "make $1"; return 1; }; export -f make'
 proof=$(ci "Prove the gate again if one of its files changed")
-for file in Makefile scripts/gate/ran.sh .agents/guard.sh docs/AGENTS.md tests/deep/conftest.py ruleset-new.json; do
+for file in Makefile scripts/gate/ran.sh .agents/guard.sh docs/.gitattributes docs/AGENTS.md tests/deep/conftest.py ruleset-new.json; do
   plant "change of the gate that CI does not prove: $file" "make prove" "mkdir -p tests/deep; echo '# changed' >> $file" "$make; $proof"
 done
 plant "file taken off the list of the gate, and changed" "make prove" "swap .github/CODEOWNERS '/Makefile ' '/Makefiles '; swap .github/CODEOWNERS '/.github/ ' '/.github/x '; echo '# changed' >> Makefile" "$make; $proof"
