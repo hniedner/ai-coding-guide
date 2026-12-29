@@ -219,9 +219,17 @@ Each step is one release and can be rolled back alone. Never combine a schema ch
 2. Plant 20 realistic faults in review branches, and count what the reviewers find.
 3. Restore a backup and roll back a release, as an exercise.
 4. Reconsider the risk levels and stages in [Roles and reliance](10-roles-and-reliance.md).
-5. Delete at least one rule, check or document that found nothing.
+5. Delete at least one rule, check or document that found nothing. Agents add faster than they remove, and a single clean-up does not last ([Evidence](12-evidence.md)).
 6. For the runtime and the main packages, read again what each project says about itself: maintenance mode, an end date, a successor. Main are those whose replacement would be a project of its own. If nothing changed, add the date to the package’s decision record. If something did, or there is no record, write a new one (SOP-03).
 7. When you change the agent model or its major version, repeat steps 1 and 2 at once. Results with the old model do not carry over.
+
+### Before another team takes over
+
+1. **Make “off” a safe state.** Write down what each automatic step does and what it may change: scheduled jobs, bots, hooks, agents, deployments. Say for each one what happens when it is off.
+2. **Try it.** Switch them all off, and see that the product still runs and that nothing is lost.
+3. **Hand over the decision records and the direction page** (SOP-01, SOP-03), not only the code. Name what is not written down.
+
+The new team can then stop everything first, and switch each step on again once it understands it.
 
 ### Measures, and how to get them
 

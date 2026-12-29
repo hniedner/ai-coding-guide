@@ -98,10 +98,11 @@ The level on the issue is a first answer, given before anybody knows which code 
     | What you find | Do this |
     | --- | --- |
     | A caller would get another result, error or effect | At least standard |
+    | A fault here could do harm that a revert does not take back ([Start here](00-start-here.md)) | Critical |
     | A use has no test | Add the test first, as its own change (SOP-05, “Refactoring”), or at least standard |
     | The change adds something that the code keeps between calls and uses again instead of reading or computing it anew, such as a cache, a table of saved results or a variable that changes while the program runs. Or it changes the key or the content of such a thing | At least standard. Critical, unless everybody may see the content and it is the same for every user, team and data source. The author shows the key and the lines that compute the content, and the directing engineer reads them |
 
-    The last row does not mean constants, settings that are read once at the start, the records themselves, or logs and exports that the code does not read again. The number of callers alone raises nothing.
+    The row on what the code keeps does not mean constants, settings that are read once at the start, the records themselves, or logs and exports that the code does not read again. The number of callers alone raises nothing.
 
     A change that is no longer of low risk needs a plan before its first edit: begin this SOP at “Look up established practice”. For critical risk, [Start here](00-start-here.md) names what is added.
 

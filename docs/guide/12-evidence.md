@@ -82,6 +82,16 @@ All three are preprints. The consequences are our inferences, and the shares of 
 
 The study is a preprint that its authors call work in progress. It counts as written again what does not call the function but does nearly the same calls, and the numbers are averages: after the fifth request they range from 25% to 69%. Our test was small: one run for each change and one small model, and we chose five of the ten changes because they held doubles. We knew the doubles from the hints of another tool, so nobody knows what all of them missed. Nor are they common there: in 40 changes, only two pairs should have been one function. In a copy of the kit, with three planted helpers in four small files, the question in the plan made no difference: an agent without it found all three too. We expect it to matter in larger code, and have not measured that for the plan itself.
 
+### Which changes deserve the most attention
+
+| Question | Measured result | Consequence |
+| --- | --- | --- |
+| Can risk be told apart before the merge? | One large company, its own past changes. The tenth that a simple model scored as riskiest held 27.9% of the changes that later caused a serious fault ([2024](https://arxiv.org/abs/2410.06351), abstract) | In part. Most serious faults lay outside that tenth, so a low level is no reason to leave out the checks |
+| Do people look harder where faults were before? | 11,736 reviews in one open-source project. Files with a history of faults tended to be reviewed less rigorously than clean ones ([MSR 2015](https://rebels.cs.uwaterloo.ca/papers/msr2015_thongtanunam.pdf), abstract) | Not by themselves. Set the level on the issue, and let it decide who reads what |
+| Does the same approval for every change help? | DORA names it a common mistake to treat all changes equally, and found no evidence that a more formal approval from outside goes with fewer failed changes ([change approval](https://dora.dev/capabilities/streamlining-change-approval/)) | Read by risk, inside the team |
+
+The first is a preprint. The third is guidance based on surveys. All three are about code that mostly people wrote. We found no study that tests whether the question “could it do harm that a revert does not take back?” finds the right changes, and none on the order of waiting reviews. We compared the question with faults of our own projects, over a few weeks and with one person: testers and users had found those faults, and we saw no case in which this question alone would clearly have raised the level. It is a cheap safeguard, not a proven one.
+
 ### Tests written by agents
 
 | Question | Measured result | Consequence |
@@ -154,6 +164,18 @@ OncoSpec and SvelteKG are days old. They show which practices were carried forwa
 
 **Before these five.** Some rules of this guide are older than the five projects. They go back to an earlier, private project: a production application with several thousand commits in about nine months, nearly all of its code written by agents and directed mainly by one developer, the owner of this guide. Written rules for the agent did not hold: notes made after one mistake were ignored at the next. Many of them then became checks, and the number that ran before each commit more than doubled. But checks failed as well. One did nothing for two days, because it was registered in the wrong place. The first version of another missed the very case for which it had been written. This experience is one reason why this guide asks for a check behind a rule wherever one is possible, and for a planted fault behind every check. It is one developer's experience, without a comparison. The history is private, so readers cannot check it, and the numbers in this part do not include it.
 
+### A large application, handed over to another team
+
+This is one person’s experience with a large application, built mostly with coding assistants and later taken over by another team.
+
+1. **Make “off” a safe state.** Before others take over, write down what each automatic step does and what it may change. The new team first stopped every automation, before it touched any code.
+2. **Real data early.** Thousands of tests written together with the code confirm what its builder assumed. Real, messy files show where that was wrong. One test had even demanded the behaviour that was later repaired as a fault.
+3. **One place for each fact.** If the same state is kept in several places, every repair fixes only one copy. And test that a changed setting changes the result, not only that it is saved.
+4. **Assistants add faster than they remove.** Two big clean-ups of the documents did not last. An automatic check over the whole code did more against unused code, though it had only weeks to prove itself.
+5. **A large codebase written mostly with assistants can be handed over without a rewrite.** The structure and the written decisions survived. That does not prove quality.
+
+The reasons are often not in the history, and discussions and incidents were not part of the reading. The third lesson has no proven cure. The application is private, so readers cannot check any of this.
+
 ### What worked
 
 - **Tests seen failing first.** All five projects require a new test to fail without the change it covers. Reviews then found and removed tests [that could not fail](https://github.com/hniedner/sveltedt/commit/84379e97).
@@ -214,7 +236,7 @@ At least one began with a plain question. This is one project with one owner: it
 - **Supported by measurements and by the projects:** independent review with a clear workflow, and project checks beyond tests.
 - **Supported by measurements only:** expected values that come from the issue, not from the code. The direct support is one preprint on small programming tasks, and there it held only while the code was out of view.
 - **Observed in the projects only:** standard tools over home-made ones, planted faults, the size limits, and fewer agent roles.
-- **Proposed by this guide and not yet tested as a whole:** the risk levels, the look at how far a change reaches, the two stages of autonomy, the three-round rule, the attack before a release with its table of situations, the twelve SOPs as a set, the 90-day plan, the 15-minute review and the pass marks. The pilot is designed to test them.
+- **Proposed by this guide and not yet tested as a whole:** the risk levels with the question about undoing, the order of waiting reviews, the look at how far a change reaches, the two stages of autonomy, the three-round rule, the attack before a release with its table of situations, the twelve SOPs as a set, the 90-day plan, the 15-minute review and the pass marks. The pilot is designed to test them.
 - **Judgement from practice, not measured:** that a session of its own writes the tests. The written method of one reviewed project says the opposite. That the test comes before the code is not measured either. All five projects require that a new test fails without its code. For one small model, a study points the other way on a long instruction to write tests first (“How far a change reaches”, above).
 
 ## How this guide was reviewed
@@ -259,6 +281,9 @@ Opened and read in December 2026, in some cases through a stored copy, through p
 - [The Matthew effect of AI programming assistants](https://arxiv.org/abs/2509.23261), revised February 2026. The paper states that it is published at ICLR 2026
 - [Built on broken assumptions (BOBA): why coding agents cannot be left alone](https://arxiv.org/abs/2611.02207), preprint, November 2026
 - [Hybrid source code change impact analysis](https://arxiv.org/abs/2611.10958), preprint, November 2026
+- [Moving faster and reducing risk: using LLMs in release deployment](https://arxiv.org/abs/2410.06351), preprint, October 2024
+- [Investigating code review practices in defective files](https://rebels.cs.uwaterloo.ca/papers/msr2015_thongtanunam.pdf), MSR 2015
+- [Streamlining change approval](https://dora.dev/capabilities/streamlining-change-approval/), DORA, read on 29 December 2026
 - [TDAD: test-driven agentic development – reducing code regressions in AI coding agents via graph-based impact analysis](https://arxiv.org/abs/2603.17973), preprint, March 2026
 - [LongCLI-Bench: a preliminary benchmark and study for long-horizon agentic programming in command-line interfaces](https://arxiv.org/abs/2602.14337), preprint, revised February 2026
 - [Who finishes the job? A study of follow-up fixes and commit authorship on AI coding agent pull requests](https://arxiv.org/abs/2609.26847), preprint, September 2026

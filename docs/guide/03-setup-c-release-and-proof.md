@@ -139,6 +139,8 @@ Do not start with a clean-up. Stop the decline first, then improve what you touc
 
 **Once, before anything else,** scan the whole history for secrets. Save `secrets.sh` and `secrets.toml` of [Setup A5](01-setup-a-repository.md) first, then run `bash scripts/gate/secrets.sh --all` in a full clone. It reads every branch and tag that the clone has, with the commit messages, but not the messages of tags, or a tag that points to a single file. If the repository has a `.gitleaks.toml` or `.gitleaksignore` of its own, move it out of the folder first. For each find it shows the rule, the file, the line and the commit, but never the text. The output tells everyone where to look, and the name of a file can hold a secret too, so do not share it, and do not run this in a public CI. The first list repeats the finds in files without their place. If it is longer than the second, the rest are in commit messages. Look for the usual start of such a secret, for example `://` for an address, with `git log --all --grep=WORDS` and `git log --all --text -m -G WORDS`. The gate looks only at new commits. It reports an old secret only when a change moves or edits its line or renames its file, or when a merge brings it into your branch. Revoke every real secret that this finds, also if a later commit removed it.
 
+**An old secret that is revoked still stops each release,** because `release.yml` scans the whole history. Do not remove the scan. Once the secret is revoked and out of the files, the gate owner changes the step “Scan the whole history after the first commit for secrets”: as `BASE` it gets the full id of the commit that took the secret out, instead of the first commit. Write the reason beside it. The scan then reads every later commit, and nothing before. So first run `--all` as above, and settle everything that it finds.
+
 1. **Record today’s findings as a baseline,** using the tool’s own feature where it has one.
 2. **Fail on anything new.** Changed-line coverage at 95% works from the first day, even when the total is 30%, once the limit for the total is set to that.
 3. **Set size and complexity limits at the current worst value,** then lower them as files improve.
@@ -198,10 +200,13 @@ A fault counts as caught only if the command fails **and** its output names the 
 | Code | Badly formatted file, in the code and in the tests | Formatter |
 | Code | Import across a boundary | Architecture check |
 | Code | Import of a package that nobody declared, or that is declared only for development | deptry |
-| Switched off | Eight spellings of a suppression comment, one in a file not yet added, one in a workflow | `suppressions.sh` |
+| Switched off | Nine spellings of a suppression comment, one in a file not yet added, one in a workflow | `suppressions.sh` |
 | Switched off | Deprecation errors switched off in a test or in the code, in eight ways | `suppressions.sh` |
 | Switched off | Hook that reports a failed test as passed, in four spellings. Hook in a file without an owner | `suppressions.sh` |
-| Switched off | Type check switched off by a call | `suppressions.sh` |
+| Switched off | Type check switched off by a call, or code that says it is only for the type checker and runs | `suppressions.sh` |
+| Switched off | Failed assertion in a pool or a gather, whose result nobody takes | `suppressions.sh` |
+| Switched off | Python script whose name does not end in `.py` | `suppressions.sh` |
+| Switched off | Security fault in a folder that the linter leaves out by default. Module in a folder without `__init__.py` | Linter |
 | Switched off | Merge conflict marker left behind | `suppressions.sh` |
 | Switched off | Second settings file, seven kinds, or a list of excused type errors | `settings.sh` |
 | Switched off | File that `.gitignore` hides from the tools | `settings.sh` |
@@ -220,10 +225,10 @@ A fault counts as caught only if the command fails **and** its output names the 
 | Secret | Token in a change: the scan comes before every check that prints lines | First step of each job |
 | Secret | File `.env`, added by force | `settings.sh` |
 | Secret | Token that a comment excuses | Secret scan, which ignores such comments |
-| Secret | Password in the address of a database | The kit’s own rule, `secrets.toml` |
+| Secret | Password in the address of a database. New private key between the old first and last line, five kinds | The kit’s own rules, `secrets.toml` |
 | Secret | Token in a commit message, with git settings or commits that hide it. Password that comes in with a merge | Secret scan, with settings of its own |
 | Secret | Settings file that empties the rules | `secrets.sh` |
-| Could not check | Empty commit range, no git repository, a warning from git during the secret scan | The scripts themselves, with exit code 2 |
+| Could not check | Empty commit range, no git repository, a warning from git during the secret scan, a scanner that is too old | The scripts themselves, with exit code 2 |
 | Package | Version with a known vulnerability: in a group, in an extra, for another platform, for another version of Python | Audit |
 | Package | Database that cannot be reached, lockfile that is out of date | Audit |
 | Package | Dependency changed without the lockfile | Locked install |

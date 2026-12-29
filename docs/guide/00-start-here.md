@@ -69,9 +69,22 @@ Set it on the issue. Any **yes** in the first row makes the change critical. Whe
 
 | Level | Ask | Human review, from stage 2 on | Who may accept |
 | --- | --- | --- | --- |
-| **Critical** | Does it touch access control, money, personal or clinical data, cryptography, stored-data formats, shared infrastructure, or the gate itself? | Every line, by two people | The owner of the area and a second qualified person |
+| **Critical** | Does it touch access control, money, personal or clinical data, cryptography, stored-data formats, shared infrastructure, or the gate itself? If it is wrong after the release, could it do harm that a revert does not take back? | Every line, by two people | The owner of the area and a second qualified person |
 | **Standard** | Does it change behaviour that users or callers can see? | Intent, tests, interfaces and flagged code | An engineer who did not direct the work |
-| **Low** | Is it text, internal tooling, or refactoring behind unchanged tests? | Summary now. A sample in full later | Any engineer on the team who did not direct it |
+| **Low** | Is it text, internal tooling, or refactoring behind unchanged tests? And does a revert take it back completely? | Summary now. A sample in full later | Any engineer on the team who did not direct it |
+
+**Harm that a revert does not take back** is, for example:
+
+- data deleted or overwritten, without a restore that you have tried
+- money moved, or messages sent to many people or outside the organisation
+- something published that must not be public
+- wrong results that nobody notices, and on which people have already acted. The revert corrects the next answer, not the decision
+
+If nobody knows whether the harm can be undone, it counts as harm that cannot. An easy undo never lowers a level: a leak stays a leak after the revert.
+
+**Two things are not critical for this reason alone.** Something published that cannot be replaced: ask what the reader suffers. A wrong date in the notes of a release is no such harm, a secret in them is. And an ordinary change of a calculation, if its tests hold a result from an independent source, and a fault would be seen before anybody acts on it. A new public function is a matter for [SOP-11](07-sop-08-12-operate.md).
+
+The question finds no fault. It only helps if somebody thinks of the harm, and it costs a second reader for each change that it makes critical.
 
 **Every team starts at stage 1: people read every line at every level.** The lighter reading above is earned with evidence from your own checks and reviewers. [Roles and reliance](10-roles-and-reliance.md) says when you may move, and when you must go back.
 
@@ -120,11 +133,11 @@ Treat every bold entry as a proof you still owe yourself.
 - **That a test can fail.** A test without an assertion passes, and so does one that now asserts less. If a useful test is deleted, nothing complains while the coverage holds ([Setup A3](01-setup-a-repository.md), [Standards](09-standards.md)).
 - **That an error is reported.** Code that turned a failure of the database into an empty list passed, because a test had run its lines ([Standards](09-standards.md), “Errors and limits”).
 - **That every read asks for permission.** A new function that read past the permission check passed, with an ordinary test. Only a test for exactly that, or a reader, finds it ([Standards](09-standards.md), “Secure code”).
-- **That no secret is in it.** A simple password in the address of a database passed, and so did a new private key that replaced an old one in its file ([Setup A5](01-setup-a-repository.md)).
+- **That no secret is in it.** A simple password in the address of a database passed, and so did a private key in a binary file ([Setup A5](01-setup-a-repository.md)).
 - **That the limits are still the same.** With the limit for coverage lowered from 95 to 50, the gate was green. CI then plants the faults again and notices this one, but not every change, for example a single rule that is switched off. So an owner of the gate reads each changed line in the files of the gate ([Setup A6 and A7](01-setup-a-repository.md)).
 - **That each package it uses is declared.** The gate stops an `import` of a package that is not declared. One that is loaded by its name while the program runs passed ([Setup A3](01-setup-a-repository.md)).
 - **That the commit is complete.** The gate runs in your folder, so a new file that you forgot to add to git is there. CI sees only what you committed. Look at `git status` ([SOP-06](05-sop-04-06-build.md)).
-- **That it looked everywhere.** [Setup A3](01-setup-a-repository.md) names more gaps, “What the gate does not see”, for example a failure in a thread pool, one side of a condition on one line, or a block copied within one file. [Issue 81](https://github.com/hniedner/ai-coding-guide/issues/81) is about closing the first three in its list.
+- **That it looked everywhere.** [Setup A3](01-setup-a-repository.md) names more gaps, “What the gate does not see”, for example one side of a condition on one line, a block copied within one file, or most failures in a thread pool.
 - **That it survives real use.** The gate runs your tests, in your settings. Whether the product recovers after another system has failed, it says only if a test does exactly that ([SOP-08](07-sop-08-12-operate.md)).
 - **That it is the right thing.** Whether this should be built, and whether the expected result in the test is correct, no check can know ([Roles and reliance](10-roles-and-reliance.md), “What no amount of green can tell you”).
 

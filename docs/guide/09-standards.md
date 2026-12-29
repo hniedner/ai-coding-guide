@@ -57,7 +57,8 @@ Use this for a new module, service or library, before SOP-02.
 ### State, time and concurrency
 
 - Prefer data that never changes. Build new, then switch.
-- Let one place write each piece of state.
+- Let one place hold each fact, and one place write it. If the same state is kept in several places, a repair reaches only one copy.
+- Test that a changed setting changes the result, not only that it is saved.
 - Make repeated requests harmless, with a key that identifies the request.
 - Put everything that decides the answer into a cache key: user or tenant, data source, permissions, version.
 - Store times with a zone, and say which day boundary a rule uses.
@@ -101,6 +102,7 @@ With the kit’s tools an exception covers a whole file and lifts the limit ther
 - **Test what a caller can observe,** through the public interface.
 - **Give each behaviour one owning test.** Repeating a proof adds maintenance, not confidence.
 - **Use an independent reference where one exists:** a slower but obvious implementation, recorded real answers or a published standard. The code under test is not one: a value read off it agrees with every fault the code has. The exception is a test that pins present behaviour before a change ([SOP-05](05-sop-04-06-build.md), “Code without tests”).
+- **Use real data early,** where you may ([Sensitive and regulated data](#sensitive-and-regulated-data)). Tests that were written with the code confirm what its builder assumed. Real, messy files show where that was wrong.
 - **Use generated inputs** for parsers, queries and calculations.
 - **Run at least one test against each real dependency.** Imitations agree with your assumptions, including the wrong ones.
 - **Treat a flaky test as a defect.** Rerunning until green teaches everyone to ignore red.
