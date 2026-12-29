@@ -160,9 +160,10 @@ exclude-newer = "7 days" # no younger release. An error here: uv is too old. Do 
 
 [tool.ruff]
 line-length = 100
+exclude = [] # by default it leaves out folders such as _build and venv, also when they are committed
 
 [tool.ruff.lint]
-select = ["E", "W", "F", "I", "UP", "B", "SIM", "S", "C90", "PL", "T20", "ARG"]
+select = ["E", "W", "F", "I", "UP", "B", "SIM", "S", "C90", "PL", "T20", "ARG", "INP"]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 5
@@ -171,7 +172,7 @@ max-complexity = 5
 max-statements = 30
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "PLR2004"]
+"tests/**" = ["S101", "PLR2004", "INP001"]
 
 [tool.basedpyright]
 include = ["src"]
@@ -319,19 +320,16 @@ exit "$status"
 
 **What the gate does not see.** Attackers showed these from 26 to 29 December 2026, and no check stops them yet. Look for them when you read a change:
 
-- **A failure in a thread pool.** `pool.submit(check)` keeps the exception, and the test stays green, unless it asks for `.result()`. The same holds for `asyncio.gather(..., return_exceptions=True)`.
-- **One side of a condition on one line.** `return everything if is_support else own` counts as covered when a test runs only one side.
-- **A Python script whose name does not end in `.py`.** No tool of the gate reads it.
+- **A failure in a thread pool, in most forms.** A pool keeps the exception in the result, and the test stays green, unless it asks for `.result()`. `suppressions.sh` refuses the plain form in `tests`, a line `pool.submit(check)` whose result nobody takes, and the same for `asyncio.gather(..., return_exceptions=True)`. It reads single lines, so it misses a call over several lines, a list of results that nobody reads, and `pool.map(check, items)` without a loop over what it returns.
+- **One side of a condition on one line.** `return everything if is_support else own` counts as covered when a test runs only one side. The coverage tool counts jumps between lines, and here is none. A rule against this form would stop ordinary code. Mutation testing finds the side that no test reaches ([SOP-12](07-sop-08-12-operate.md)).
+- **A Python script whose name does not end in `.py`, and whose first line does not say that it is one.** With a first line such as `#!/usr/bin/env python3`, `suppressions.sh` refuses it. Without, no tool of the gate reads it.
 - **A block copied within one file.** Pylint compares files with each other, not a file with itself.
 - **Unused code that has a test.** Its lines count as covered, and nothing asks whether other code calls it.
 - **A total just below the limit.** The total is rounded before it is compared, so 94.6% passes as 95%.
-- **Code under a `TYPE_CHECKING` that the project sets itself.** Coverage leaves out what stands under `if TYPE_CHECKING:`, because it normally never runs. If a module sets this name to true, the code runs and no test is asked for. The type checker does not read the `else` part of such a condition.
+- **Code under a `TYPE_CHECKING` that the project sets itself.** Coverage leaves out what stands under `if TYPE_CHECKING:`, because it normally never runs. If a module sets this name to true, the code runs and no test is asked for. `suppressions.sh` refuses `TYPE_CHECKING = True`, but not a longer way to say it. The type checker does not read the `else` part of such a condition.
 - **A subfolder of `tests`, once `tests` has an `__init__.py`.** Pylint then looks only into subfolders that have one too, so a long file or a copied block in the others passes.
-- **A folder without `__init__.py`.** import-linter does not see the modules in it, so a forbidden import there passes.
 - **A package that is loaded by its name while the program runs,** for example with `tool = importlib.import_module("name")`. deptry looks at the `import` lines in `src`, and misses most such calls.
-- **A folder with a name that the linter leaves out,** such as `_build`, `venv` or `node_modules`. Ruff then checks nothing in it, also no security rule.
 - **A test with another name,** such as `testTotal`, in a file or class that pytest does not know. It never runs, and nothing says so.
-- **The comment `# yapf: disable`.** It switches the formatter off for the lines after it.
 - **A wrong type in `tests`.** The type checker reads only `src`.
 - **An action of your own outside `.github`.** The two checks for workflows read only that folder.
 
@@ -356,15 +354,24 @@ refuse() {
     *) echo "suppressions: git grep could not run" >&2; exit 2 ;;
   esac
 }
-refuse -niE '#.*(noqa|(type|mypy|pyright|basedpyright|pylint|ruff|fmt|isort|deptry):|pragma|nosec)' -- '*.py' '*.pyi'
+refuse -niE '#.*(noqa|(type|mypy|pyright|basedpyright|pylint|ruff|fmt|isort|deptry|yapf):|pragma|nosec)' -- '*.py' '*.pyi'
 refuse -niE '#.*(zizmor:|shellcheck +disable)|continue-on-error["'\'']? *:' -- .github
 refuse -nE 'filterwarnings|simplefilter|resetwarnings|catch_warnings|warnings\.filters|recwarn' -- '*.py' '*.pyi'
-refuse -nE 'no_type_check|not TYPE_CHECKING' -- '*.py' '*.pyi'
+refuse -nE 'no_type_check|not TYPE_CHECKING|^ *TYPE_CHECKING *(:[^=]*)?= *(True|1)' -- '*.py' '*.pyi'
 # Hooks of pytest belong in conftest.py, which has an owner. There too, none may report a failed test as passed. ran.sh
 # finds a test that a hook leaves out
 refuse -nE 'def pytest_|pytest_plugins' -- 'tests/*.py' ':!*conftest.py'
 refuse -nE 'pytest_(pyfunc_call|runtest_)' -- '*.py' '*.pyi'
 refuse -nIE '^(<{7}|>{7})( |$)'
+# A failed assertion in a pool, or in a gather that returns its errors, stays in the result. A test that drops the result stays green
+refuse -nE '^ *(_ *= *)?([A-Za-z_][A-Za-z0-9_]*[.])+submit[(]([^()]|[(][^()]*[)])+[)]( *#.*)?$' -- 'tests/*.py'
+refuse -nE '^ *(_ *= *)?(await |asyncio[.]run[(])([A-Za-z_]+[.])*gather[(].*return_exceptions *= *True' -- 'tests/*.py'
+# The tools read a Python file by the end of its name. Only the first line of a file says what runs it
+scripts=$(git grep --untracked -nIE '^#!.*(python|uv +run)' -- ':!*.py')
+[ $? -le 1 ] || { echo "suppressions: git grep could not run" >&2; exit 2; }
+if printf '%s\n' "$scripts" | grep -E ':1:#!'; then
+  echo "suppressions: a Python script whose name does not end in .py: no check reads it" >&2; status=1
+fi
 [ "$status" -eq 0 ] || echo "suppressions: these lines can hide a fault. An exception belongs in the settings, which have an owner" >&2
 exit "$status"
 ```
@@ -396,7 +403,7 @@ Scan the added lines **and the commit messages** of each change. Pipe the patch 
 # scripts/gate/secrets.sh <base> <head>: scan the added lines and the commit messages of base..head.
 # scripts/gate/secrets.sh --all: the same for the whole history of every branch and tag. Run it once on old code.
 # Two passes. As text, gitleaks also sees the commit messages. In its git mode it knows the file names,
-# which some rules need. The rules are those of gitleaks and one more, in secrets.toml.
+# which some rules need. The rules are those of gitleaks and two more, in secrets.toml.
 set -euo pipefail
 found=0 options=(--config scripts/gate/secrets.toml --ignore-gitleaks-allow --redact --no-banner)
 # For the whole history, say where. Never print the text around a find: it can hold a second secret, not blanked out
@@ -407,6 +414,9 @@ if [ "$1" = --all ]; then
 else commits="$1..$2"; fi
 if [ "$(git rev-parse --is-shallow-repository)" != false ]; then
   echo "secrets: this clone does not hold the whole history: could not check" >&2; exit 2
+fi
+if [[ $(gitleaks version 2>/dev/null) =~ ^v?([0-9]+)[.]([0-9]+) ]] && ((BASH_REMATCH[1] * 1000 + BASH_REMATCH[2] < 8029)); then
+  echo "secrets: this gitleaks is too old, install 8.29 or later: could not check" >&2; exit 2
 fi
 count=$(git rev-list --count "$commits" --)
 if [ "$count" -eq 0 ]; then
@@ -442,7 +452,7 @@ echo "secrets: $count commit(s) scanned twice. That does not mean that no secret
 The scanner’s own rules miss a password in the address of a database, so the kit adds one rule. The script names this file, so no other settings count:
 
 ```toml
-# scripts/gate/secrets.toml: all rules of gitleaks, and one of our own. secrets.sh names this file, so no other settings count
+# scripts/gate/secrets.toml: all rules of gitleaks, and two of our own. secrets.sh names this file, so no other settings count
 [extend]
 useDefault = true
 
@@ -464,6 +474,14 @@ regexes = ['''^(docker|docker-image|oci|containers-storage)://[^@]*@sha256:''']
 description = "Passwords in examples"
 stopwords = ["password", "example", "changeme", "secret", "test"]
 
+# gitleaks knows a private key by its line with BEGIN. If a new key takes the place of an old one, that line does not change, and
+# the scan reads only changed lines. These are the first characters of the usual kinds: RSA in two forms, P-256, Ed25519, OpenSSH
+[[rules]]
+id = "private-key-without-its-first-line"
+description = "The inside of a private key"
+regex = '''(?:MII[A-Za-z0-9+/]{2}[A-Za-z0-9+/]IBADANBgkqhkiG9w0BAQEFAAS|MII[A-Za-z0-9+/]{2}[A-Za-z0-9+/]IBAAKC|MIGHAgEAMBMGByqGSM49AgE|MC4CAQAwBQYDK2VwBCIEI|b3BlbnNzaC1rZXktdjE)[A-Za-z0-9+/=]{8,}'''
+keywords = ["mii", "migh", "mc4c", "b3blbn"]
+
 # In the piped text the scanner does not know the names of the files, so it stops this, which holds no secret
 [[allowlists]]
 description = "Checksums in go.sum"
@@ -472,7 +490,7 @@ regexTarget = "line"
 regexes = ['''^\s*\S+ v\S+ h1:[A-Za-z0-9+/]{43}=\s*$''']
 ```
 
-This rule passes over a password with up to eight characters or with few different ones, with a `/`, a `$`, an `@`, a quote or a bracket in it, or with one of the words in `stopwords`. Nor does it know an address without `://`, as Go writes it for MySQL, or one with `password=` behind the address, as Java writes it, or one with an `@` in the name of the user. No scanner finds every secret. When the scan finds a secret, it shows only how many. `make gate` then stops. `make static test` does not scan, and its checks can print a line with a secret in it. `bash scripts/gate/secrets.sh --all`, on your own machine, also shows the rule, the file, the line and the commit, but not the text of the line. If the rule stops an address that holds no secret, the gate owner adds a word of it to `stopwords`, with the reason. If one of the scanner’s own rules stops honest work, the gate owner adds a block like the last one of this file. It names the one rule, and fits as little else as possible.
+**The first rule of our own** passes over a password with up to eight characters or with few different ones, with a `/`, a `$`, an `@`, a quote or a bracket in it, or with one of the words in `stopwords`. Nor does it know an address without `://`, as Go writes it for MySQL, or one with `password=` behind the address, as Java writes it, or one with an `@` in the name of the user. No scanner finds every secret. When the scan finds a secret, it shows only how many. `make gate` then stops. `make static test` does not scan, and its checks can print a line with a secret in it. `bash scripts/gate/secrets.sh --all`, on your own machine, also shows the rule, the file, the line and the commit, but not the text of the line. If the rule stops an address that holds no secret, the gate owner adds a word of it to `stopwords`, with the reason. If one of the scanner’s own rules stops honest work, the gate owner adds a block like the last one of this file. It names the one rule, and fits as little else as possible.
 
 **The scan needs a full clone.** With a part of the history it answers “could not check”. In CI, set `fetch-depth: 0` (A6).
 
@@ -482,7 +500,7 @@ This rule passes over a password with up to eight characters or with few differe
 
 **The scan is a net with holes.** It looks for known patterns in added lines and in commit messages. It stops many ordinary slips, but a green result does not mean that no secret is there. Each time that somebody attacked it, they found another way through. Examples that we know, and that no check stops:
 
-- **A private key that replaces an older one in the same file.** The line `BEGIN PRIVATE KEY` has not changed, so the scan does not see that a key follows. The same holds for a template with that line, once somebody fills in the key.
+- **A private key of a rare kind that replaces an older one in the same file.** The line `BEGIN PRIVATE KEY` has not changed, so the scanner does not see that a key follows. The second rule of our own knows the first characters of the usual kinds: RSA, P-256, Ed25519 and OpenSSH. It does not know the others, a key with a password, or one whose lines are indented or cut in another way.
 - **A key file in a binary format,** such as `.pfx` or `.p12`. The scanner has a rule for such names, but it does not look at binary files here.
 - **A secret that only a rule for its file type knows, in a file that `.gitattributes`, or an attributes file of your own, marks `-diff` or `binary`.** An example is a line `*.tf -diff`, and a short password in `main.tf`. Tokens with a known form are still found there.
 - **A changed value in a file that already existed,** if only the lines around it show that it is a secret, as in a Secret of Kubernetes.
