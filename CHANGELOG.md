@@ -56,8 +56,8 @@ in.
 
 1. Did the secret scan in CI ever find a real secret? Then its line may stand in the log of that run, printed by another
    check. Revoke the secret, also if you have deleted the log.
-2. Take over the order of the steps in `.github/workflows/ci.yml` and `release.yml`: first install the scanner, then scan,
-   then everything else.
+2. Take over the order of the steps in `ci.yml`, `pages.yml` and `release.yml` under `.github/workflows`, and in a release
+   workflow that you copied from Setup C1: first install the scanner, then scan, then everything else.
 3. Look for a file `.env` in your history: `git log --all --oneline -- .env '.env.*' '**/.env' '**/.env.*'`. If there is one,
    revoke what was in it. Then add the three lines with `.env` to your `.gitignore`: they do not help with a file that is in
    the history already.
@@ -81,7 +81,8 @@ in.
 
 - **Other checks could print a secret into the log of CI,** in all releases before this one. The secret scan itself shows only
   how many it found. But the checks for names, for style and for switched-off rules print the line that they refuse, and they
-  ran before the scan or went on after it. The same happened in the release workflow.
+  ran before the scan or went on after it. The same happened in the release workflows, that of Setup C1 included, and in the
+  test build of the website.
 - **The scan of the whole history printed the text around a find,** in 2026.12.4 only. It blanked out the secret that it had
   found, but not a second one beside it. Now it names the rule, the file, the line and the commit, and no text. Two passwords
   in addresses on one line now count as two.
@@ -105,7 +106,7 @@ Testers found these. We know of no real secret that got out this way. That says 
 
 **Details**
 
-- `make prove` plants 211 faults, 21 more than before, and has 36 good cases instead of 29.
+- `make prove` plants 212 faults, 22 more than before, and has 36 good cases instead of 29.
 - The gate has 19 lines instead of 17. Each was taken out once, and `make prove` noticed every time.
 - Two fresh sessions attacked this release with only its files. They found no check that passes without having run. Their
   three findings of medium severity are repaired. Two of them stand above under “Security fixes”, the third is the version of

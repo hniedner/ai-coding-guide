@@ -63,7 +63,7 @@ packages, and removes the wait of seven days for new releases from `uv.lock`. If
 2. Commit a change, then `make gate BASE=HEAD~1` compares with the commit before it and runs every check. For several
    commits, name the one before the first. With nothing to compare, the secret scan answers "could not check" and fails:
    that is intended. `make audit` checks the packages.
-3. `make prove` plants 211 faults in throwaway clones, and requires the right check to catch each one (three to ten minutes).
+3. `make prove` plants 212 faults in throwaway clones, and requires the right check to catch each one (three to ten minutes).
    Thirty-six more cases must pass: ordinary fixtures, hooks and plugins of tests, the tests on a computer without a
    locale, a change that leaves the gate alone, addresses whose password is only an example, a file `.env.example`, a new line below an old secret, a container image named by its digest,
    a checksum of a Go package, a word that makes the number of a commit look like a token, a history without a secret, an old token
@@ -92,8 +92,9 @@ check that as a stranger. Otherwise put nothing confidential into `docs/guide`, 
 3. In `scripts/prove.sh` delete the cases from the comment "The guide" up to the comment "Release", and also "name in a
    chapter of the guide" with the line `chapter=` above it, "site built without its version" and "releases that cannot
    be read, in publish", and the loop with the case "refusal in publish that can be switched off". Change
-   `for where in check publish` to `for where in check`. All of them test what you deleted. The script
-   `release/live.sh` and its cases may stay: they still pass, but nothing else uses them any more.
+   `for where in check publish` to `for where in check`, and take `"pages build"` out of the line `for job in`. All of them
+   test what you deleted. The script `release/live.sh` and its cases may stay: they still pass, but nothing else uses them
+   any more.
 4. Write your own words where the kit names a procedure that is now gone: "SOP-07" in `.agents/guard.sh`, "SOP-09" in
    the last line of `audit.yml`, "SOP-12" in `docs/decisions/000-template.md`, "Setup B1" and "Setup B2" in
    `.agents/README.md`, and "Setup A5" in `scripts/gate/secrets.sh`. The page in `.agents` also names `make site`, which is gone.
