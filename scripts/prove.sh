@@ -368,6 +368,8 @@ plant "old token in the first commit" "leaks found: [1-9]" "git config log.showR
 plant "old token on another branch" "leaks found: [1-9]" "git checkout -q -b other; echo '$token' > old.txt; git add -A; git commit -q -m other; git checkout -q -" "$history"
 allow "history without a secret" "scanned twice" "mkdir ../fresh; git -C ../fresh init -q; cp -R scripts ../fresh; git -C ../fresh add -A; git -C ../fresh commit -q -m first" "cd ../fresh && $history; exit 1"
 allow "old token that is found, but not shown" "found, not shown" "echo '$token' > old.txt; $old" "$history > ../shown 2>&1; grep -q 'leaks found: [1-9]' ../shown && ! grep -q '$token' ../shown && echo 'found, not shown'; exit 1"
+allow "old secrets beside the one that is found, not shown either" "place shown, text not" "echo 'postgresql://app:${token:4:18}@a;postgresql://app:${token:22:18}@b' > old.txt; $old" "$history > ../shown 2>&1; grep -q 'old.txt, line 1, commit [0-9a-f]' ../shown && ! grep -q -e '${token:4:18}' -e '${token:22:18}' ../shown && echo 'place shown, text not'; exit 1"
+plant "each of two passwords in the addresses on one line" "leaks found: 2" "echo 'postgresql://app:${token:4:18}@a/x,postgresql://app:${token:22:18}@b/x' > notes.md" "$secrets"
 plant "scan of the whole history in a clone without it" "could not check" "git clone -q --depth 1 \"file://\$PWD\" short" "cd short && $history"
 plant "secret scan with nothing to scan" "could not check.*make static test" "true" "bash scripts/gate/secrets.sh HEAD HEAD"
 # Could not check
