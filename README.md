@@ -33,8 +33,8 @@ can do more and more of the first. The second must stay with people, because who
 
 ## Try it
 
-You need `git`, `make`, `jq`, [gitleaks](https://github.com/gitleaks/gitleaks) and [uv](https://docs.astral.sh/uv/), version
-0.11.32 or later, up to 0.14 ([another version?](docs/adopting.md#what-you-need)).
+You need `git`, `make`, `jq`, [gitleaks](https://github.com/gitleaks/gitleaks) 8.29 or later, and
+[uv](https://docs.astral.sh/uv/) 0.11.32 or later, up to 0.14 ([another version?](docs/adopting.md#what-you-need)).
 
 ```bash
 git clone https://github.com/hniedner/ai-coding-guide.git && cd ai-coding-guide

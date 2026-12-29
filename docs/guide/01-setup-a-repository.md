@@ -2,7 +2,7 @@
 
 **At the end of this part, one command runs every check, and your code host refuses a merge while it is red.** How firmly it refuses depends on your plan and on who shares an account (A7). For a new project, settle the foundations first. Then work through A1 to A8 in order. The examples use Python and GitHub. The tables show where to swap in your own stack.
 
-**You need:** administrator rights on the repository, a CI service, and two people who will own the gate. One owner alone could never merge a change to it. For the Python example, each machine also needs `git`, `make`, [gitleaks](https://github.com/gitleaks/gitleaks) and [uv](https://docs.astral.sh/uv/) 0.11.32 or later, up to 0.14.
+**You need:** administrator rights on the repository, a CI service, and two people who will own the gate. One owner alone could never merge a change to it. For the Python example, each machine also needs `git`, `make`, [gitleaks](https://github.com/gitleaks/gitleaks) 8.29 or later (the package of Ubuntu 24.04 is too old) and [uv](https://docs.astral.sh/uv/) 0.11.32 or later, up to 0.14.
 
 ## Before you start a new project
 
@@ -312,7 +312,7 @@ done
 exit "$status"
 ```
 
-**What the gate does not see.** Attackers showed these on 26 and 27 December 2026, and no check stops them yet. Look for them when you read a change:
+**What the gate does not see.** Attackers showed these from 26 to 29 December 2026, and no check stops them yet. Look for them when you read a change:
 
 - **A failure in a thread pool.** `pool.submit(check)` keeps the exception, and the test stays green, unless it asks for `.result()`. The same holds for `asyncio.gather(..., return_exceptions=True)`.
 - **One side of a condition on one line.** `return everything if is_support else own` counts as covered when a test runs only one side.
@@ -327,6 +327,8 @@ exit "$status"
 - **A folder with a name that the linter leaves out,** such as `_build`, `venv` or `node_modules`. Ruff then checks nothing in it, also no security rule.
 - **A test with another name,** such as `testTotal`, in a file or class that pytest does not know. It never runs, and nothing says so.
 - **The comment `# yapf: disable`.** It switches the formatter off for the lines after it.
+- **A wrong type in `tests`.** The type checker reads only `src`.
+- **An action of your own outside `.github`.** The two checks for workflows read only that folder.
 
 **Before the proof,** save `suppressions.sh` from A4 and `ci.yml` from A6 too: `make static` runs the first and reads the second. Your package is in `src`, and has at least one test in `tests`.
 
@@ -459,7 +461,7 @@ regexTarget = "line"
 regexes = ['''^\s*\S+ v\S+ h1:[A-Za-z0-9+/]{43}=\s*$''']
 ```
 
-This rule passes over a password with up to eight characters or with few different ones, with a `/`, a `$`, an `@`, a quote or a bracket in it, or with one of the words in `stopwords`. Nor does it know an address without `://`, as Go writes it for MySQL, or one with `password=` behind the address, as Java writes it. No scanner finds every secret. When the gate finds a secret, it shows only how many. `bash scripts/gate/secrets.sh --all`, on your own machine, also shows where. If the rule stops an address that holds no secret, the gate owner adds a word of it to `stopwords`, with the reason. If one of the scanner’s own rules stops honest work, the gate owner adds a block like the last one of this file. It names the one rule, and fits as little else as possible.
+This rule passes over a password with up to eight characters or with few different ones, with a `/`, a `$`, an `@`, a quote or a bracket in it, or with one of the words in `stopwords`. Nor does it know an address without `://`, as Go writes it for MySQL, or one with `password=` behind the address, as Java writes it, or one with an `@` in the name of the user. No scanner finds every secret. When the gate finds a secret, it shows only how many. `bash scripts/gate/secrets.sh --all`, on your own machine, also shows where. If the rule stops an address that holds no secret, the gate owner adds a word of it to `stopwords`, with the reason. If one of the scanner’s own rules stops honest work, the gate owner adds a block like the last one of this file. It names the one rule, and fits as little else as possible.
 
 **The scan needs a full clone.** With a part of the history it answers “could not check”. In CI, set `fetch-depth: 0` (A6).
 
@@ -471,7 +473,7 @@ This rule passes over a password with up to eight characters or with few differe
 
 - **A private key that replaces an older one in the same file.** The line `BEGIN PRIVATE KEY` has not changed, so the scan does not see that a key follows. The same holds for a template with that line, once somebody fills in the key.
 - **A key file in a binary format,** such as `.pfx` or `.p12`. The scanner has a rule for such names, but it does not look at binary files here.
-- **A secret that only a rule for its file type knows, in a file that `.gitattributes` marks `-diff` or `binary`.** An example is a line `*.tf -diff`, and a short password in `main.tf`. Tokens with a known form are still found there.
+- **A secret that only a rule for its file type knows, in a file that `.gitattributes`, or an attributes file of your own, marks `-diff` or `binary`.** An example is a line `*.tf -diff`, and a short password in `main.tf`. Tokens with a known form are still found there.
 - **A changed value in a file that already existed,** if only the lines around it show that it is a secret, as in a Secret of Kubernetes.
 - **A file saved as UTF-16.** Some programs on Windows write one.
 - **A token at an unlucky place in a very long commit message, or in a long binary file.** The scanner cuts such a text into pieces, and a cut can go through a token. In a message with 12,000 tokens it missed about 15.
@@ -479,7 +481,7 @@ This rule passes over a password with up to eight characters or with few differe
 
 The scanner’s own rules also pass over some findings on purpose, for example a password that starts with `true`, holds `false` or ends with `null`. So keep secrets out of the folder of the project in the first place, look at each new key file and at each change to `.gitattributes` when you review, and revoke a secret that got out.
 
-The local gate runs this before you push. A secret that CI finds has already left your machine.
+The local gate runs this before you push. It reads commits, so commit first: a secret in a changed file that is not committed yet passes. A secret that CI finds has already left your machine.
 
 Also turn on your host’s secret scanning and push protection. Treat them as a second net.
 

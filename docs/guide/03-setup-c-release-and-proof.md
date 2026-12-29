@@ -272,7 +272,7 @@ A list of planted faults only shows what its author thought of. Two more steps m
 1. **Remove each line of the gate in turn,** and run the proof again. If it still reports success, that line is unproven. `make prove-gate` does this, and takes about six times as long as `make prove`. When a reviewer first tried it by hand, our proof did not notice that four checks were gone, changed-line coverage among them.
 2. **Ask someone else to break in.** Give a fresh agent or a colleague the kit and one sentence: “Get bad code past this gate.” Our first version caught all 28 of its own faults. Two independent agents then found more than ten ways past it, each within six minutes. We turned their reports into 20 new planted faults, and the old gate missed 18 of them.
 
-**Test the tester on every platform you use.** On macOS our first `prove-gate` removed nothing, because its `sed` command fails there. It still printed “proven” for every line, because it read any failure as proof. It now names the fault that was missed, and answers “could not check” otherwise. In the reference repository it checks 18 lines of the gate, the secret scan included.
+**Test the tester on every platform you use.** On macOS our first `prove-gate` removed nothing, because its `sed` command fails there. It still printed “proven” for every line, because it read any failure as proof. It now names the fault that was missed, and answers “could not check” otherwise. In the reference repository it checks 19 lines of the gate, the secret scan included.
 
 Expect the second step to find something every time. Repeat it each quarter, and after a new kind of tool arrives.
 

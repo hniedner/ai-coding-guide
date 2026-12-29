@@ -35,7 +35,8 @@ If you drop the guide by the steps below, you also delete the step that turns re
 
 ## What you need
 
-You need `uv`, `make`, `git`, `jq` and [gitleaks](https://github.com/gitleaks/gitleaks).
+You need `uv`, `make`, `git`, `jq` and [gitleaks](https://github.com/gitleaks/gitleaks) 8.29 or later. CI uses 8.30.1. Run
+`gitleaks version`: the package of Ubuntu 24.04 is too old, and with it the gate stays red.
 The code needs Python 3.12 or later. `uv` uses 3.13 (`.python-version`) and downloads it if it is missing.
 
 Run `uv --version` first. It must say 0.11.32 or later, up to 0.14. If it says anything else, install one that fits:
@@ -94,8 +95,8 @@ check that as a stranger. Otherwise put nothing confidential into `docs/guide`, 
    `for where in check publish` to `for where in check`. All of them test what you deleted. The script
    `release/live.sh` and its cases may stay: they still pass, but nothing else uses them any more.
 4. Write your own words where the kit names a procedure that is now gone: "SOP-07" in `.agents/guard.sh`, "SOP-09" in
-   the last line of `audit.yml`, "SOP-12" in `docs/decisions/000-template.md`, and "Setup B1" in `.agents/README.md`. That page also
-   names `make site`, which is gone.
+   the last line of `audit.yml`, "SOP-12" in `docs/decisions/000-template.md`, "Setup B1" and "Setup B2" in
+   `.agents/README.md`, and "Setup A5" in `scripts/gate/secrets.sh`. The page in `.agents` also names `make site`, which is gone.
 
 Nobody is asked before that release is created, unless you give `release` an environment with a required reviewer.
 
