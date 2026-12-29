@@ -83,8 +83,8 @@ in.
 
 - **Other checks could print a secret into the log of CI,** in all releases before this one. The secret scan itself shows only
   how many it found. But the checks for names, for style and for switched-off rules print the line that they refuse, and they
-  ran before the scan or went on after it. The same happened in the release workflows, that of Setup C1 included, and in the
-  test build of the website.
+  ran before the scan, beside it, or went on after it. The same happened in the release workflows, that of Setup C1 included,
+  and in the test build of the website.
 - **The scan of the whole history printed the text around a find,** in 2026.12.4 only. It blanked out the secret that it had
   found, but not a second one beside it. Now it names the rule, the file, the line and the commit, and no text. Two passwords
   in addresses on one line now count as two.
@@ -101,7 +101,7 @@ Testers found these. We know of no real secret that got out this way. That says 
   seven of eight doubles, and one that searched alone found three.
 - That a bot for updates runs again with the wider range. It uses a `uv` between the two that CI tries.
 - A fresh account on macOS: the last test before this release ran in a fresh Linux container.
-- The secret scan is still a net with holes, and Setup A3 names two more gaps of the gate. Both lists tell you what to look
+- The secret scan is still a net with holes, and Setup A3 names three more gaps of the gate. Both lists tell you what to look
   for when you read a change.
 - The other limits listed for [2026.12.4](https://github.com/hniedner/ai-coding-guide/releases/tag/v2026.12.4) and the
   releases before it still hold.
