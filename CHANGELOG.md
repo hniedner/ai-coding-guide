@@ -13,6 +13,66 @@ Each section below becomes the notes of its release. Its order: what changes for
 fixes with their identifiers, what is not proven, then details. A section starts with a line `## X.Y.Z` and ends before
 the next line that starts with `## `, also inside a code block.
 
+## 2026.12.6
+
+**The risk level now asks whether the harm of a fault can be undone. The gate closes gaps that earlier versions only named.**
+
+**What changes for you**
+
+- **A new question for the level “critical”:** could this change do harm that a revert does not take back? An easy undo
+  never lowers a level. [Start here](https://hniedner.github.io/ai-coding-guide/00-start-here/) has examples, and says
+  what is not critical for this reason alone. More changes will need two readers.
+- **A change of a published interface that others already use is critical,** also in the table of Start here. Before, only SOP-11
+  said so. Something new that changes nothing for them is standard.
+- **Which review comes first:** [SOP-07](https://hniedner.github.io/ai-coding-guide/06-sop-07-review-and-merge/) has an
+  order for waiting changes, a look back on the day after the merge, and a rule for a critical change when you work alone.
+  It says plainly what that rule does not replace.
+- **What nobody tried before a release:** [Templates](https://hniedner.github.io/ai-coding-guide/11-templates/) has a
+  table of situations, such as a service that fails or a full disk. SOP-08 uses it, and asks that each setup that you
+  recommend has run with the real thing.
+- **Before another team takes over:** a short part in SOP-12, and five lessons from a large application that was handed
+  over, in [Evidence](https://hniedner.github.io/ai-coding-guide/12-evidence/).
+- **More that the gate refuses:** the plain form of a failed assertion in a thread pool that no test looks at, a Python
+  script whose first line says so and whose name does not end in `.py`, a test that returns its comparison instead of
+  asserting it, `# yapf: disable`, a comment in a notebook that switches a check off, and `TYPE_CHECKING = True`. The
+  linter now also reads folders such as `_build`, and asks for an `__init__.py` in each folder of `src`.
+- **Code below a forgotten `...` is refused.** The coverage tool leaves out a whole function if its body starts with `...`,
+  also when code stands below that line. Such code needed no test, and the report said 100%. The linter now stops it, but
+  not in a protocol or an abstract method, where `...` is allowed as before.
+- **The secret scan finds a new private key between the old first and last line,** for ten usual kinds. It says so when
+  the scanner shows a version older than 8.29.
+- **The guard notices a new branch:** `git switch -c x && git push` is no longer stopped on `main`, and a second push in
+  the same line is looked at too.
+- **An old secret that is revoked** no longer needs to stop every release: Setup C2 says what the owner of the gate
+  changes.
+- **The sample** refuses a search text of more than 200 characters, or with a zero byte in it. A new export over an old
+  file keeps the mode of the old one, but not its group. Before, it could open the file to more people.
+
+**What you must do**
+
+- **If you use the guide only:** decide whether your team takes over the new question. Look again at the level of open
+  issues.
+- **If you took the settings from Setup A or the kit:** add `"PIE790"` to `select` in `pyproject.toml`, and run the linter
+  over your code. Where it names a `...`, look whether the code below has a test: the coverage report did not count it. The rule
+  also names each `pass` that is not needed: `ruff check --fix` takes it out.
+- **On each machine that runs the gate:** install `shellcheck`. Without it, `actionlint` leaves out the scripts inside
+  workflows and does not say so. The pages did not name it before.
+- **If you copied the kit:** take over `scripts/gate/`, `scripts/prove.sh` and `.agents/guard.sh`, and in `pyproject.toml`
+  the line `exclude = []`, the line with `PytestReturnNotNoneWarning`, `"INP"` in `select` and the line that starts with
+  `"!src/**"`. Keep the words that you added to `scripts/gate/secrets.toml`. The faults in your `prove.sh` that start with
+  `yours` are your own: keep them.
+- **If you use `save_csv` of the sample:** did an export replace a file that only you could read? Look at its permissions.
+
+**What is not proven**
+
+- No team has tried the new question or the order of reviews, and we found no study that tests them. In our own faults of
+  a few weeks we saw no case in which the question alone would clearly have raised the level.
+- One side of a condition on one line still counts as covered. No simple check finds it without stopping ordinary code.
+
+**Details**
+
+- `make prove` plants 236 faults, 24 more than before, and has 44 good cases instead of 36.
+
 ## 2026.12.5
 
 **The secret scan could withhold a secret that other checks then printed into the log of CI: please read “What you must do”.**

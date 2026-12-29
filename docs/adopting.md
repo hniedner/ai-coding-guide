@@ -35,7 +35,7 @@ If you drop the guide by the steps below, you also delete the step that turns re
 
 ## What you need
 
-You need `uv`, `make`, `git`, `jq` and [gitleaks](https://github.com/gitleaks/gitleaks) 8.29 or later. CI uses 8.30.1. Run
+You need `uv`, `make`, `git`, `jq`, `shellcheck` and [gitleaks](https://github.com/gitleaks/gitleaks) 8.29 or later. CI uses 8.30.1. Run
 `gitleaks version`. The package of Ubuntu 24.04 is too old and shows no number, only "version is set by build process".
 With it the gate stays red, with the message `unknown command`.
 The code needs Python 3.12 or later. `uv` uses 3.13 (`.python-version`) and downloads it if it is missing.
@@ -64,12 +64,12 @@ packages, and removes the wait of seven days for new releases from `uv.lock`. If
 2. Commit a change, then `make gate BASE=HEAD~1` compares with the commit before it and runs every check. For several
    commits, name the one before the first. With nothing to compare, the secret scan answers "could not check" and fails:
    that is intended. `make audit` checks the packages.
-3. `make prove` plants 212 faults in throwaway clones, and requires the right check to catch each one (three to ten minutes).
-   Thirty-six more cases must pass: ordinary fixtures, hooks and plugins of tests, the tests on a computer without a
+3. `make prove` plants 236 faults in throwaway clones, and requires the right check to catch each one (three to ten minutes).
+   Forty-four more cases must pass: ordinary fixtures, hooks and plugins of tests, pools whose results a test reads, scripts of the shell, code only for the type checker, a protocol without bodies, a notebook, a release scan that starts at a later commit, a public key, the tests on a computer without a
    locale, a change that leaves the gate alone, addresses whose password is only an example, a file `.env.example`, a new line below an old secret, a container image named by its digest,
    a checksum of a Go package, a word that makes the number of a commit look like a token, a history without a secret, an old token
    that the scan finds but does not show, two old secrets on one line,
-   a package that the audit cannot know and names, five with ordinary commands that the agent guard lets run, the probe of the sandbox on its own and beside three files that were there before, an ordinary word that is also the name of a tool, a hook of a tool that git leaves out, two code
+   a package that the audit cannot know and names, six with ordinary commands that the agent guard lets run, the probe of the sandbox on its own and beside three files that were there before, an ordinary word that is also the name of a tool, a hook of a tool that git leaves out, two code
    blocks in the guide, the `Makefile` as a reader copies it from the website, and nine good releases that must not be
    refused.
    `make prove-gate` removes each line of the gate in turn, and requires `make prove` to notice (about six times as long).
@@ -95,7 +95,7 @@ check that as a stranger. Otherwise put nothing confidential into `docs/guide`, 
    be read, in publish", and the loop with the case "refusal in publish that can be switched off". Change
    `for where in check publish` to `for where in check`, and take `"pages build"` out of the line `for job in`. All of them
    test what you deleted. The script `release/live.sh` and its cases may stay: they still pass, but nothing else uses them
-   any more.
+   any more. The same holds for `release/approval.sh`, and for the output `site` of the job `check` in `release.yml`.
 4. Write your own words where the kit names a procedure that is now gone: "SOP-07" in `.agents/guard.sh`, "SOP-09" in
    the last line of `audit.yml`, "SOP-12" in `docs/decisions/000-template.md`, "Setup B1" and "Setup B2" in
    `.agents/README.md`, and "Setup A5" in `scripts/gate/secrets.sh`. The page in `.agents` also names `make site`, which is gone.

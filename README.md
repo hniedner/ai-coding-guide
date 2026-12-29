@@ -33,7 +33,7 @@ can do more and more of the first. The second must stay with people, because who
 
 ## Try it
 
-You need `git`, `make`, `jq`, [gitleaks](https://github.com/gitleaks/gitleaks) 8.29 or later, and
+You need `git`, `make`, `jq`, `shellcheck`, [gitleaks](https://github.com/gitleaks/gitleaks) 8.29 or later, and
 [uv](https://docs.astral.sh/uv/) 0.11.32 or later, up to 0.14 ([another version?](docs/adopting.md#what-you-need)).
 
 ```bash

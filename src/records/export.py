@@ -5,6 +5,7 @@ import re
 import sqlite3
 from dataclasses import dataclass
 from pathlib import Path
+from shutil import copymode
 from typing import TextIO
 from uuid import uuid4
 
@@ -47,10 +48,15 @@ def export_csv(
 
 
 def save_csv(conn: sqlite3.Connection, user: User, wanted: Filter, path: Path) -> Exported:
-    """Write the export to ``path``. The file appears only once it is complete."""
+    """Write the export to ``path``. The file appears only once it is complete.
+
+    A file that is there already keeps its mode, but not its group.
+    """
     part = path.with_name(f"{path.name}.{uuid4().hex}.part")  # two exports may run at once
     try:
         with part.open("x", newline="", encoding="utf-8") as out:
+            if path.exists():  # before the first row: the new file must not be open to more people
+                copymode(path, part)
             result = export_csv(conn, user, wanted, out)
         part.replace(path)
     finally:

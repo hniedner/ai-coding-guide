@@ -2,7 +2,7 @@
 # scripts/gate/secrets.sh <base> <head>: scan the added lines and the commit messages of base..head.
 # scripts/gate/secrets.sh --all: the same for the whole history of every branch and tag. Run it once on old code.
 # Two passes. As text, gitleaks also sees the commit messages. In its git mode it knows the file names,
-# which some rules need. The rules are those of gitleaks and one more, in secrets.toml.
+# which some rules need. The rules are those of gitleaks and two more, in secrets.toml.
 set -euo pipefail
 found=0 options=(--config scripts/gate/secrets.toml --ignore-gitleaks-allow --redact --no-banner)
 # For the whole history, say where. Never print the text around a find: it can hold a second secret, not blanked out
@@ -13,6 +13,9 @@ if [ "$1" = --all ]; then
 else commits="$1..$2"; fi
 if [ "$(git rev-parse --is-shallow-repository)" != false ]; then
   echo "secrets: this clone does not hold the whole history: could not check" >&2; exit 2
+fi
+if [[ $(gitleaks version 2>/dev/null) =~ ^v?([0-9]+)[.]([0-9]+) ]] && ((BASH_REMATCH[1] * 1000 + BASH_REMATCH[2] < 8029)); then
+  echo "secrets: this gitleaks is too old, install 8.29 or later: could not check" >&2; exit 2
 fi
 count=$(git rev-list --count "$commits" --)
 if [ "$count" -eq 0 ]; then

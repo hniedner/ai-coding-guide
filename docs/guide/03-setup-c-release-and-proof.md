@@ -139,6 +139,15 @@ Do not start with a clean-up. Stop the decline first, then improve what you touc
 
 **Once, before anything else,** scan the whole history for secrets. Save `secrets.sh` and `secrets.toml` of [Setup A5](01-setup-a-repository.md) first, then run `bash scripts/gate/secrets.sh --all` in a full clone. It reads every branch and tag that the clone has, with the commit messages, but not the messages of tags, or a tag that points to a single file. If the repository has a `.gitleaks.toml` or `.gitleaksignore` of its own, move it out of the folder first. For each find it shows the rule, the file, the line and the commit, but never the text. The output tells everyone where to look, and the name of a file can hold a secret too, so do not share it, and do not run this in a public CI. The first list repeats the finds in files without their place. If it is longer than the second, the rest are in commit messages. Look for the usual start of such a secret, for example `://` for an address, with `git log --all --grep=WORDS` and `git log --all --text -m -G WORDS`. The gate looks only at new commits. It reports an old secret only when a change moves or edits its line or renames its file, or when a merge brings it into your branch. Revoke every real secret that this finds, also if a later commit removed it.
 
+**An old secret that is revoked still stops each release,** because `release.yml` scans the whole history. Do not remove the scan. Once the secret is revoked and out of the files, the gate owner changes the step “Scan the whole history after the first commit for secrets”: it gets another `BASE`. Before that, run `--all` as above, settle everything that it finds, and merge or close every branch that is older, because it can bring the secret back. Then take as `BASE` the full id of a commit on `main` that came after all of this, instead of the first commit. The scan reads only what comes after that commit, and at least one later commit must exist. Write the id in a line of its own, as here: right behind `secrets BASE=` the scanner takes it for a secret.
+
+```yaml
+      - name: Scan the whole history after the first commit for secrets
+        run: | # first: other checks print the line that they refuse, with the secret in it
+          start=FULL_ID_OF_THE_COMMIT # why, who decided it, and when
+          make -f Makefile secrets BASE="$start"
+```
+
 1. **Record today’s findings as a baseline,** using the tool’s own feature where it has one.
 2. **Fail on anything new.** Changed-line coverage at 95% works from the first day, even when the total is 30%, once the limit for the total is set to that.
 3. **Set size and complexity limits at the current worst value,** then lower them as files improve.
@@ -170,7 +179,7 @@ Use this order for a large system: the gate and secret scan, then changed-line c
 
 ## C3. Prove the controls with planted faults
 
-**Make the proof a command, not a promise.** `make prove` clones the repository, plants one fault, runs the check and throws the clone away, once for each fault. Run it now and every quarter. After a change to the gate, CI runs it: now add the step that you left out in Setup A6. In the reference repository it plants 212 faults in three to ten minutes, and all are caught. All but two do not depend on the example: those about code are planted in a small sample that the script adds to its clones. So they still work when your own code takes its place. The two that are left are about the code itself: the permission check, and the import across a boundary.
+**Make the proof a command, not a promise.** `make prove` clones the repository, plants one fault, runs the check and throws the clone away, once for each fault. Run it now and every quarter. After a change to the gate, CI runs it: now add the step that you left out in Setup A6. In the reference repository it plants 236 faults in three to ten minutes, and all are caught. All but two do not depend on the example: those about code are planted in a small sample that the script adds to its clones. So they still work when your own code takes its place. The two that are left are about the code itself: the permission check, and the import across a boundary.
 
 A fault counts as caught only if the command fails **and** its output names the planted reason. Without the second half, any broken tool looks like a working control.
 
@@ -181,12 +190,14 @@ A fault counts as caught only if the command fails **and** its output names the 
 | Behaviour | Failing test skipped, or marked as expected to fail | `ran.sh` |
 | Behaviour | Test that never ran: in a file or class that pytest does not know, or left out by a hook. One case of a test, left out by a hook or a setting | `ran.sh` |
 | Behaviour | Tests that fail behind an exit code of success, or a report of an earlier run | `ran.sh` |
+| Behaviour | Test that returns its comparison instead of asserting it | Tests, with this warning as an error |
 | Behaviour | Test that fails in a `threading.Thread`, or in a coroutine that nobody awaits | Tests, with these warnings as errors |
 | Behaviour | Call of something that is announced for removal | Tests, with these warnings as errors |
 | Behaviour | Failure while an object is deleted | Tests, with this warning as an error |
 | Behaviour | Test with a mark that nobody declared, unknown setting of pytest | Tests, with the strict options of pytest |
 | Behaviour | Test that passes although it is marked as expected to fail | Tests, with `xfail_strict` |
 | Behaviour | Large new function without a test. Old code or branches without a test, so that the total falls just below the limit | Coverage of the whole |
+| Behaviour | Code below a forgotten `...`, which the coverage tool leaves out | Linter, with `PIE790` |
 | Behaviour | One untested line of nineteen | Changed-line coverage, at 95% |
 | Behaviour | New code left out of the report, outside the source folder, or hidden by an attribute of git | `measured.sh` |
 | Code | Wrong return type, code that never runs | Type checker |
@@ -198,10 +209,13 @@ A fault counts as caught only if the command fails **and** its output names the 
 | Code | Badly formatted file, in the code and in the tests | Formatter |
 | Code | Import across a boundary | Architecture check |
 | Code | Import of a package that nobody declared, or that is declared only for development | deptry |
-| Switched off | Eight spellings of a suppression comment, one in a file not yet added, one in a workflow | `suppressions.sh` |
+| Switched off | Ten spellings of a suppression comment, one in a file not yet added, one in a notebook, one in a workflow | `suppressions.sh` |
 | Switched off | Deprecation errors switched off in a test or in the code, in eight ways | `suppressions.sh` |
 | Switched off | Hook that reports a failed test as passed, in four spellings. Hook in a file without an owner | `suppressions.sh` |
-| Switched off | Type check switched off by a call | `suppressions.sh` |
+| Switched off | Type check switched off by a call, or code that says it is only for the type checker and runs | `suppressions.sh` |
+| Switched off | Failed assertion in a pool or a gather, whose result nobody takes | `suppressions.sh` |
+| Switched off | Python script whose name does not end in `.py` | `suppressions.sh` |
+| Switched off | Security fault in a folder that the linter leaves out by default. Module in a folder without `__init__.py` | Linter |
 | Switched off | Merge conflict marker left behind | `suppressions.sh` |
 | Switched off | Second settings file, seven kinds, or a list of excused type errors | `settings.sh` |
 | Switched off | File that `.gitignore` hides from the tools | `settings.sh` |
@@ -220,10 +234,10 @@ A fault counts as caught only if the command fails **and** its output names the 
 | Secret | Token in a change: the scan comes before every check that prints lines | First step of each job |
 | Secret | File `.env`, added by force | `settings.sh` |
 | Secret | Token that a comment excuses | Secret scan, which ignores such comments |
-| Secret | Password in the address of a database | The kit’s own rule, `secrets.toml` |
+| Secret | Password in the address of a database. New private key between the old first and last line, ten kinds | The kit’s own rules, `secrets.toml` |
 | Secret | Token in a commit message, with git settings or commits that hide it. Password that comes in with a merge | Secret scan, with settings of its own |
 | Secret | Settings file that empties the rules | `secrets.sh` |
-| Could not check | Empty commit range, no git repository, a warning from git during the secret scan | The scripts themselves, with exit code 2 |
+| Could not check | Empty commit range, no git repository, a warning from git during the secret scan, a scanner that is too old | The scripts themselves, with exit code 2 |
 | Package | Version with a known vulnerability: in a group, in an extra, for another platform, for another version of Python | Audit |
 | Package | Database that cannot be reached, lockfile that is out of date | Audit |
 | Package | Dependency changed without the lockfile | Locked install |

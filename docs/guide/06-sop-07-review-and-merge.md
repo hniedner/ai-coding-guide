@@ -49,6 +49,14 @@ A small correction ([Start here](00-start-here.md)) goes straight to part 2.
 
 ## Part 2: Human review
 
+### Which review comes first
+
+1. The repair of harm that is happening now. Being first does not mean untested: test the repair, and each workaround that you publish, before it goes out.
+2. Critical changes, then standard ones, then low ones. Within a level, the oldest first.
+3. A change that has waited for more than two working days goes ahead of the others, unless a repair or a critical change waits. Otherwise small changes wait for ever. If several have waited that long, the oldest goes first, whatever its level.
+
+This order is a proposal, and so are the two days. We found no study that tests them ([Evidence](12-evidence.md)).
+
 ### Read in this order
 
 1. **The issue.** Is this still the right thing to build? Is the risk level right?
@@ -101,6 +109,7 @@ If you did not understand a part, say so. “I could not follow this” is a fin
 
 5. Watch the run on `main`. If it turns red, stop other merges and revert first. Investigate afterwards.
 6. Close the issue only if every “done when” holds. Remove the branch and the worktree.
+7. Look at the pull request once more on the next working day. Comments and red checks can arrive after the merge, and then nobody is looking.
 
 ### Exit check
 
@@ -115,7 +124,7 @@ If you did not understand a part, say so. “I could not follow this” is a fin
 | --- | --- |
 | Production is down | Merge the smallest fix or a revert with one reviewer. The gate still runs. Follow SOP-10, and complete the review within one working day |
 | The gate itself is broken | Repair the gate first, as a critical change. Do not bypass it for something else |
-| Solo developer | Agent review, a break of at least a few hours, then your own reading. Ask a second person for critical changes |
+| Solo developer | Agent review, a break of at least a few hours, then your own reading. Ask a second person for critical changes. For access, personal data and money, find one. If there is nobody for another critical change: a fresh reader that has not seen the reasoning, a written answer to each of its findings, and your approval as a separate step after the break. That does not replace a second person: nobody else is accountable, and readers of one kind share blind spots. Write into the pull request that no second person has read it |
 | Reviewer and author disagree | Look for a test or measurement that decides. If there is none, the architect decides and records it (SOP-03) |
 | Outside contribution | Read the code before running it. Run it only in CI without secrets, or in isolation |
 | Very large generated change | Review the generator and its input, prove that a fresh run gives the same output, then sample the result |

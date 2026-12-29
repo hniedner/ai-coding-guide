@@ -1,6 +1,6 @@
 [project]
 name = "records"
-version = "2026.12.5"
+version = "2026.12.6"
 requires-python = ">=3.12"
 
 [build-system]
@@ -13,9 +13,10 @@ exclude-newer = "7 days" # no younger release. An error here: uv is too old. Do 
 
 [tool.ruff]
 line-length = 100
+exclude = [] # by default it leaves out folders such as _build and venv, also when they are committed
 
 [tool.ruff.lint]
-select = ["E", "W", "F", "I", "UP", "B", "SIM", "S", "C90", "PL", "T20", "ARG"]
+select = ["E", "W", "F", "I", "UP", "B", "SIM", "S", "C90", "PL", "T20", "ARG", "INP", "PIE790"]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 5
@@ -25,6 +26,7 @@ max-statements = 30
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "PLR2004"]
+"!src/**" = ["INP001"] # a folder of scripts needs no __init__.py. In src, import-linter does not see a folder without one
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -39,6 +41,7 @@ filterwarnings = [ # a call that is on its way out fails its test. The last line
     "error::pytest.PytestUnhandledThreadExceptionWarning",
     "error::pytest.PytestUnraisableExceptionWarning",
     "error:coroutine .* was never awaited:RuntimeWarning",
+    "error::pytest.PytestReturnNotNoneWarning", # a test that returns its comparison asserts nothing
 ]
 
 [tool.coverage.run]

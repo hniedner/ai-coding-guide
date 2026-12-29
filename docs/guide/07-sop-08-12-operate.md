@@ -21,7 +21,7 @@
 6. **Let somebody break what you built,** as described in “Attack before release” below. The release waits until two new sessions have attacked the same build and neither found a fault that holds it.
 7. **Write down the way back** before you publish. Which version do you return to? Does the data still fit?
 8. **Merge with SOP-07, part 3, then tag the merge commit.** If the product in it differs from the build that was attacked, attack it again first. The pipeline from [Setup C: Release and proof](03-setup-c-release-and-proof.md) builds, waits, publishes and verifies.
-9. **Approve** after checking that the run belongs to this tag, and that nothing was skipped. Read first how the attack went.
+9. **Approve** after checking that the run belongs to this tag, and that nothing was skipped. Read first how the attack went and what nobody tried, and decide whether you accept that.
 10. **Release to a few users first** if you can. Choose the signal and the threshold that will stop the roll-out, before you start it.
 11. **Confirm the published result.** Install it as a user would, and use one real feature. If you publish attestations, verify them: `gh attestation verify PATH -R OWNER/REPO`.
 12. **Watch** errors, latency and the new feature’s own signal for a period you chose in advance.
@@ -30,14 +30,18 @@
 
 The gate and the reviews prove what somebody thought of. Now two fresh sessions try what nobody thought of.
 
-1. **Give each one what a stranger can get:** a build of the release pull request, the documentation, and the source if it is public, without its git history and the notes of this release. Leave out the issue, the plan, the diff, the reviews, and any hint at what changed or worries you. Use two different models if you can.
+1. **Give each one what a stranger can get:** a build of the release pull request, the documentation, and the source if it is public, without its git history and the notes of this release. Add the table “Situations before a release” from [Templates](11-templates.md), without your answers. Leave out the issue, the plan, the diff, the reviews, and any hint at what changed or worries you. Use two different models if you can.
 2. **Let them work in a throwaway sandbox** ([Setup B1](02-setup-b-agents.md)) without any credential of the project, with the prompt from [Templates](11-templates.md). They run commands against the product, which the reviewers of Setup B4 cannot. For a service, use a staging system, or a copy that runs in the sandbox, with invented data. Give each tester two accounts of different teams that exist only there, and let the sandbox reach that system. Never use production.
 3. **Judge each finding yourself,** as the release owner, not with a session that built or repaired. Run its commands on a clean copy. If it has none, ask for them, and reject it with one line if nobody can write them. Use the severities of SOP-07, and rate by what the documentation promises. If it names no limit, do not reject a finding because its input is extreme.
 4. **Medium or above holds the release, also when the fault is old.** Here this step is stricter than SOP-07. A fault that harms security stays private, whatever its severity (SOP-09). Any other low one gets an issue. One exception: a release that only repairs a fault of high severity need not wait for an old one of medium severity, if the repair does not make the old fault easier to reach. The release owner writes this down with a date for the repair: in private if the old fault harms security, otherwise in an issue.
-5. **Repair, then attack again.** Each repair is a change of its own (SOP-07). Start it with a failing test, and search for relatives (SOP-10). Merge it, bring the release branch up to date with `main`, update the notes and the version (steps 1 to 4), and build again. Two new sessions attack that build. They get the same prompt, and no word on earlier findings. If the fault harms security, do all of this in a private copy of the repository, with its own `main`. Nothing about the fault becomes visible in public until you are ready to publish (SOP-09). If a release pull request is already open in public, close it with a neutral line, such as “will be replaced”, and give no other reason.
+5. **Repair, then attack again.** Each repair is a change of its own (SOP-07). Start it with a failing test, and search for relatives (SOP-10). Merge it, bring the release branch up to date with `main`, update the notes and the version (steps 1 to 4), build again, and check the repairs. Two new sessions then attack that build. They get the same prompt, no word on earlier findings, and never the word that a part is fine: we think that whoever is pointed at the last repairs looks only there, but have not measured it, and one study of code review did not find it ([Evidence](12-evidence.md)). If the fault harms security, do all of this in a private copy of the repository, with its own `main`. Nothing about the fault becomes visible in public until you are ready to publish (SOP-09). If a release pull request is already open in public, close it with a neutral line, such as “will be replaced”, and give no other reason.
 6. **After three rounds with new serious findings, stop repairing.** Ask first whether the part that the fixes keep breaking can go, then whether the promise is wrong or was never written down. A person writes the limit into the documentation or narrows the promise. Narrowing it changes the public interface: the architect decides (SOP-11), and you choose the version again. Where the product can tell that an input is beyond the limit, it refuses it with a clear error. The next round attacks that build, with the new documentation.
 
 Write into the release pull request that the attack ran, and that the last two sessions found nothing that holds the release. What points to a security fault that is not yet repaired and published stays in the private record, also the number of findings and rounds. Never write “safe”: one attacker misses what the next one finds.
+
+**Run what you recommend.** Each setting, driver or server that your documentation recommends runs in a test with the real thing, not with a stand-in: once in good order and, if it talks to another system, once while that system fails.
+
+**Show what nobody tried.** Fill in the table of situations before the attack. Afterwards add what the testers tried, and put the table into the release pull request, without anything that points to a private fault. “Not tested” in a tester’s report names only what that tester thought of. The table also names the rest. If the code changes later, go through it again.
 
 **What it costs.** On 24 December 2026, three of our sessions attacked the gate of this kit. Two of them, which we measured, took about 320 seconds and 88,000 tokens each, by our own count, so a round of two is about 176,000 tokens. If the first round finds something that holds the release, you need at least a second. Repairs and your own time come on top. Their task was much shorter than our prompt, so expect more.
 
@@ -66,7 +70,7 @@ Leave out the attack only if every change in the release has low risk and the no
 1. Let the bot open grouped pull requests after the waiting period (Setup A8).
 2. Ask an agent to read the release notes and list what could affect you, with links.
 3. Check for a change of owner, a new install script, new permissions or new indirect packages. A person looks at these.
-4. Run the full gate. Merge minor and patch groups with a standard review. Treat a major version as its own change.
+4. Run the full gate. Merge minor and patch groups with a standard review: a new version in the lockfile alone does not count as a change of the gate, but an owner of the gate approves it. Treat a major version as its own change.
 5. Never merge a package update automatically. A harmless-looking patch is a likely place for a hijacked release.
 
 ### An advisory
@@ -156,7 +160,7 @@ Hold a 30-minute review within a week, for every high-severity escape. Look at t
 
 | Trigger | A change to a database schema, file format, API, event or published package interface |
 | --- | --- |
-| **Owner** | Architect. Always a critical change |
+| **Owner** | Architect. A critical change, unless it only adds something to an interface and nothing changes for those who use it already |
 | **Result** | Old and new versions work side by side until nobody needs the old one |
 
 ### Expand, migrate, contract
@@ -215,9 +219,17 @@ Each step is one release and can be rolled back alone. Never combine a schema ch
 2. Plant 20 realistic faults in review branches, and count what the reviewers find.
 3. Restore a backup and roll back a release, as an exercise.
 4. Reconsider the risk levels and stages in [Roles and reliance](10-roles-and-reliance.md).
-5. Delete at least one rule, check or document that found nothing.
+5. Delete at least one rule, check or document that found nothing. Agents add faster than they remove, and a single clean-up does not last ([Evidence](12-evidence.md)).
 6. For the runtime and the main packages, read again what each project says about itself: maintenance mode, an end date, a successor. Main are those whose replacement would be a project of its own. If nothing changed, add the date to the package’s decision record. If something did, or there is no record, write a new one (SOP-03).
 7. When you change the agent model or its major version, repeat steps 1 and 2 at once. Results with the old model do not carry over.
+
+### Before another team takes over
+
+1. **Make “off” a safe state.** Write down what each automatic step does and what it may change: scheduled jobs, bots, hooks, agents, deployments. Say for each one what happens when it is off.
+2. **Try it.** Switch them all off, and see that the product still runs and that nothing is lost.
+3. **Hand over the decision records and the direction page** (SOP-01, SOP-03), not only the code. Name what is not written down.
+
+The new team can then stop everything first, and switch each step on again once it understands it.
 
 ### Measures, and how to get them
 

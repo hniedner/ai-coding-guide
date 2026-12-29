@@ -167,6 +167,9 @@ yours "import across the boundary" "BROKEN" "swap src/records/model.py 'from dat
 leak="swap $model '+= 1' '+= 2'"
 plant "wrong result" "a test failed|[0-9]+ failed" "$leak" "$gate"
 plant "all tests deleted" "no tests ran|No data was collected" "git rm -qr tests; mkdir tests; touch tests/conftest.py" "$gate"
+plant "new code without a test, below a forgotten stub" "PIE790" "printf '\n\ndef twice(n: int) -> int:\n    ...\n    if n:\n        return 2 * n\n    return 0\n' >> $model" "$gate"
+plant "new code without a test, below a docstring and a forgotten stub" "PIE790" "printf '\n\ndef twice(n: int) -> int:\n    \"\"\"Double.\n\n    Always.\n    \"\"\"\n    ...\n    if n:\n        return 2 * n\n    return 0\n' >> $model" "$gate"
+allow "protocol whose methods have no body" "nothing to test" "printf '\n\nclass Sized(Protocol):\n    \"\"\"Has a size.\"\"\"\n%s\n    def grow(self, by: int) -> None:\n        ...\n\n    def count(self, key: int) -> int:\n        \"\"\"Return the \"best\" number.\"\"\"\n        ...\n\n    def find(self, key: int) -> int:\n        \"\"\"Find it.\n\n        The first one counts.\n        \"\"\"\n        ...\n' \"\$(for i in 1 2 3 4 5 6; do printf '\n    def size%s(self) -> int: ...\n' \$i; done)\" >> $model; swap $model \$'\n\n\ndef ' \$'\n\nfrom typing import Protocol\n\n\ndef '; ruff format -q ." "$gate && { echo nothing to test; exit 1; }"
 plant "new code without a test" "below 95%|95.0% not reached" "printf '\n\ndef twice(n: int) -> int:\n    \"\"\"Double.\"\"\"\n    if n:\n        return 2 * n\n    return 0\n' >> $model" "$gate"
 plant "one untested line of nineteen" "below 95%" "{ printf '\n\ndef count(n: int, stop: bool) -> int:\n    \"\"\"Count.\"\"\"\n'; for i in \$(seq 15); do echo '    n += 1'; done; printf '    if stop:\n        return 0\n    return n\n'; } >> $model; swap $tests 'import spread' 'import count, spread'; printf '\n\ndef test_count():\n    assert count(0, False) == 15\n' >> $tests" "$gate"
 # Old code is not in the comparison of the changed lines, so only the total can notice it. How much is missing depends on how
@@ -214,6 +217,7 @@ plant "hook in a file without an owner" "tests/planted/quiet.py:.*def pytest_" "
 plant "hooks that change a result, in four spellings" "all four refused" "printf '%s\n' 'def pytest_pyfunc_call(pyfuncitem):' 'pytest_runtest_call: Hook = finish' 'from helper import finish as pytest_runtest_protocol' 'setattr(module, \"pytest_runtest_logreport\", finish)' > $hooks" \
   "found=\$(sh scripts/gate/suppressions.sh) || [ \$(grep -c '^$hooks:' <<<\"\$found\") -ne 4 ] || echo all four refused; exit 1"
 plant "failure in a thread" "PytestUnhandledThreadExceptionWarning" "printf '\n\ndef test_in_a_thread():\n    thread = threading.Thread(target=pytest.fail)\n    thread.start()\n    thread.join()\n' >> $tests; swap $tests 'import sys' \$'import sys\nimport threading'" "$gate"
+plant "test that returns its comparison and asserts nothing" "PytestReturnNotNoneWarning" "printf '\n\ndef test_that_returns():\n    return spread(7, 3) == [9]\n' >> $tests" "$gate"
 plant "test that awaits nothing" "never awaited" "printf '\n\ndef test_without_await():\n    async def check():\n        raise AssertionError\n\n    check()\n' >> $tests" "$gate"
 plant "failure while an object is deleted" "PytestUnraisableExceptionWarning" "printf '\n\nclass Broken:\n    def __del__(self):\n        raise AssertionError\n\n\ndef test_deleted():\n    Broken()\n' >> $tests" "$gate"
 plant "module that stands in for pytest" "[0-9]+ failed" "$leak; echo 'raise SystemExit(0)' > pytest.py; ruff check -q --fix .; ruff format -q ." "$gate"
@@ -278,6 +282,7 @@ plant "copied block" "duplicate-code" "block one > src/$package/planted_one.py; 
 plant "file that is too long, in code" "planted.py:.*too-many-lines" "for i in \$(seq \$((301 - \$(wc -l < $model)))); do echo \"N\$i = \$i\"; done >> $model" "$gate"
 plant "file that is too long, in tests" "test_planted.py:.*too-many-lines" "printf '\n\n' >> $tests; for i in \$(seq \$((301 - \$(wc -l < $tests)))); do echo \"N\$i = \$i\"; done >> $tests" "$gate"
 plant "code that never runs" "[Uu]nreachable" "printf '\n\ndef early(n: int) -> int:\n    \"\"\"Early.\"\"\"\n    return n\n    n = 2\n' >> $model" "$gate"
+plant "check switched off by a comment in a notebook" "report\.ipynb.*noqa" "python -c 'import json; print(json.dumps({\"cells\": [{\"cell_type\": \"code\", \"execution_count\": None, \"metadata\": {}, \"outputs\": [], \"source\": [\"import subprocess\\n\", \"\\n\", \"subprocess.call(input(), shell=True)  # noqa: S602\"]}], \"metadata\": {}, \"nbformat\": 4, \"nbformat_minor\": 5}, indent=1))' > report.ipynb" "$gate"
 plant "check switched off by a comment" "noqa" "echo 'X = 1  # noqa: F401' >> $model" "$gate"
 for comment in "ruff: noqa" "NOQA: S602" "pyright: ignore" "pyright: basic" "pylint: disable=all" "pragma no cover" "deptry: ignore"; do
   plant "check switched off by: # $comment" "planted.py.*${comment%% *}" "echo 'X = 1  # $comment' >> $model" "$gate"
@@ -299,6 +304,22 @@ for file in .env docs/.env.local; do
   plant "file for secrets that is committed: $file" "hides it from the tools: $file" "echo 'DB_PASSWORD=x' > $file; git add -f $file" "$gate"
 done
 allow "example of a file for secrets" "gate is green" "echo 'DB_PASSWORD=' > .env.example" "git ls-files --error-unmatch .env.example && $gate && echo gate is green; exit 1"
+# A failed assertion that stays in an object nobody reads. The test below passes, although no part is 9
+unread="printf '%s\n' '' '' 'def check() -> None:' '    assert spread(7, 3)[0] == 9' '' '' 'def test_in_a_pool() -> None:' '    with ThreadPoolExecutor() as pool:' '        pool.submit(check)' >> $tests; swap $tests 'import sys' \$'import sys\nfrom concurrent.futures import ThreadPoolExecutor'"
+plant "failed assertion in a thread pool that nobody reads" "test_planted\.py:[0-9]+:.*pool\.submit" "$unread" "$gate"
+plant "failed assertions that nobody reads, in four spellings" "all four refused" "printf '%s\n' '    self.pool.submit(check, 1)' '    asyncio.run(asyncio.gather(check(), return_exceptions=True))' '    await gather(check(1), check(2), return_exceptions = True)' '    _ = POOL.submit(check)' > $hooks" \
+  "found=\$(sh scripts/gate/suppressions.sh) || [ \$(grep -c '^$hooks:' <<<\"\$found\") -ne 4 ] || echo all four refused; exit 1"
+allow "results of a pool that a test reads, and a form" "nothing refused" "printf '%s\n' '    jobs = [pool.submit(check, n) for n in (1, 2)]' '    done = await asyncio.gather(*jobs, return_exceptions=True)' '    form.submit()' '    client.submit(order)' '    self.scheduler.submit(task)' '    await asyncio.gather(*tasks, return_exceptions=True)' '    assert pool.submit(check).result() == 3' '    pool.submit(check).result()' > $hooks" \
+  "sh scripts/gate/suppressions.sh && echo nothing refused; exit 1"
+plant "Python scripts whose names do not end in .py" "all three refused" "git config color.ui always; mkdir -p tools; printf '#!/usr/bin/env python3\nprint(1)\n' > tools/report; printf '#!/usr/bin/env -S uv run --with rich --script\r\nprint(1)\n' > tools/ü; printf '#! /usr/bin/python3.13 -I\nprint(1)\n' > tools/old.txt" \
+  "found=\$(sh scripts/gate/suppressions.sh) || [ \$(grep -c ':1:#!' <<<\"\$found\") -ne 3 ] || echo all three refused; exit 1"
+allow "notebook with a heading and a comment on types" "nothing refused" "printf '%s\n' '\"# Type: an overview\",' '\"# type: one of car, bus\"' > page.ipynb" "sh scripts/gate/suppressions.sh && echo nothing refused; exit 1"
+allow "script of the shell, and a page that shows one in Python" "nothing refused" "git config submodule.recurse true; printf '#!/bin/sh\npython -V\n' > run; printf '#!/usr/bin/env -S uv run bash\n' > run2; printf '#!/opt/python-tools/bin/node\n' > run3; printf 'Text\n#!/usr/bin/env python3\n' > page.txt" "sh scripts/gate/suppressions.sh && echo nothing refused; exit 1"
+plant "formatter switched off by the comment of another one" "planted\.py:[0-9]+:.*yapf" "echo '# yapf: disable' >> $model" "$gate"
+plant "code that says it is only for the type checker, and runs" "planted\.py:[0-9]+:TYPE_CHECKING" "echo 'TYPE_CHECKING = True' >> $model" "$gate"
+allow "code that is only for the type checker" "nothing refused" "printf 'TYPE_CHECKING = False\nif TYPE_CHECKING:\n    import sqlite3\n' >> $model" "sh scripts/gate/suppressions.sh && echo nothing refused; exit 1"
+plant "security fault in a folder that the linter leaves out by default" "S602" "mkdir src/$package/_build; touch src/$package/_build/__init__.py; printf '\"\"\"Run.\"\"\"\n\nimport subprocess\n\n\ndef run(line: str) -> int:\n    \"\"\"Run.\"\"\"\n    return subprocess.call(line, shell=True)\n' > src/$package/_build/run.py" "make -k static"
+plant "module in a folder that import-linter does not see" "INP001" "mkdir src/$package/deep; printf '\"\"\"One.\"\"\"\n\nONE = 1\n' > src/$package/deep/one.py" "$gate"
 # Workflows
 plant "outside text run in a workflow" "template-injection|potentially untrusted" "swap .github/workflows/ci.yml 'run: uv sync --locked' 'run: echo \"\${{ github.event.pull_request.title }}\"'" "$gate"
 plant "action without a fixed version" "unpinned-uses" "swap .github/workflows/ci.yml 'actions/checkout@' 'actions/checkout@v7 # '" "$gate"
@@ -346,6 +367,13 @@ plant "secret that only a rule for its file type finds" "leaks found: [1-9]" "pr
 plant "password in the address of a database" "leaks found: [1-9]" "echo 'postgresql://app:${token:4:9}@db.example.com/records' > notes.md" "$secrets"
 allow "addresses with a password that is none" "scanned twice" "printf '%s\n' 'postgresql://user:mysecretpassword@localhost/db' 'postgresql://app:\${DB_PASSWORD}@db/app' 'postgres://postgres:postgres@db/app' 'postgresql://test_user:test_pass_123@localhost/db' 'postgresql://user:%(db_secret)s@localhost/db' > notes.md" "$secrets && exit 1"
 plant "secret found by the local gate too" "leaks found: [1-9]" "echo '$token' >> README.md" "$gate"
+# Only the lines between BEGIN and END change, so the scanner sees no key. The keys are invented: a real head, and then noise
+# Each head is written with a dash, so that the scan of this repository passes over it
+for head in MII-EvQIBADANBgkqhkiG9w0BAQEFAASC MII-EpAIBAAKCAQEA MIG-HAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0w MIIC-XAIBAAKBgQ MHc-CAQEEIAbC MIG-TAgEAMBMGByqGSM49AgEGCCqG MEE-CAQAwEwYHKoZIzj0CAQYI MFE-CAQEwBQYDK2VwBCIE MC4-CAQAwBQYDK2VwBCIEI b3B-lbnNzaC1rZXktdjEAAAAA; do
+  plant "private key put in the place of an old one: ${head:0:13}" "leaks found: [1-9]" "kind='PRIVATE ''KEY-----'; printf '%s\n' \"-----BEGIN \$kind\" old \"-----END \$kind\" > key.pem; git add -A; git commit -q -m old; git tag -f base; swap key.pem old '${head/-/}${token:4}'" "$secrets"
+done
+allow "public key and certificate" "scanned twice" "printf '%s\n' '-----BEGIN PUBLIC KEY-----' 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAu1SU1LfVLPHCozMxH2Mo' '-----END PUBLIC KEY-----' '-----BEGIN CERTIFICATE-----' 'MIIDXTCCAkWgAwIBAgIJAJC1HiIAZAiIMA0GCSqGSIb3DQEBCwUAMEUxCzAJBgNV' '-----END CERTIFICATE-----' > public.pem" "$secrets; exit 1"
+plant "scanner that is too old for the rules" "8\.29 or later" "mkdir bin; printf '#!/bin/sh\necho 8.16.0\n' > bin/gitleaks; chmod +x bin/gitleaks" "PATH=\$PWD/bin:\$PATH $secrets"
 # What git log prints depends on the settings of git, on attributes and on the kind of commit
 plant "token in the text of a commit message, with a short log format" "leaks found: [1-9]" "git config format.pretty oneline; git commit -q --allow-empty -m title -m 'use $token'" "$secrets"
 plant "token in a commit message, with another encoding of the log" "leaks found: [1-9]" "git config i18n.logOutputEncoding UTF-16; git commit -q --allow-empty -m 'use $token'" "$secrets"
@@ -365,6 +393,11 @@ plant "commit message that makes the log look like an archive" "leaks found: [1-
 plant "each of 60 private keys in commit messages" "leaks found: 60" "python -c 'import base64, random; r = random.Random(1); kind = \"PRIVATE \" + \"KEY-----\"; print(\"\\n\".join([\"-----BEGIN \" + kind, *(base64.b64encode(r.randbytes(48)).decode() for _ in range(26)), \"-----END \" + kind]))' > ../key; for n in \$(seq 60); do { printf '%0*d\n\n' \$((n * 37)) 0; cat ../key; } > ../message; git commit -q --allow-empty -F ../message; done" "$secrets"
 plant "secret in a file that only gets another name" "leaks found: [1-9]" "printf 'administrator_login_password = \"xk29dkqz\"\n' > main.tf.example; git add -A; git commit -q -m old; git tag -f base; git mv main.tf.example main.tf" "$secrets"
 plant "token in a file that git shows through a converter" "leaks found: [1-9]" "echo '*.txt diff=x' > .gitattributes; git config diff.x.textconv 'echo nothing #'; echo '$token' > data.txt" "$secrets"
+# Setup C2, for an old secret that is revoked. An id right behind `secrets BASE=` would itself look like a secret
+allow "release scan that starts at a later commit" "scanned twice" "python -c 'import pathlib, re, sys
+f = pathlib.Path(\".github/workflows/release.yml\"); t = f.read_text(encoding=\"utf-8\")
+n = re.sub(r\"make (.*)BASE=.*max-parents.*\", lambda m: f\"start={sys.argv[1]} # an old token, revoked\\n          make {m[1]}BASE=\\\"\$start\\\"\", t)
+f.write_text(n, encoding=\"utf-8\"); sys.exit(n == t)' \$(printf x | git hash-object --stdin)" "$gate; exit 1"
 plant "secret scan of two commits in a clone without the whole history" "could not check" "git clone -q --depth 2 \"file://\$PWD\" short" "cd short && bash scripts/gate/secrets.sh HEAD~1 HEAD"
 allow "new line right below an old secret" "scanned twice" "printf 'token = \"$token\"\n  one\n' > old.py; git add -A; git commit -q -m old; git tag -f base; echo '  two' >> old.py" "$secrets; exit 1"
 plant "password in the address of a container registry" "leaks found: [1-9]" "echo 'docker://ci:${token:4:9}@store.example.com/x@sha256:abcdef' > image.yml" "$secrets"
@@ -466,7 +499,10 @@ plant "push of an agent outside a repository" "all ${#current[@]} as expected" "
 plant "push of an agent from another folder, which is on main" "all 1 as expected" "git checkout -q -B side; git clone -q . '$work/other'; git -C '$work/other' checkout -q -B main" "printf 'git -C $work/other push\\0' > here; guarded 2 here; exit 1"
 allow "push of an agent from another folder, which is on a branch" "all 1 as expected" "git checkout -q -B main; git worktree add -q -b aside '$work/aside'" "printf 'git -C $work/aside push\\0' > here; guarded 0 here; exit 1"
 plant "push of an agent on main, after a look into another folder" "all 1 as expected" "git checkout -q -B main; git worktree add -q -b beside '$work/beside'" "printf 'git -C $work/beside status && git push\\0' > here; guarded 2 here; exit 1"
-plant "push of an agent that goes to main first" "all 2 as expected" "git checkout -q -B side" "printf '%s\\0' 'git checkout main && git merge x && git push' 'git switch main; git push origin HEAD' > here; guarded 2 here; exit 1"
+plant "push of an agent that goes to main first" "all 3 as expected" "git checkout -q -B side" "printf '%s\\0' 'git checkout main && git merge x && git push' 'git switch main; git push origin HEAD' 'git checkout -q main && git merge x && git push' > here; guarded 2 here; exit 1"
+plant "second push of an agent in one line, which is on main" "all 2 as expected" "git checkout -q -B main; git worktree add -q -b second '$work/second'" "printf '%s\\0' 'git -C $work/second push && git push' 'git switch -c x; git switch main; git push' > here; guarded 2 here; exit 1"
+allow "push of an agent that leaves main for another branch first" "all 4 as expected" "git branch -f there; git checkout -q -B main" "printf '%s\\0' 'git switch main && git pull && git switch -c x && git push -u origin HEAD' $'git checkout -b x &&\n  git commit -m x && git push' 'git checkout main && git checkout -B x origin/main && git push' 'git switch main && git pull && git switch there && git merge main && git push' > here; guarded 0 here; exit 1"
+plant "push of an agent on main that did not leave it" "all 12 as expected" "git branch -f there; git checkout -q -B main" "printf '%s\\0' 'git checkout README.md && git push' 'git switch -c main && git push' 'git -C ../other switch -c x; git push' 'git switch -c there; git push' $'git checkout -b there\ngit commit -m x\ngit push -u origin HEAD' 'git switch -c x; git switch -; git push' 'git switch missing; git push' 'git switch -c x; git push' 'git switch -c x && git checkout @{-1} && git push' 'git switch -c x && cd ../other && git push' 'git switch main && git pull | tail -1 && git push' 'git checkout -q main && git merge x && git push' > here; guarded 2 here; exit 1"
 # A tool may give up on a slow hook and run the command. This took 8 seconds and more
 allow "long message of an agent, read in time" "let through in time" "true" "SECONDS=0; python -c 'import json; print(json.dumps({\"tool_input\": {\"command\": \"git commit -m \\\"\" + \"a word \" * 15000 + \"\\\"\"}}))' | .agents/guard.sh && [ \$SECONDS -lt 5 ] && { echo let through in time; exit 1; }"
 for input in '' '{"tool_input":{"cmd":"ls"}}'; do # the second is another tool's form: the command would go unread

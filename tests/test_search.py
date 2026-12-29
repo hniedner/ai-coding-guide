@@ -51,3 +51,18 @@ def test_the_text_is_compared_only_with_titles_that_the_user_may_read(conn, ana)
     conn.create_function("like", 3, lambda _pattern, title, _escape: compared.append(title) or True)
     search(conn, ana, Filter("Alpha"), limit=10)
     assert compared == ["Alpha pump", "Alpha valve", "Alpha seal", "Beta hose"]
+
+
+def test_a_text_of_the_greatest_length_is_searched(conn, ana):
+    assert search(conn, ana, Filter("a" * 200), limit=10) == []
+
+
+def test_a_longer_text_is_refused_by_its_length():
+    with pytest.raises(ValueError, match="201"):
+        Filter("a" * 201)
+
+
+def test_a_text_with_a_zero_byte_is_refused():
+    # SQLite ends the pattern at this sign, so the rest of the text would not count
+    with pytest.raises(ValueError, match="^text holds a zero byte$"):
+        Filter("\0zzz")

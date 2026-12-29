@@ -4,6 +4,7 @@ import csv
 import io
 import locale
 import sqlite3
+import stat
 import sys
 
 import pytest
@@ -130,3 +131,19 @@ def test_two_exports_to_one_path_at_once_do_not_mix(conn, ana, tmp_path):
     lines = path.read_text(encoding="utf-8").splitlines()
     assert [line.split(",")[0] for line in lines] == ["id", "1", "2", "3"]
     assert list(tmp_path.iterdir()) == [path]
+
+
+@pytest.mark.parametrize("mode", [0o600, 0o640])
+def test_a_new_export_over_an_old_one_opens_it_to_nobody_else(conn, ana, tmp_path, mode):
+    path = tmp_path / "records.csv"
+    path.write_text("old", encoding="utf-8")
+    path.chmod(mode)
+    seen = set()
+
+    def like(*_):
+        seen.update(stat.S_IMODE(file.stat().st_mode) for file in tmp_path.iterdir())
+        return True
+
+    conn.create_function("like", 3, like)
+    save_csv(conn, ana, Filter("Alpha"), path)
+    assert seen | {stat.S_IMODE(path.stat().st_mode)} == {mode}
