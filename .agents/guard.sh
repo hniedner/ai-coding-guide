@@ -27,11 +27,15 @@ git='git( -[Cc] [^ ]+| --[^ ]+)*' rest='[^;&|[:cntrl:]]*' end='([] ;&|<>)[:cntrl
 [[ $words =~ ${start}gh$flags\ pr$flags\ merge$end || $words =~ ${start}gh\ api$rest/pulls/[^\ ]+/merge$end ]] && block "merging is a person's decision (SOP-07)."
 [[ $words =~ $git\ push$rest(\ --force|\ --mirror|\ -[dnquv]*f[dnquv]*$end|\ [+]) ]] && block "shared history may not be rewritten."
 [[ $words =~ $git\ push$rest((\ |:)(refs/)?(heads/)?main|\ --all|\ --branches)$end ]] && block "merging is a person's decision (SOP-07)."
-# Without a branch, or with HEAD, it pushes the current one
-current="$git push($rest (HEAD|@)$end|( -[^ ]+)*( [^- ;&|]+)?( -[^ ]+)* *([;&|)[:cntrl:]]|$))"
-if [[ $words =~ $current ]]; then
-  [[ ${BASH_REMATCH[0]} =~ git\ -C\ ([^ ]+) ]] && folder=${BASH_REMATCH[1]}
-  branch=$(git -C "${folder:-.}" symbolic-ref --short -q HEAD 2>/dev/null) || block "could not tell which branch this pushes. Name it."
-  [[ $branch = main || $words =~ $git\ (checkout|switch)\ main$end.*$git\ push ]] && block "you are on main, and merging is a person's decision (SOP-07)."
-fi
+# Without a branch, or with HEAD, it pushes the current one. So go through the line command by command, and follow a change of branch
+current="$git push($rest (HEAD|@)$end|( -[^ ]+)*( [^- ;&|]+)?( -[^ ]+)* *$)" on=''
+while IFS= read -r part; do
+  # Only what surely changes the branch counts: main, or a new branch. `git checkout x` can also mean a file
+  if [[ $part =~ $git\ (checkout|switch)\ main$end ]]; then on=main
+  elif [[ $part =~ ^\ *git\ (checkout|switch)\ ([^ ]+\ )*-[cCbB]\ ([^ ]+) ]]; then on=${BASH_REMATCH[3]}; fi
+  [[ $part =~ $current ]] || continue
+  if [[ $part =~ git\ -C\ ([^ ]+) ]]; then folder=${BASH_REMATCH[1]} branch=''; else folder=. branch=$on; fi
+  [ -n "$branch" ] || branch=$(git -C "$folder" symbolic-ref --short -q HEAD 2>/dev/null) || block "could not tell which branch this pushes. Name it."
+  [ "$branch" != main ] || block "you are on main, and merging is a person's decision (SOP-07)."
+done < <(printf '%s\n' "$words" | tr ';&|()' '\n')
 exit 0
