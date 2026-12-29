@@ -312,7 +312,7 @@ allow "results of a pool that a test reads, and a form" "nothing refused" "print
   "sh scripts/gate/suppressions.sh && echo nothing refused; exit 1"
 plant "Python scripts whose names do not end in .py" "all three refused" "git config color.ui always; mkdir -p tools; printf '#!/usr/bin/env python3\nprint(1)\n' > tools/report; printf '#!/usr/bin/env -S uv run --with rich --script\r\nprint(1)\n' > tools/ü; printf '#! /usr/bin/python3.13 -I\nprint(1)\n' > tools/old.txt" \
   "found=\$(sh scripts/gate/suppressions.sh) || [ \$(grep -c ':1:#!' <<<\"\$found\") -ne 3 ] || echo all three refused; exit 1"
-allow "notebook with a heading and a comment on types" "nothing refused" "printf '%s\n' '"# Type: an overview\n",' '"# type: one of car, bus"' > page.ipynb" "sh scripts/gate/suppressions.sh && echo nothing refused; exit 1"
+allow "notebook with a heading and a comment on types" "nothing refused" "printf '%s\n' '\"# Type: an overview\",' '\"# type: one of car, bus\"' > page.ipynb" "sh scripts/gate/suppressions.sh && echo nothing refused; exit 1"
 allow "script of the shell, and a page that shows one in Python" "nothing refused" "git config submodule.recurse true; printf '#!/bin/sh\npython -V\n' > run; printf '#!/usr/bin/env -S uv run bash\n' > run2; printf '#!/opt/python-tools/bin/node\n' > run3; printf 'Text\n#!/usr/bin/env python3\n' > page.txt" "sh scripts/gate/suppressions.sh && echo nothing refused; exit 1"
 plant "formatter switched off by the comment of another one" "planted\.py:[0-9]+:.*yapf" "echo '# yapf: disable' >> $model" "$gate"
 plant "code that says it is only for the type checker, and runs" "planted\.py:[0-9]+:TYPE_CHECKING" "echo 'TYPE_CHECKING = True' >> $model" "$gate"

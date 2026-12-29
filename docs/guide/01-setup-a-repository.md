@@ -213,8 +213,8 @@ source = ["records"]
 [tool.coverage.report]
 fail_under = 95
 show_missing = true
-# In place of the default, which leaves out a whole function if its body starts with `...`. Here only that line is left out
-exclude_lines = ['^\s*\.\.\.\s*(#|$)', '^\s*if (typing\.)?TYPE_CHECKING:']
+# In place of the default, which leaves out a whole function if its body starts with `...`. Here only that line is left out, or a function on one line
+exclude_lines = ['^\s*\.\.\.\s*(#|$)', '^ *((async )?def .*|\).*): *\.\.\. *(#|$)', '^\s*if (typing\.)?TYPE_CHECKING:']
 
 [tool.deptry]
 ignore = ["DEP002"] # a declared package that nobody uses is no fault here
@@ -324,7 +324,7 @@ exit "$status"
 
 **What the gate does not see.** Attackers showed these from 26 to 29 December 2026, and no check stops them yet. Look for them when you read a change:
 
-- **A failure in a thread pool, in most forms.** A pool keeps the exception in the result, and the test stays green, unless it asks for `.result()`. `suppressions.sh` refuses the plain form in `tests`: a line `pool.submit(check)` whose result nobody takes, if the name in front ends in `pool` or `executor` or is `ex`, and a line `asyncio.gather(check(), return_exceptions=True)`. A line `gather(*tasks, return_exceptions=True)` may pass, because it is the usual way to clean up. If a test of yours must drop a result, take it and look at it. The script knows no pool by another name, and it reads single lines, so it misses a call over several lines, a list of results that nobody reads, and `pool.map(check, items)` without a loop over what it returns.
+- **A failure in a thread pool, in most forms.** A pool keeps the exception in the result, and the test stays green, unless it asks for `.result()`. `suppressions.sh` refuses the plain form in `tests`: a line `pool.submit(check)` whose result nobody takes, if the name in front ends in `pool` or `executor` or is `ex`, and a line `asyncio.gather(check(), return_exceptions=True)`. A line `gather(*tasks, return_exceptions=True)` may pass, because it is the usual way to clean up. If a test of yours must drop a result, also that of one task, take it and look at it. The script knows no pool by another name, and it reads single lines, so it misses a call over several lines, a list of results that nobody reads, and `pool.map(check, items)` without a loop over what it returns.
 - **One side of a condition on one line.** `return everything if is_support else own` counts as covered when a test runs only one side. The coverage tool counts jumps between lines, and here is none. A rule against this form would stop ordinary code. Mutation testing finds the side that no test reaches ([SOP-12](07-sop-08-12-operate.md)).
 - **A stub that somebody forgot.** A function in `src` whose body is only `...` counts as covered, and the type checker accepts it, also if it should return a value. If the stub is a check of permission, it lets everything through. Such a body is also ordinary, in a protocol for example, so no check refuses it.
 - **A Python script whose name does not end in `.py`, and whose first line does not say that it is one.** With a first line such as `#!/usr/bin/env python3`, `suppressions.sh` refuses it. Without, no tool of the gate reads it.
@@ -361,7 +361,7 @@ refuse() {
   esac
 }
 refuse -niE '#.*(noqa|(type|mypy|pyright|basedpyright|pylint|ruff|fmt|isort|deptry|yapf):|pragma|nosec)' -- '*.py' '*.pyi'
-refuse -niE '# *(noqa|(type|ruff|fmt):)' -- '*.ipynb'
+refuse -niE '# *(noqa|type: *ignore|(ruff|fmt|isort|yapf): *(noqa|off|skip|disable))' -- '*.ipynb'
 refuse -niE '#.*(zizmor:|shellcheck +disable)|continue-on-error["'\'']? *:' -- .github
 refuse -nE 'filterwarnings|simplefilter|resetwarnings|catch_warnings|warnings\.filters|recwarn' -- '*.py' '*.pyi'
 refuse -nE 'no_type_check|not TYPE_CHECKING|^ *TYPE_CHECKING *(:[^=]*)?= *(True|1)' -- '*.py' '*.pyi'
@@ -371,10 +371,10 @@ refuse -nE 'def pytest_|pytest_plugins' -- 'tests/*.py' ':!*conftest.py'
 refuse -nE 'pytest_(pyfunc_call|runtest_)' -- '*.py' '*.pyi'
 refuse -nIE '^(<{7}|>{7})( |$)'
 # A failed assertion in a pool, or in a gather that returns its errors, stays in the result. A test that drops the result stays green
-refuse -nE '^ *(_ *= *)?([A-Za-z_][A-Za-z0-9_]*[.])*([A-Za-z0-9_]*([Pp]ool|[Ee]xecutor)|ex)[.]submit[(]([^()]|[(][^()]*[)])+[)]( *#.*)?$' -- 'tests/*.py'
+refuse -nE '^ *(_ *= *)?([A-Za-z_][A-Za-z0-9_]*[.])*([A-Za-z0-9_]*([Pp]ool|POOL|[Ee]xecutor|EXECUTOR)|ex)[.]submit[(]([^()]|[(][^()]*[)])+[)]( *#.*)?$' -- 'tests/*.py'
 refuse -nE '^ *(_ *= *)?(await |asyncio[.]run[(])([A-Za-z_]+[.])*gather[(][^*].*return_exceptions *= *True' -- 'tests/*.py'
 # The tools read a Python file by the end of its name. Only the first line of a file says what runs it
-scripts=$(git -c submodule.recurse=false grep --color=never --untracked -nIE '^#!.*[/ ](((python|pypy)[0-9.]*)( .*)?|uv +run( +-[^ ]*)*) *$' -- ':!*.py' ':!*.pyi')
+scripts=$(git -c submodule.recurse=false grep --color=never --untracked -nIE '^#!.*[/ ](((python|pypy)[0-9.]*)( .*)?|uv( .*)? --script( .*)?|uv +run( +-[^ ]*)*)[[:space:]]*$' -- ':!*.py' ':!*.pyi')
 [ $? -le 1 ] || { echo "suppressions: git grep could not run" >&2; exit 2; }
 if printf '%s\n' "$scripts" | grep -E ':1:#!'; then
   echo "suppressions: a Python script whose name does not end in .py: no check reads it" >&2; status=1

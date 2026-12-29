@@ -65,7 +65,7 @@ packages, and removes the wait of seven days for new releases from `uv.lock`. If
    commits, name the one before the first. With nothing to compare, the secret scan answers "could not check" and fails:
    that is intended. `make audit` checks the packages.
 3. `make prove` plants 232 faults in throwaway clones, and requires the right check to catch each one (three to ten minutes).
-   Forty-two more cases must pass: ordinary fixtures, hooks and plugins of tests, pools whose results a test reads, scripts of the shell, code only for the type checker, a protocol without bodies, a public key, the tests on a computer without a
+   Forty-three more cases must pass: ordinary fixtures, hooks and plugins of tests, pools whose results a test reads, scripts of the shell, code only for the type checker, a protocol without bodies, a notebook, a public key, the tests on a computer without a
    locale, a change that leaves the gate alone, addresses whose password is only an example, a file `.env.example`, a new line below an old secret, a container image named by its digest,
    a checksum of a Go package, a word that makes the number of a commit look like a token, a history without a secret, an old token
    that the scan finds but does not show, two old secrets on one line,
