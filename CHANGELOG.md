@@ -31,13 +31,13 @@ the next line that starts with `## `, also inside a code block.
 - **More that the gate refuses:** the plain form of a failed assertion in a thread pool that no test looks at, a Python script
   whose first line says so and whose name does not end in `.py`, `# yapf: disable`, and `TYPE_CHECKING = True`. The linter now
   also reads folders such as `_build`, and asks for an `__init__.py` in each folder of `src`.
-- **The secret scan finds a new private key between the old first and last line,** for five usual kinds. It says so when the
-  scanner is older than 8.29.
-- **The guard follows a change of branch:** `git switch -c x && git push` is no longer stopped on `main`, and a second push in
+- **The secret scan finds a new private key between the old first and last line,** for seven usual kinds. It says so when the
+  scanner shows a version older than 8.29.
+- **The guard notices a new branch:** `git switch -c x && git push` is no longer stopped on `main`, and a second push in
   the same line is looked at too.
 - **An old secret that is revoked** no longer needs to stop every release: Setup C2 says what the owner of the gate changes.
-- **The sample** refuses a search text of more than 200 characters. A new export over an old file keeps the permissions of the
-  old one. Before, it could open the file to more people.
+- **The sample** refuses a search text of more than 200 characters. A new export over an old file keeps the mode of the old
+  one, but not its group. Before, it could open the file to more people.
 
 **What you must do**
 
@@ -55,7 +55,7 @@ the next line that starts with `## `, also inside a code block.
 
 **Details**
 
-- `make prove` plants 227 faults, 15 more than before, and has 41 good cases instead of 36.
+- `make prove` plants 229 faults, 17 more than before, and has 41 good cases instead of 36.
 
 ## 2026.12.5
 

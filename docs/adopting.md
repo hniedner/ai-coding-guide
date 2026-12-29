@@ -64,12 +64,12 @@ packages, and removes the wait of seven days for new releases from `uv.lock`. If
 2. Commit a change, then `make gate BASE=HEAD~1` compares with the commit before it and runs every check. For several
    commits, name the one before the first. With nothing to compare, the secret scan answers "could not check" and fails:
    that is intended. `make audit` checks the packages.
-3. `make prove` plants 227 faults in throwaway clones, and requires the right check to catch each one (three to ten minutes).
-   Thirty-six more cases must pass: ordinary fixtures, hooks and plugins of tests, the tests on a computer without a
+3. `make prove` plants 229 faults in throwaway clones, and requires the right check to catch each one (three to ten minutes).
+   Forty-one more cases must pass: ordinary fixtures, hooks and plugins of tests, pools whose results a test reads, scripts of the shell, code only for the type checker, a public key, the tests on a computer without a
    locale, a change that leaves the gate alone, addresses whose password is only an example, a file `.env.example`, a new line below an old secret, a container image named by its digest,
    a checksum of a Go package, a word that makes the number of a commit look like a token, a history without a secret, an old token
    that the scan finds but does not show, two old secrets on one line,
-   a package that the audit cannot know and names, five with ordinary commands that the agent guard lets run, the probe of the sandbox on its own and beside three files that were there before, an ordinary word that is also the name of a tool, a hook of a tool that git leaves out, two code
+   a package that the audit cannot know and names, six with ordinary commands that the agent guard lets run, the probe of the sandbox on its own and beside three files that were there before, an ordinary word that is also the name of a tool, a hook of a tool that git leaves out, two code
    blocks in the guide, the `Makefile` as a reader copies it from the website, and nine good releases that must not be
    refused.
    `make prove-gate` removes each line of the gate in turn, and requires `make prove` to notice (about six times as long).

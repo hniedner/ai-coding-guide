@@ -50,7 +50,7 @@ def export_csv(
 def save_csv(conn: sqlite3.Connection, user: User, wanted: Filter, path: Path) -> Exported:
     """Write the export to ``path``. The file appears only once it is complete.
 
-    A file that is there already keeps its permissions.
+    A file that is there already keeps its mode, but not its group.
     """
     part = path.with_name(f"{path.name}.{uuid4().hex}.part")  # two exports may run at once
     try:

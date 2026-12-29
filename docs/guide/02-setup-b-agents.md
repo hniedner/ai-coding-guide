@@ -82,9 +82,13 @@ git='git( -[Cc] [^ ]+| --[^ ]+)*' rest='[^;&|[:cntrl:]]*' end='([] ;&|<>)[:cntrl
 # Without a branch, or with HEAD, it pushes the current one. So go through the line command by command, and follow a change of branch
 current="$git push($rest (HEAD|@)$end|( -[^ ]+)*( [^- ;&|]+)?( -[^ ]+)* *$)" on=''
 while IFS= read -r part; do
-  # Only what surely changes the branch counts: main, or a new branch. `git checkout x` can also mean a file
+  # Only main and a new branch count. `git checkout x` can also mean a file, and a branch that exists already is not made again
   if [[ $part =~ $git\ (checkout|switch)\ main$end ]]; then on=main
-  elif [[ $part =~ ^\ *git\ (checkout|switch)\ ([^ ]+\ )*-[cCbB]\ ([^ ]+) ]]; then on=${BASH_REMATCH[3]}; fi
+  elif [[ $part =~ ^\ *git\ (checkout|switch)\ -$end ]]; then on=''
+  elif [[ $part =~ ^\ *git\ (checkout|switch)\ ([^ ]+\ )*(-[cCbB]|--create)\ ([^ ]+) ]]; then
+    new=${BASH_REMATCH[4]}
+    [[ ${BASH_REMATCH[3]} = -[CB] ]] || ! git show-ref --verify --quiet "refs/heads/$new" && on=$new
+  fi
   [[ $part =~ $current ]] || continue
   if [[ $part =~ git\ -C\ ([^ ]+) ]]; then folder=${BASH_REMATCH[1]} branch=''; else folder=. branch=$on; fi
   [ -n "$branch" ] || branch=$(git -C "$folder" symbolic-ref --short -q HEAD 2>/dev/null) || block "could not tell which branch this pushes. Name it."

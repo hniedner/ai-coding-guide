@@ -321,7 +321,7 @@ exit "$status"
 
 **What the gate does not see.** Attackers showed these from 26 to 29 December 2026, and no check stops them yet. Look for them when you read a change:
 
-- **A failure in a thread pool, in most forms.** A pool keeps the exception in the result, and the test stays green, unless it asks for `.result()`. `suppressions.sh` refuses the plain form in `tests`, a line `pool.submit(check)` whose result nobody takes, and the same for `asyncio.gather(..., return_exceptions=True)`. It reads single lines, so it misses a call over several lines, a list of results that nobody reads, and `pool.map(check, items)` without a loop over what it returns.
+- **A failure in a thread pool, in most forms.** A pool keeps the exception in the result, and the test stays green, unless it asks for `.result()`. `suppressions.sh` refuses the plain form in `tests`: a line `pool.submit(check)` whose result nobody takes, if the name in front ends in `pool` or `executor` or is `ex`, and a line `asyncio.gather(check(), return_exceptions=True)`. A line `gather(*tasks, return_exceptions=True)` may pass, because it is the usual way to clean up. If a test of yours must drop a result, take it and look at it. The script knows no pool by another name, and it reads single lines, so it misses a call over several lines, a list of results that nobody reads, and `pool.map(check, items)` without a loop over what it returns.
 - **One side of a condition on one line.** `return everything if is_support else own` counts as covered when a test runs only one side. The coverage tool counts jumps between lines, and here is none. A rule against this form would stop ordinary code. Mutation testing finds the side that no test reaches ([SOP-12](07-sop-08-12-operate.md)).
 - **A Python script whose name does not end in `.py`, and whose first line does not say that it is one.** With a first line such as `#!/usr/bin/env python3`, `suppressions.sh` refuses it. Without, no tool of the gate reads it.
 - **A block copied within one file.** Pylint compares files with each other, not a file with itself.
@@ -365,10 +365,10 @@ refuse -nE 'def pytest_|pytest_plugins' -- 'tests/*.py' ':!*conftest.py'
 refuse -nE 'pytest_(pyfunc_call|runtest_)' -- '*.py' '*.pyi'
 refuse -nIE '^(<{7}|>{7})( |$)'
 # A failed assertion in a pool, or in a gather that returns its errors, stays in the result. A test that drops the result stays green
-refuse -nE '^ *(_ *= *)?([A-Za-z_][A-Za-z0-9_]*[.])+submit[(]([^()]|[(][^()]*[)])+[)]( *#.*)?$' -- 'tests/*.py'
-refuse -nE '^ *(_ *= *)?(await |asyncio[.]run[(])([A-Za-z_]+[.])*gather[(].*return_exceptions *= *True' -- 'tests/*.py'
+refuse -nE '^ *(_ *= *)?([A-Za-z_][A-Za-z0-9_]*[.])*([A-Za-z0-9_]*([Pp]ool|[Ee]xecutor)|ex)[.]submit[(]([^()]|[(][^()]*[)])+[)]( *#.*)?$' -- 'tests/*.py'
+refuse -nE '^ *(_ *= *)?(await |asyncio[.]run[(])([A-Za-z_]+[.])*gather[(][^*].*return_exceptions *= *True' -- 'tests/*.py'
 # The tools read a Python file by the end of its name. Only the first line of a file says what runs it
-scripts=$(git grep --untracked -nIE '^#!.*(python|uv +run)' -- ':!*.py')
+scripts=$(git grep --untracked -nIE '^#!.*[/ ](((python|pypy)[0-9.]*)( .*)?|uv +run( +-[^ ]*)*) *$' -- ':!*.py' ':!*.pyi')
 [ $? -le 1 ] || { echo "suppressions: git grep could not run" >&2; exit 2; }
 if printf '%s\n' "$scripts" | grep -E ':1:#!'; then
   echo "suppressions: a Python script whose name does not end in .py: no check reads it" >&2; status=1
@@ -476,12 +476,12 @@ description = "Passwords in examples"
 stopwords = ["password", "example", "changeme", "secret", "test"]
 
 # gitleaks knows a private key by its line with BEGIN. If a new key takes the place of an old one, that line does not change, and
-# the scan reads only changed lines. These are the first characters of the usual kinds: RSA in two forms, P-256, Ed25519, OpenSSH
+# the scan reads only changed lines. These are the first characters of the usual kinds: RSA in two forms, P-256 in two, Ed25519, OpenSSH
 [[rules]]
 id = "private-key-without-its-first-line"
 description = "The inside of a private key"
-regex = '''(?:MII[A-Za-z0-9+/]{2}[A-Za-z0-9+/]IBADANBgkqhkiG9w0BAQEFAAS|MII[A-Za-z0-9+/]{2}[A-Za-z0-9+/]IBAAKC|MIGHAgEAMBMGByqGSM49AgE|MC4CAQAwBQYDK2VwBCIEI|b3BlbnNzaC1rZXktdjE)[A-Za-z0-9+/=]{8,}'''
-keywords = ["mii", "migh", "mc4c", "b3blbn"]
+regex = '''(?:MII[A-Za-z0-9+/]{2}[A-Za-z0-9+/]IBADANBgkqhkiG9w0BAQEFAAS|MII[A-Za-z0-9+/]{2}[A-Za-z0-9+/]IBAAK[BC]|MIGHAgEAMBMGByqGSM49AgE|MHcCAQEEI|MC4CAQAwBQYDK2VwBCIEI|b3BlbnNzaC1rZXktdjE)[A-Za-z0-9+/=]{8,}'''
+keywords = ["mii", "migh", "mhcc", "mc4c", "b3blbn"]
 
 # In the piped text the scanner does not know the names of the files, so it stops this, which holds no secret
 [[allowlists]]
@@ -501,7 +501,7 @@ regexes = ['''^\s*\S+ v\S+ h1:[A-Za-z0-9+/]{43}=\s*$''']
 
 **The scan is a net with holes.** It looks for known patterns in added lines and in commit messages. It stops many ordinary slips, but a green result does not mean that no secret is there. Each time that somebody attacked it, they found another way through. Examples that we know, and that no check stops:
 
-- **A private key of a rare kind that replaces an older one in the same file.** The line `BEGIN PRIVATE KEY` has not changed, so the scanner does not see that a key follows. The second rule of our own knows the first characters of the usual kinds: RSA, P-256, Ed25519 and OpenSSH. It does not know the others, a key with a password, or one whose lines are indented or cut in another way.
+- **A private key of a rare kind that replaces an older one in the same file.** The line `BEGIN PRIVATE KEY` has not changed, so the scanner does not see that a key follows. The second rule of our own knows the first characters of the usual kinds: RSA, P-256, Ed25519 and OpenSSH. It does not know the others, a key with a password, or one whose lines are cut in another way.
 - **A key file in a binary format,** such as `.pfx` or `.p12`. The scanner has a rule for such names, but it does not look at binary files here.
 - **A secret that only a rule for its file type knows, in a file that `.gitattributes`, or an attributes file of your own, marks `-diff` or `binary`.** An example is a line `*.tf -diff`, and a short password in `main.tf`. Tokens with a known form are still found there.
 - **A changed value in a file that already existed,** if only the lines around it show that it is a secret, as in a Secret of Kubernetes.
