@@ -19,44 +19,50 @@ the next line that starts with `## `, also inside a code block.
 
 **What changes for you**
 
-- **A new question for the level “critical”:** could this change do harm that a revert does not take back? An easy undo never
-  lowers a level. [Start here](https://hniedner.github.io/ai-coding-guide/00-start-here/) has examples, and says what is not critical for this reason alone. More
-  changes will need two readers.
-- **Which review comes first:** [SOP-07](https://hniedner.github.io/ai-coding-guide/06-sop-07-review-and-merge/) has an order for waiting changes, a look back on the
-  day after the merge, and a rule for a critical change when you work alone. It says plainly what that rule does not replace.
-- **What nobody tried before a release:** [Templates](https://hniedner.github.io/ai-coding-guide/11-templates/) has a table of situations, such as a service that fails
-  or a full disk. SOP-08 uses it, and asks that each setup that you recommend has run with the real thing.
-- **Before another team takes over:** a short part in SOP-12, and five lessons from a large application that was handed over, in
-  [Evidence](https://hniedner.github.io/ai-coding-guide/12-evidence/).
-- **More that the gate refuses:** the plain form of a failed assertion in a thread pool that no test looks at, a Python script
-  whose first line says so and whose name does not end in `.py`, a test that returns its comparison instead of asserting it, `# yapf: disable`, a comment in a notebook that switches a check off, and `TYPE_CHECKING = True`. The linter now
-  also reads folders such as `_build`, and asks for an `__init__.py` in each folder of `src`.
-- **Coverage no longer passes over a function that starts with `...`.** The default of the tool left out the whole function, also
-  when code stood below that line. Such code needed no test, and the report said 100%.
-- **The secret scan finds a new private key between the old first and last line,** for seven usual kinds. It says so when the
-  scanner shows a version older than 8.29.
+- **A new question for the level “critical”:** could this change do harm that a revert does not take back? An easy undo
+  never lowers a level. [Start here](https://hniedner.github.io/ai-coding-guide/00-start-here/) has examples, and says
+  what is not critical for this reason alone. More changes will need two readers.
+- **Which review comes first:** [SOP-07](https://hniedner.github.io/ai-coding-guide/06-sop-07-review-and-merge/) has an
+  order for waiting changes, a look back on the day after the merge, and a rule for a critical change when you work alone.
+  It says plainly what that rule does not replace.
+- **What nobody tried before a release:** [Templates](https://hniedner.github.io/ai-coding-guide/11-templates/) has a
+  table of situations, such as a service that fails or a full disk. SOP-08 uses it, and asks that each setup that you
+  recommend has run with the real thing.
+- **Before another team takes over:** a short part in SOP-12, and five lessons from a large application that was handed
+  over, in [Evidence](https://hniedner.github.io/ai-coding-guide/12-evidence/).
+- **More that the gate refuses:** the plain form of a failed assertion in a thread pool that no test looks at, a Python
+  script whose first line says so and whose name does not end in `.py`, a test that returns its comparison instead of
+  asserting it, `# yapf: disable`, a comment in a notebook that switches a check off, and `TYPE_CHECKING = True`. The
+  linter now also reads folders such as `_build`, and asks for an `__init__.py` in each folder of `src`.
+- **Coverage no longer passes over a function that starts with `...`.** The default of the tool left out the whole
+  function, also when code stood below that line. Such code needed no test, and the report said 100%.
+- **The secret scan finds a new private key between the old first and last line,** for seven usual kinds. It says so when
+  the scanner shows a version older than 8.29.
 - **The guard notices a new branch:** `git switch -c x && git push` is no longer stopped on `main`, and a second push in
   the same line is looked at too.
-- **An old secret that is revoked** no longer needs to stop every release: Setup C2 says what the owner of the gate changes.
-- **The sample** refuses a search text of more than 200 characters, or with a zero byte in it. A new export over an old file keeps the mode of the old
-  one, but not its group. Before, it could open the file to more people.
+- **An old secret that is revoked** no longer needs to stop every release: Setup C2 says what the owner of the gate
+  changes.
+- **The sample** refuses a search text of more than 200 characters, or with a zero byte in it. A new export over an old
+  file keeps the mode of the old one, but not its group. Before, it could open the file to more people.
 
 **What you must do**
 
-- **If you use the guide only:** decide whether your team takes over the new question. Look again at the level of open issues.
-- **If you use the coverage tool from Setup A or the kit:** take over `exclude_lines` under `[tool.coverage.report]`. Then look
-  for functions that start with `...` and hold code: `git grep -nA1 '^ *\.\.\.' -- src`.
-- **On each machine that runs the gate:** install `shellcheck`. Without it, `actionlint` leaves out the scripts inside workflows
-  and does not say so. The pages did not name it before.
-- **If you copied the kit:** take over `scripts/gate/`, `scripts/prove.sh` and `.agents/guard.sh`, and in `pyproject.toml` the
-  line `exclude = []`, the line with `PytestReturnNotNoneWarning`, `"INP"` in `select` and the line that starts with `"!src/**"`. Keep the words that you added to
-  `scripts/gate/secrets.toml`. The faults in your `prove.sh` that start with `yours` are your own: keep them.
+- **If you use the guide only:** decide whether your team takes over the new question. Look again at the level of open
+  issues.
+- **If you use the coverage tool from Setup A or the kit:** take over `exclude_lines` under `[tool.coverage.report]`. Then
+  look for functions that start with `...` and hold code: `git grep -nA1 '^ *\.\.\.' -- src`.
+- **On each machine that runs the gate:** install `shellcheck`. Without it, `actionlint` leaves out the scripts inside
+  workflows and does not say so. The pages did not name it before.
+- **If you copied the kit:** take over `scripts/gate/`, `scripts/prove.sh` and `.agents/guard.sh`, and in `pyproject.toml`
+  the line `exclude = []`, the line with `PytestReturnNotNoneWarning`, `"INP"` in `select` and the line that starts with
+  `"!src/**"`. Keep the words that you added to `scripts/gate/secrets.toml`. The faults in your `prove.sh` that start with
+  `yours` are your own: keep them.
 - **If you use `save_csv` of the sample:** did an export replace a file that only you could read? Look at its permissions.
 
 **What is not proven**
 
-- No team has tried the new question or the order of reviews, and we found no study that tests them. In our own faults of a few
-  weeks we saw no case in which the question alone would clearly have raised the level.
+- No team has tried the new question or the order of reviews, and we found no study that tests them. In our own faults of
+  a few weeks we saw no case in which the question alone would clearly have raised the level.
 - One side of a condition on one line still counts as covered. No simple check finds it without stopping ordinary code.
 
 **Details**
