@@ -3,7 +3,7 @@
 # git grep exits 0 for a match, 1 for none and above 1 for its own error: a bare `!` would read an error as a pass.
 status=0
 refuse() {
-  git grep --untracked "$@"
+  git grep --color=never --untracked "$@"
   case $? in
     0) status=1 ;;
     1) ;;
@@ -23,7 +23,7 @@ refuse -nIE '^(<{7}|>{7})( |$)'
 refuse -nE '^ *(_ *= *)?([A-Za-z_][A-Za-z0-9_]*[.])*([A-Za-z0-9_]*([Pp]ool|[Ee]xecutor)|ex)[.]submit[(]([^()]|[(][^()]*[)])+[)]( *#.*)?$' -- 'tests/*.py'
 refuse -nE '^ *(_ *= *)?(await |asyncio[.]run[(])([A-Za-z_]+[.])*gather[(][^*].*return_exceptions *= *True' -- 'tests/*.py'
 # The tools read a Python file by the end of its name. Only the first line of a file says what runs it
-scripts=$(git grep --untracked -nIE '^#!.*[/ ](((python|pypy)[0-9.]*)( .*)?|uv +run( +-[^ ]*)*) *$' -- ':!*.py' ':!*.pyi')
+scripts=$(git grep --color=never --untracked -nIE '^#!.*[/ ](((python|pypy)[0-9.]*)( .*)?|uv +run( +-[^ ]*)*) *$' -- ':!*.py' ':!*.pyi')
 [ $? -le 1 ] || { echo "suppressions: git grep could not run" >&2; exit 2; }
 if printf '%s\n' "$scripts" | grep -E ':1:#!'; then
   echo "suppressions: a Python script whose name does not end in .py: no check reads it" >&2; status=1

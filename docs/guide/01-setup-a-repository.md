@@ -203,6 +203,7 @@ filterwarnings = [ # a call that is on its way out fails its test. The last line
     "error::pytest.PytestUnhandledThreadExceptionWarning",
     "error::pytest.PytestUnraisableExceptionWarning",
     "error:coroutine .* was never awaited:RuntimeWarning",
+    "error::pytest.PytestReturnNotNoneWarning", # a test that returns its comparison asserts nothing
 ]
 
 [tool.coverage.run]
@@ -237,7 +238,7 @@ uv add --dev ruff basedpyright pytest pytest-cov diff-cover import-linter deptry
 
 This finds only calls that a test runs, and only if the library warns. A call can still pass in another process, or in code that catches the error. A test can also switch the setting off for itself. The script in A4 refuses the usual ways to do that.
 
-The last three lines are for tests that fail where nobody looks. A failed assertion in a `threading.Thread`, or in a coroutine that is never awaited, otherwise leaves the test green. They do not see a failure in a thread pool: see “What the gate does not see” below.
+The next three lines are for tests that fail where nobody looks, and the last one is for a test that returns its comparison instead of asserting it. A failed assertion in a `threading.Thread`, or in a coroutine that is never awaited, otherwise leaves the test green. They do not see a failure in a thread pool: see “What the gate does not see” below.
 
 **Close the ways around the gate.** Two independent reviewers got bad code past our own gate, although it was green and every fault we had planted was caught. Each way in was a check that reported success without looking. Three short scripts close them.
 
@@ -323,6 +324,7 @@ exit "$status"
 
 - **A failure in a thread pool, in most forms.** A pool keeps the exception in the result, and the test stays green, unless it asks for `.result()`. `suppressions.sh` refuses the plain form in `tests`: a line `pool.submit(check)` whose result nobody takes, if the name in front ends in `pool` or `executor` or is `ex`, and a line `asyncio.gather(check(), return_exceptions=True)`. A line `gather(*tasks, return_exceptions=True)` may pass, because it is the usual way to clean up. If a test of yours must drop a result, take it and look at it. The script knows no pool by another name, and it reads single lines, so it misses a call over several lines, a list of results that nobody reads, and `pool.map(check, items)` without a loop over what it returns.
 - **One side of a condition on one line.** `return everything if is_support else own` counts as covered when a test runs only one side. The coverage tool counts jumps between lines, and here is none. A rule against this form would stop ordinary code. Mutation testing finds the side that no test reaches ([SOP-12](07-sop-08-12-operate.md)).
+- **A stub that somebody forgot.** A function in `src` whose body is only `...` counts as covered, and the type checker accepts it, also if it should return a value. If the stub is a check of permission, it lets everything through. Such a body is also ordinary, in a protocol for example, so no check refuses it.
 - **A Python script whose name does not end in `.py`, and whose first line does not say that it is one.** With a first line such as `#!/usr/bin/env python3`, `suppressions.sh` refuses it. Without, no tool of the gate reads it.
 - **A block copied within one file.** Pylint compares files with each other, not a file with itself.
 - **Unused code that has a test.** Its lines count as covered, and nothing asks whether other code calls it.
@@ -348,7 +350,7 @@ An agent under pressure to get a green result may silence a rule. Search for the
 # git grep exits 0 for a match, 1 for none and above 1 for its own error: a bare `!` would read an error as a pass.
 status=0
 refuse() {
-  git grep --untracked "$@"
+  git grep --color=never --untracked "$@"
   case $? in
     0) status=1 ;;
     1) ;;
@@ -368,7 +370,7 @@ refuse -nIE '^(<{7}|>{7})( |$)'
 refuse -nE '^ *(_ *= *)?([A-Za-z_][A-Za-z0-9_]*[.])*([A-Za-z0-9_]*([Pp]ool|[Ee]xecutor)|ex)[.]submit[(]([^()]|[(][^()]*[)])+[)]( *#.*)?$' -- 'tests/*.py'
 refuse -nE '^ *(_ *= *)?(await |asyncio[.]run[(])([A-Za-z_]+[.])*gather[(][^*].*return_exceptions *= *True' -- 'tests/*.py'
 # The tools read a Python file by the end of its name. Only the first line of a file says what runs it
-scripts=$(git grep --untracked -nIE '^#!.*[/ ](((python|pypy)[0-9.]*)( .*)?|uv +run( +-[^ ]*)*) *$' -- ':!*.py' ':!*.pyi')
+scripts=$(git grep --color=never --untracked -nIE '^#!.*[/ ](((python|pypy)[0-9.]*)( .*)?|uv +run( +-[^ ]*)*) *$' -- ':!*.py' ':!*.pyi')
 [ $? -le 1 ] || { echo "suppressions: git grep could not run" >&2; exit 2; }
 if printf '%s\n' "$scripts" | grep -E ':1:#!'; then
   echo "suppressions: a Python script whose name does not end in .py: no check reads it" >&2; status=1

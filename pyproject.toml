@@ -41,6 +41,7 @@ filterwarnings = [ # a call that is on its way out fails its test. The last line
     "error::pytest.PytestUnhandledThreadExceptionWarning",
     "error::pytest.PytestUnraisableExceptionWarning",
     "error:coroutine .* was never awaited:RuntimeWarning",
+    "error::pytest.PytestReturnNotNoneWarning", # a test that returns its comparison asserts nothing
 ]
 
 [tool.coverage.run]

@@ -172,7 +172,7 @@ Use this order for a large system: the gate and secret scan, then changed-line c
 
 ## C3. Prove the controls with planted faults
 
-**Make the proof a command, not a promise.** `make prove` clones the repository, plants one fault, runs the check and throws the clone away, once for each fault. Run it now and every quarter. After a change to the gate, CI runs it: now add the step that you left out in Setup A6. In the reference repository it plants 229 faults in three to ten minutes, and all are caught. All but two do not depend on the example: those about code are planted in a small sample that the script adds to its clones. So they still work when your own code takes its place. The two that are left are about the code itself: the permission check, and the import across a boundary.
+**Make the proof a command, not a promise.** `make prove` clones the repository, plants one fault, runs the check and throws the clone away, once for each fault. Run it now and every quarter. After a change to the gate, CI runs it: now add the step that you left out in Setup A6. In the reference repository it plants 230 faults in three to ten minutes, and all are caught. All but two do not depend on the example: those about code are planted in a small sample that the script adds to its clones. So they still work when your own code takes its place. The two that are left are about the code itself: the permission check, and the import across a boundary.
 
 A fault counts as caught only if the command fails **and** its output names the planted reason. Without the second half, any broken tool looks like a working control.
 
@@ -183,6 +183,7 @@ A fault counts as caught only if the command fails **and** its output names the 
 | Behaviour | Failing test skipped, or marked as expected to fail | `ran.sh` |
 | Behaviour | Test that never ran: in a file or class that pytest does not know, or left out by a hook. One case of a test, left out by a hook or a setting | `ran.sh` |
 | Behaviour | Tests that fail behind an exit code of success, or a report of an earlier run | `ran.sh` |
+| Behaviour | Test that returns its comparison instead of asserting it | Tests, with this warning as an error |
 | Behaviour | Test that fails in a `threading.Thread`, or in a coroutine that nobody awaits | Tests, with these warnings as errors |
 | Behaviour | Call of something that is announced for removal | Tests, with these warnings as errors |
 | Behaviour | Failure while an object is deleted | Tests, with this warning as an error |

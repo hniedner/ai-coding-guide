@@ -35,7 +35,7 @@ If you drop the guide by the steps below, you also delete the step that turns re
 
 ## What you need
 
-You need `uv`, `make`, `git`, `jq` and [gitleaks](https://github.com/gitleaks/gitleaks) 8.29 or later. CI uses 8.30.1. Run
+You need `uv`, `make`, `git`, `jq`, `shellcheck` and [gitleaks](https://github.com/gitleaks/gitleaks) 8.29 or later. CI uses 8.30.1. Run
 `gitleaks version`. The package of Ubuntu 24.04 is too old and shows no number, only "version is set by build process".
 With it the gate stays red, with the message `unknown command`.
 The code needs Python 3.12 or later. `uv` uses 3.13 (`.python-version`) and downloads it if it is missing.
@@ -64,7 +64,7 @@ packages, and removes the wait of seven days for new releases from `uv.lock`. If
 2. Commit a change, then `make gate BASE=HEAD~1` compares with the commit before it and runs every check. For several
    commits, name the one before the first. With nothing to compare, the secret scan answers "could not check" and fails:
    that is intended. `make audit` checks the packages.
-3. `make prove` plants 229 faults in throwaway clones, and requires the right check to catch each one (three to ten minutes).
+3. `make prove` plants 230 faults in throwaway clones, and requires the right check to catch each one (three to ten minutes).
    Forty-one more cases must pass: ordinary fixtures, hooks and plugins of tests, pools whose results a test reads, scripts of the shell, code only for the type checker, a public key, the tests on a computer without a
    locale, a change that leaves the gate alone, addresses whose password is only an example, a file `.env.example`, a new line below an old secret, a container image named by its digest,
    a checksum of a Go package, a word that makes the number of a commit look like a token, a history without a secret, an old token
