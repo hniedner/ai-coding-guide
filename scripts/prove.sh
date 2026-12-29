@@ -369,7 +369,7 @@ plant "old token on another branch" "leaks found: [1-9]" "git checkout -q -b oth
 allow "history without a secret" "scanned twice" "mkdir ../fresh; git -C ../fresh init -q; cp -R scripts ../fresh; git -C ../fresh add -A; git -C ../fresh commit -q -m first" "cd ../fresh && $history; exit 1"
 allow "old token that is found, but not shown" "found, not shown" "echo '$token' > old.txt; $old" "$history > ../shown 2>&1; grep -q 'leaks found: [1-9]' ../shown && ! grep -q '$token' ../shown && echo 'found, not shown'; exit 1"
 plant "scan of the whole history in a clone without it" "could not check" "git clone -q --depth 1 \"file://\$PWD\" short" "cd short && $history"
-plant "secret scan with nothing to scan" "could not check" "true" "bash scripts/gate/secrets.sh HEAD HEAD"
+plant "secret scan with nothing to scan" "could not check.*make static test" "true" "bash scripts/gate/secrets.sh HEAD HEAD"
 # Could not check
 plant "suppression search without git" "could not run" "true" "rm -rf .git; GIT_CEILING_DIRECTORIES=\$PWD/.. sh scripts/gate/suppressions.sh"
 # Packages
