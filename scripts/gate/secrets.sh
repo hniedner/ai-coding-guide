@@ -5,7 +5,12 @@
 # which some rules need. The rules are those of gitleaks and one more, in secrets.toml.
 set -euo pipefail
 found=0 options=(--config scripts/gate/secrets.toml --ignore-gitleaks-allow --redact --no-banner)
-if [ "$1" = --all ]; then commits=--all; options+=(--verbose); else commits="$1..$2"; fi # the whole history: say where
+# For the whole history, say where. Never print the text around a find: it can hold a second secret, not blanked out
+place='{{range .}}{{.RuleID}}: {{if .File}}{{.File}}, line {{.StartLine}}, commit {{.Commit}}{{else}}in a file or a commit message{{end}}
+{{end}}'
+if [ "$1" = --all ]; then
+  commits=--all; options+=(--report-format template --report-template /dev/fd/3 --report-path -)
+else commits="$1..$2"; fi
 if [ "$(git rev-parse --is-shallow-repository)" != false ]; then
   echo "secrets: this clone does not hold the whole history: could not check" >&2; exit 2
 fi
@@ -29,9 +34,9 @@ show=(--no-textconv --no-ext-diff --diff-merges=first-parent)
 # The numbers of commits go: beside some words the scanner takes one for a token. GitHub writes the line with Merge
 { printf '%040000d\n\n' 0; git log --patch --text -U0 --output-indicator-new=' ' "${show[@]}" "$commits" --; } |
   LC_ALL=C sed -e '/^-/d' -e '/^@@/d' -e 's/^commit .*/commit/' -e 's/^    Merge [0-9a-f]\{40\} into [0-9a-f]\{40\}$/    Merge/' |
-  gitleaks stdin "${options[@]}" || found=1
+  gitleaks stdin "${options[@]}" 3<<<"$place" || found=1
 # Without --no-renames, a file that only gets a new name would not be read, although its new type can have rules of its own
-report=$(gitleaks git --log-opts="${show[*]} --no-renames $commits" "${options[@]}" . 2>&1) || found=1
+report=$(gitleaks git --log-opts="${show[*]} --no-renames $commits" "${options[@]}" . 2>&1 3<<<"$place") || found=1
 printf '%s\n' "$report"
 case $report in *"stderr is not empty"*) # gitleaks then scans nothing, and exits with 0
   echo "secrets: git gave a warning, see above: could not check" >&2; exit 2 ;; esac

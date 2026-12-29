@@ -394,7 +394,12 @@ Scan the added lines **and the commit messages** of each change. Pipe the patch 
 # which some rules need. The rules are those of gitleaks and one more, in secrets.toml.
 set -euo pipefail
 found=0 options=(--config scripts/gate/secrets.toml --ignore-gitleaks-allow --redact --no-banner)
-if [ "$1" = --all ]; then commits=--all; options+=(--verbose); else commits="$1..$2"; fi # the whole history: say where
+# For the whole history, say where. Never print the text around a find: it can hold a second secret, not blanked out
+place='{{range .}}{{.RuleID}}: {{if .File}}{{.File}}, line {{.StartLine}}, commit {{.Commit}}{{else}}in a file or a commit message{{end}}
+{{end}}'
+if [ "$1" = --all ]; then
+  commits=--all; options+=(--report-format template --report-template /dev/fd/3 --report-path -)
+else commits="$1..$2"; fi
 if [ "$(git rev-parse --is-shallow-repository)" != false ]; then
   echo "secrets: this clone does not hold the whole history: could not check" >&2; exit 2
 fi
@@ -418,9 +423,9 @@ show=(--no-textconv --no-ext-diff --diff-merges=first-parent)
 # The numbers of commits go: beside some words the scanner takes one for a token. GitHub writes the line with Merge
 { printf '%040000d\n\n' 0; git log --patch --text -U0 --output-indicator-new=' ' "${show[@]}" "$commits" --; } |
   LC_ALL=C sed -e '/^-/d' -e '/^@@/d' -e 's/^commit .*/commit/' -e 's/^    Merge [0-9a-f]\{40\} into [0-9a-f]\{40\}$/    Merge/' |
-  gitleaks stdin "${options[@]}" || found=1
+  gitleaks stdin "${options[@]}" 3<<<"$place" || found=1
 # Without --no-renames, a file that only gets a new name would not be read, although its new type can have rules of its own
-report=$(gitleaks git --log-opts="${show[*]} --no-renames $commits" "${options[@]}" . 2>&1) || found=1
+report=$(gitleaks git --log-opts="${show[*]} --no-renames $commits" "${options[@]}" . 2>&1 3<<<"$place") || found=1
 printf '%s\n' "$report"
 case $report in *"stderr is not empty"*) # gitleaks then scans nothing, and exits with 0
   echo "secrets: git gave a warning, see above: could not check" >&2; exit 2 ;; esac
@@ -437,11 +442,12 @@ The scanner’s own rules miss a password in the address of a database, so the k
 useDefault = true
 
 # gitleaks has no rule for the most ordinary secret: a password in the address of a database.
-# It must look random, so that `user:password@localhost` in a page or a test is no finding. An entropy of 3 is about 8 different characters
+# The match ends right behind the @, so that a second address on the same line is a find of its own.
+# The password must look random, so that `user:password@localhost` in a page or a test is no finding. An entropy of 3 is about 8 different characters
 [[rules]]
 id = "password-in-an-address"
 description = "A password inside an address, such as a connection string"
-regex = '''[a-zA-Z][a-zA-Z0-9+.-]*://[^\s:/@'"`<>]*:([^\s/@'"`<>{}$(]{8,})@[^\s@]+'''
+regex = '''[a-zA-Z][a-zA-Z0-9+.-]*://[^\s:/@'"`<>]*:([^\s/@'"`<>{}$(]{8,})@(?:sha256:|[^\s@])'''
 secretGroup = 1
 entropy = 3
 keywords = ["://"]
@@ -461,7 +467,7 @@ regexTarget = "line"
 regexes = ['''^\s*\S+ v\S+ h1:[A-Za-z0-9+/]{43}=\s*$''']
 ```
 
-This rule passes over a password with up to eight characters or with few different ones, with a `/`, a `$`, an `@`, a quote or a bracket in it, or with one of the words in `stopwords`. Nor does it know an address without `://`, as Go writes it for MySQL, or one with `password=` behind the address, as Java writes it, or one with an `@` in the name of the user. No scanner finds every secret. When the gate finds a secret, it shows only how many. `bash scripts/gate/secrets.sh --all`, on your own machine, also shows where. If the rule stops an address that holds no secret, the gate owner adds a word of it to `stopwords`, with the reason. If one of the scanner’s own rules stops honest work, the gate owner adds a block like the last one of this file. It names the one rule, and fits as little else as possible.
+This rule passes over a password with up to eight characters or with few different ones, with a `/`, a `$`, an `@`, a quote or a bracket in it, or with one of the words in `stopwords`. Nor does it know an address without `://`, as Go writes it for MySQL, or one with `password=` behind the address, as Java writes it, or one with an `@` in the name of the user. No scanner finds every secret. When the gate finds a secret, it shows only how many. `bash scripts/gate/secrets.sh --all`, on your own machine, also shows the rule, the file, the line and the commit, but not the text of the line. If the rule stops an address that holds no secret, the gate owner adds a word of it to `stopwords`, with the reason. If one of the scanner’s own rules stops honest work, the gate owner adds a block like the last one of this file. It names the one rule, and fits as little else as possible.
 
 **The scan needs a full clone.** With a part of the history it answers “could not check”. In CI, set `fetch-depth: 0` (A6).
 
