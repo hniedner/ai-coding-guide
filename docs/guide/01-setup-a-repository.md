@@ -163,7 +163,7 @@ line-length = 100
 exclude = [] # by default it leaves out folders such as _build and venv, also when they are committed
 
 [tool.ruff.lint]
-select = ["E", "W", "F", "I", "UP", "B", "SIM", "S", "C90", "PL", "T20", "ARG", "INP"]
+select = ["E", "W", "F", "I", "UP", "B", "SIM", "S", "C90", "PL", "T20", "ARG", "INP", "PIE790"]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 5
@@ -213,13 +213,6 @@ source = ["records"]
 [tool.coverage.report]
 fail_under = 95
 show_missing = true
-# In place of the default, which leaves out a whole function if its body starts with `...`. Here only these are left out
-exclude_lines = [
-    '^ *((async )?def [^#\n]*|\)[^#\n]*): *\.\.\. *(#|$)', # a function on one line
-    '^ *"""[^"\n]+"""\n+ *\.\.\. *(#|$)', # the line `...` below a docstring, which may have several lines
-    '^[^"\n]*[^\s"(,=\[{]\n+ *"""\n+ *\.\.\. *(#|$)',
-    '^\s*if (typing\.)?TYPE_CHECKING:',
-]
 
 [tool.deptry]
 ignore = ["DEP002"] # a declared package that nobody uses is no fault here
@@ -333,7 +326,7 @@ exit "$status"
 - **One side of a condition on one line.** `return everything if is_support else own` counts as covered when a test runs only one side. The coverage tool counts jumps between lines, and here is none. A rule against this form would stop ordinary code. Mutation testing finds the side that no test reaches ([SOP-12](07-sop-08-12-operate.md)).
 - **A stub that somebody forgot.** A function in `src` whose body is only `...` counts as covered, and the type checker accepts it, also if it should return a value. If the stub is a check of permission, it lets everything through. Such a body is also ordinary, in a protocol for example, so no check refuses it.
 - **A Python script whose name does not end in `.py`, and whose first line does not say that it is one.** With a first line such as `#!/usr/bin/env python3`, `suppressions.sh` refuses it. Without, no tool of the gate reads it.
-- **A function without a body, such as `def size(self) -> int: ...`.** Coverage leaves it out, because a protocol needs it.
+- **A function that the coverage tool leaves out because of `...`.** By default it leaves out a whole function if its first line ends in a comment such as `# in short: ...`, or if a text in its decorator holds a line with nothing but `...`. If the body itself starts with `...` and code follows, the linter refuses it (`PIE790`).
 - **The code in a notebook.** The linter reads it, but nothing asks for a test.
 - **A block copied within one file.** Pylint compares files with each other, not a file with itself.
 - **Unused code that has a test.** Its lines count as covered, and nothing asks whether other code calls it.

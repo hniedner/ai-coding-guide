@@ -36,8 +36,9 @@ the next line that starts with `## `, also inside a code block.
   script whose first line says so and whose name does not end in `.py`, a test that returns its comparison instead of
   asserting it, `# yapf: disable`, a comment in a notebook that switches a check off, and `TYPE_CHECKING = True`. The
   linter now also reads folders such as `_build`, and asks for an `__init__.py` in each folder of `src`.
-- **Coverage no longer passes over a function that starts with `...`.** The default of the tool left out the whole
-  function, also when code stood below that line. Such code needed no test, and the report said 100%.
+- **Code below a forgotten `...` is refused.** The coverage tool leaves out a whole function if its body starts with `...`,
+  also when code stands below that line. Such code needed no test, and the report said 100%. The linter now stops it. In a
+  protocol or an abstract method `...` is allowed as before.
 - **The secret scan finds a new private key between the old first and last line,** for ten usual kinds. It says so when
   the scanner shows a version older than 8.29.
 - **The guard notices a new branch:** `git switch -c x && git push` is no longer stopped on `main`, and a second push in
@@ -51,8 +52,8 @@ the next line that starts with `## `, also inside a code block.
 
 - **If you use the guide only:** decide whether your team takes over the new question. Look again at the level of open
   issues.
-- **If you use the coverage tool from Setup A or the kit:** take over `exclude_lines` under `[tool.coverage.report]`. Then
-  look for functions that start with `...` and hold code: `git grep -nA1 '^ *\.\.\.' -- src`.
+- **If you took the settings from Setup A or the kit:** add `"PIE790"` to `select` in `pyproject.toml`, and run the linter
+  over your code. Where it names a `...`, look whether the code below has a test: the coverage report did not count it.
 - **On each machine that runs the gate:** install `shellcheck`. Without it, `actionlint` leaves out the scripts inside
   workflows and does not say so. The pages did not name it before.
 - **If you copied the kit:** take over `scripts/gate/`, `scripts/prove.sh` and `.agents/guard.sh`, and in `pyproject.toml`
@@ -69,7 +70,7 @@ the next line that starts with `## `, also inside a code block.
 
 **Details**
 
-- `make prove` plants 238 faults, 26 more than before, and has 44 good cases instead of 36.
+- `make prove` plants 236 faults, 24 more than before, and has 44 good cases instead of 36.
 
 ## 2026.12.5
 
