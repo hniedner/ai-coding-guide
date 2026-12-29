@@ -299,6 +299,21 @@ for file in .env docs/.env.local; do
   plant "file for secrets that is committed: $file" "hides it from the tools: $file" "echo 'DB_PASSWORD=x' > $file; git add -f $file" "$gate"
 done
 allow "example of a file for secrets" "gate is green" "echo 'DB_PASSWORD=' > .env.example" "git ls-files --error-unmatch .env.example && $gate && echo gate is green; exit 1"
+# A failed assertion that stays in an object nobody reads. The test below passes, although no part is 9
+unread="printf '%s\n' '' '' 'def check() -> None:' '    assert spread(7, 3)[0] == 9' '' '' 'def test_in_a_pool() -> None:' '    with ThreadPoolExecutor() as pool:' '        pool.submit(check)' >> $tests; swap $tests 'import sys' \$'import sys\nfrom concurrent.futures import ThreadPoolExecutor'"
+plant "failed assertion in a thread pool that nobody reads" "test_planted\.py:[0-9]+:.*pool\.submit" "$unread" "$gate"
+plant "failed assertions that nobody reads, in four spellings" "all four refused" "printf '%s\n' '    self.pool.submit(check, 1)' '    asyncio.run(asyncio.gather(check(), return_exceptions=True))' '    await gather(*jobs, return_exceptions = True)' '    _ = pool.submit(check)' > $hooks" \
+  "found=\$(sh scripts/gate/suppressions.sh) || [ \$(grep -c '^$hooks:' <<<\"\$found\") -ne 4 ] || echo all four refused; exit 1"
+allow "results of a pool that a test reads, and a form" "nothing refused" "printf '%s\n' '    jobs = [pool.submit(check, n) for n in (1, 2)]' '    done = await asyncio.gather(*jobs, return_exceptions=True)' '    form.submit()' '    assert pool.submit(check).result() == 3' '    pool.submit(check).result()' > $hooks" \
+  "sh scripts/gate/suppressions.sh && echo nothing refused; exit 1"
+plant "Python scripts whose names do not end in .py" "all three refused" "mkdir -p tools; printf '#!/usr/bin/env python3\nprint(1)\n' > tools/report; printf '#!/usr/bin/env -S uv run --script\nprint(1)\n' > tools/ü; printf '#! /usr/bin/python -I\nprint(1)\n' > tools/old.txt" \
+  "found=\$(sh scripts/gate/suppressions.sh) || [ \$(grep -c ':1:#!' <<<\"\$found\") -ne 3 ] || echo all three refused; exit 1"
+allow "script of the shell, and a page that shows one in Python" "nothing refused" "printf '#!/bin/sh\npython -V\n' > run; printf 'Text\n#!/usr/bin/env python3\n' > page.txt" "sh scripts/gate/suppressions.sh && echo nothing refused; exit 1"
+plant "formatter switched off by the comment of another one" "planted\.py:[0-9]+:.*yapf" "echo '# yapf: disable' >> $model" "$gate"
+plant "code that says it is only for the type checker, and runs" "planted\.py:[0-9]+:TYPE_CHECKING" "echo 'TYPE_CHECKING = True' >> $model" "$gate"
+allow "code that is only for the type checker" "nothing refused" "printf 'TYPE_CHECKING = False\nif TYPE_CHECKING:\n    import sqlite3\n' >> $model" "sh scripts/gate/suppressions.sh && echo nothing refused; exit 1"
+plant "security fault in a folder that the linter leaves out by default" "S602" "mkdir src/$package/_build; touch src/$package/_build/__init__.py; printf '\"\"\"Run.\"\"\"\n\nimport subprocess\n\n\ndef run(line: str) -> int:\n    \"\"\"Run.\"\"\"\n    return subprocess.call(line, shell=True)\n' > src/$package/_build/run.py" "make -k static"
+plant "module in a folder that import-linter does not see" "INP001" "mkdir src/$package/deep; printf '\"\"\"One.\"\"\"\n\nONE = 1\n' > src/$package/deep/one.py" "$gate"
 # Workflows
 plant "outside text run in a workflow" "template-injection|potentially untrusted" "swap .github/workflows/ci.yml 'run: uv sync --locked' 'run: echo \"\${{ github.event.pull_request.title }}\"'" "$gate"
 plant "action without a fixed version" "unpinned-uses" "swap .github/workflows/ci.yml 'actions/checkout@' 'actions/checkout@v7 # '" "$gate"
@@ -346,6 +361,13 @@ plant "secret that only a rule for its file type finds" "leaks found: [1-9]" "pr
 plant "password in the address of a database" "leaks found: [1-9]" "echo 'postgresql://app:${token:4:9}@db.example.com/records' > notes.md" "$secrets"
 allow "addresses with a password that is none" "scanned twice" "printf '%s\n' 'postgresql://user:mysecretpassword@localhost/db' 'postgresql://app:\${DB_PASSWORD}@db/app' 'postgres://postgres:postgres@db/app' 'postgresql://test_user:test_pass_123@localhost/db' 'postgresql://user:%(db_secret)s@localhost/db' > notes.md" "$secrets && exit 1"
 plant "secret found by the local gate too" "leaks found: [1-9]" "echo '$token' >> README.md" "$gate"
+# Only the lines between BEGIN and END change, so the scanner sees no key. The keys are invented: a real head, and then noise
+# Each head is written with a dash, so that the scan of this repository passes over it
+for head in MII-EvQIBADANBgkqhkiG9w0BAQEFAASC MII-EpAIBAAKCAQEA MIG-HAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0w MC4-CAQAwBQYDK2VwBCIEI b3B-lbnNzaC1rZXktdjEAAAAA; do
+  plant "private key put in the place of an old one: ${head:0:13}" "leaks found: [1-9]" "kind='PRIVATE ''KEY-----'; printf '%s\n' \"-----BEGIN \$kind\" old \"-----END \$kind\" > key.pem; git add -A; git commit -q -m old; git tag -f base; swap key.pem old '${head/-/}${token:4}'" "$secrets"
+done
+allow "public key and certificate" "scanned twice" "printf '%s\n' '-----BEGIN PUBLIC KEY-----' 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAu1SU1LfVLPHCozMxH2Mo' '-----END PUBLIC KEY-----' '-----BEGIN CERTIFICATE-----' 'MIIDXTCCAkWgAwIBAgIJAJC1HiIAZAiIMA0GCSqGSIb3DQEBCwUAMEUxCzAJBgNV' '-----END CERTIFICATE-----' > public.pem" "$secrets; exit 1"
+plant "scanner that is too old for the rules" "8\.29 or later" "mkdir bin; printf '#!/bin/sh\necho 8.16.0\n' > bin/gitleaks; chmod +x bin/gitleaks" "PATH=\$PWD/bin:\$PATH $secrets"
 # What git log prints depends on the settings of git, on attributes and on the kind of commit
 plant "token in the text of a commit message, with a short log format" "leaks found: [1-9]" "git config format.pretty oneline; git commit -q --allow-empty -m title -m 'use $token'" "$secrets"
 plant "token in a commit message, with another encoding of the log" "leaks found: [1-9]" "git config i18n.logOutputEncoding UTF-16; git commit -q --allow-empty -m 'use $token'" "$secrets"
@@ -467,6 +489,9 @@ plant "push of an agent from another folder, which is on main" "all 1 as expecte
 allow "push of an agent from another folder, which is on a branch" "all 1 as expected" "git checkout -q -B main; git worktree add -q -b aside '$work/aside'" "printf 'git -C $work/aside push\\0' > here; guarded 0 here; exit 1"
 plant "push of an agent on main, after a look into another folder" "all 1 as expected" "git checkout -q -B main; git worktree add -q -b beside '$work/beside'" "printf 'git -C $work/beside status && git push\\0' > here; guarded 2 here; exit 1"
 plant "push of an agent that goes to main first" "all 2 as expected" "git checkout -q -B side" "printf '%s\\0' 'git checkout main && git merge x && git push' 'git switch main; git push origin HEAD' > here; guarded 2 here; exit 1"
+plant "second push of an agent in one line, which is on main" "all 2 as expected" "git checkout -q -B main; git worktree add -q -b second '$work/second'" "printf '%s\\0' 'git -C $work/second push && git push' 'git switch -c x; git switch main; git push' > here; guarded 2 here; exit 1"
+allow "push of an agent that leaves main for a new branch first" "all 3 as expected" "git checkout -q -B main" "printf '%s\\0' 'git switch main && git pull && git switch -c x && git push -u origin HEAD' 'git checkout -b x; git push' 'git checkout main && git checkout -B x origin/main && git push' > here; guarded 0 here; exit 1"
+plant "push of an agent on main that did not leave it" "all 3 as expected" "git checkout -q -B main" "printf '%s\\0' 'git checkout README.md && git push' 'git switch -c main && git push' 'git -C ../other switch -c x; git push' > here; guarded 2 here; exit 1"
 # A tool may give up on a slow hook and run the command. This took 8 seconds and more
 allow "long message of an agent, read in time" "let through in time" "true" "SECONDS=0; python -c 'import json; print(json.dumps({\"tool_input\": {\"command\": \"git commit -m \\\"\" + \"a word \" * 15000 + \"\\\"\"}}))' | .agents/guard.sh && [ \$SECONDS -lt 5 ] && { echo let through in time; exit 1; }"
 for input in '' '{"tool_input":{"cmd":"ls"}}'; do # the second is another tool's form: the command would go unread
