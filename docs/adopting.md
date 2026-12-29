@@ -27,8 +27,8 @@ green, if you [put your own code in](#put-your-own-code-in) by all its steps. Th
   says. In a private copy this may not be enough: see the end of that section.
 - If you will never publish a website with it, delete `release.yml`. In `scripts/prove.sh` delete the cases that read
   it: "releases that cannot be read, in publish" and the loop with the case "refusal in publish that can be switched
-  off". Change `for where in check publish` to `for where in check`. `make prove` then has fewer cases than this page
-  says. No tag creates a GitHub Release any more, so skip the choice of Pages and the two sections on the release below.
+  off". Change `for where in check publish` to `for where in check`, and take `"release check"` out of the line
+  `for job in`. `make prove` then has fewer cases than this page says. No tag creates a GitHub Release any more, so skip the choice of Pages and the two sections on the release below.
   Only step 1 of [Release](#release) still holds, when you set a version: `make prove` needs its section in the changelog.
 
 If you drop the guide by the steps below, you also delete the step that turns red.
@@ -36,7 +36,8 @@ If you drop the guide by the steps below, you also delete the step that turns re
 ## What you need
 
 You need `uv`, `make`, `git`, `jq` and [gitleaks](https://github.com/gitleaks/gitleaks) 8.29 or later. CI uses 8.30.1. Run
-`gitleaks version`: the package of Ubuntu 24.04 is too old, and with it the gate stays red.
+`gitleaks version`. The package of Ubuntu 24.04 is too old and shows no number, only "version is set by build process".
+With it the gate stays red, with the message `unknown command`.
 The code needs Python 3.12 or later. `uv` uses 3.13 (`.python-version`) and downloads it if it is missing.
 
 Run `uv --version` first. It must say 0.11.32 or later, up to 0.14. If it says anything else, install one that fits:

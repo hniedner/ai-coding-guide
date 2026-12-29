@@ -68,6 +68,8 @@ in.
 **If you copied the kit, also:**
 
 - Set `required-version` in `pyproject.toml` to `>=0.11.32,<0.15`, and look whether your bot for updates runs again.
+- Take over the new lines of `.gitignore` too, with `cases.txt` and the folders under `.github`, and keep your own lines.
+  Without them `make prove` does not turn green.
 - Take over `scripts/gate/`, `scripts/prove.sh`, the `Makefile` and the function `pytest_itemcollected` in
   `tests/conftest.py`. Without that function the new `ran.sh` answers “could not check”. The new check of imports needs the
   package `deptry` and its settings in `pyproject.toml`. The faults in your `prove.sh` that start with `yours` are your own:
