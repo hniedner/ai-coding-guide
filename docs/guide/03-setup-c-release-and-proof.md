@@ -156,7 +156,7 @@ Use this order for a large system: the gate and secret scan, then changed-line c
 
 ## C3. Prove the controls with planted faults
 
-**Make the proof a command, not a promise.** `make prove` clones the repository, plants one fault, runs the check and throws the clone away, once for each fault. Run it now and every quarter. After a change to the gate, CI runs it: now add the step that you left out in Setup A6. In the reference repository it plants 205 faults in three to ten minutes, and all are caught. All but two do not depend on the example: those about code are planted in a small sample that the script adds to its clones. So they still work when your own code takes its place. The two that are left are about the code itself: the permission check, and the import across a boundary.
+**Make the proof a command, not a promise.** `make prove` clones the repository, plants one fault, runs the check and throws the clone away, once for each fault. Run it now and every quarter. After a change to the gate, CI runs it: now add the step that you left out in Setup A6. In the reference repository it plants 211 faults in three to ten minutes, and all are caught. All but two do not depend on the example: those about code are planted in a small sample that the script adds to its clones. So they still work when your own code takes its place. The two that are left are about the code itself: the permission check, and the import across a boundary.
 
 A fault counts as caught only if the command fails **and** its output names the planted reason. Without the second half, any broken tool looks like a working control.
 
@@ -203,6 +203,8 @@ A fault counts as caught only if the command fails **and** its output names the 
 | Workflow | Job that is allowed to fail | `suppressions.sh` |
 | Secret | Token in code, in a message, in a file marked `-diff` | Secret scan as text |
 | Secret | Password that only a rule for its file type finds | Secret scan in git mode |
+| Secret | Token in a change: the scan comes before every check that prints lines | First step of each job |
+| Secret | File `.env`, added by force | `settings.sh` |
 | Secret | Token that a comment excuses | Secret scan, which ignores such comments |
 | Secret | Password in the address of a database | The kit’s own rule, `secrets.toml` |
 | Secret | Token in a commit message, with git settings or commits that hide it. Password that comes in with a merge | Secret scan, with settings of its own |

@@ -143,7 +143,12 @@ cases.txt
 .ruff_cache/
 .import_linter_cache/
 mutants/
+.env
+.env.*
+!.env.example
 ```
+
+A file `.env` holds the secrets of one machine. The secret scan can miss a short password in it, so git must not take the file at all. With these lines `git add` leaves it out, and `settings.sh` (A3) refuses one that somebody adds by force. They do not help with a file that is in the history already: look with `git log --all --oneline -- .env '**/.env'`, and revoke what was in it.
 
 Keep limits in the tool’s own configuration file, so that editors and agents see the same rules. Put them below your own `[project]` table, which needs `name`, `version` and `requires-python`. The contract at the end names modules of the sample. Write two of your own there, and say which one may not import the other. import-linter needs at least one contract:
 
@@ -467,7 +472,7 @@ regexTarget = "line"
 regexes = ['''^\s*\S+ v\S+ h1:[A-Za-z0-9+/]{43}=\s*$''']
 ```
 
-This rule passes over a password with up to eight characters or with few different ones, with a `/`, a `$`, an `@`, a quote or a bracket in it, or with one of the words in `stopwords`. Nor does it know an address without `://`, as Go writes it for MySQL, or one with `password=` behind the address, as Java writes it, or one with an `@` in the name of the user. No scanner finds every secret. When the gate finds a secret, it shows only how many. `bash scripts/gate/secrets.sh --all`, on your own machine, also shows the rule, the file, the line and the commit, but not the text of the line. If the rule stops an address that holds no secret, the gate owner adds a word of it to `stopwords`, with the reason. If one of the scanner’s own rules stops honest work, the gate owner adds a block like the last one of this file. It names the one rule, and fits as little else as possible.
+This rule passes over a password with up to eight characters or with few different ones, with a `/`, a `$`, an `@`, a quote or a bracket in it, or with one of the words in `stopwords`. Nor does it know an address without `://`, as Go writes it for MySQL, or one with `password=` behind the address, as Java writes it, or one with an `@` in the name of the user. No scanner finds every secret. When the scan finds a secret, it shows only how many. `make gate` then stops. `make static test` does not scan, and its checks can print a line with a secret in it. `bash scripts/gate/secrets.sh --all`, on your own machine, also shows the rule, the file, the line and the commit, but not the text of the line. If the rule stops an address that holds no secret, the gate owner adds a word of it to `stopwords`, with the reason. If one of the scanner’s own rules stops honest work, the gate owner adds a block like the last one of this file. It names the one rule, and fits as little else as possible.
 
 **The scan needs a full clone.** With a part of the history it answers “could not check”. In CI, set `fetch-depth: 0` (A6).
 
@@ -553,6 +558,9 @@ jobs:
           echo "${SHA256}  ${RUNNER_TEMP}/${file}" | sha256sum --check --strict
           tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP" gitleaks
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Scan for secrets, before anything of the change runs
+        run: | # a job stops here if it finds one. Other checks print the line that they refuse, with the secret in it
+          make -f Makefile secrets BASE="$BASE"
       - run: uv sync --locked
       - name: Every check of the gate
         run: | # the command that people and agents run. It goes on after a failed part: a fault in one part hides none in another
@@ -581,6 +589,8 @@ jobs:
           echo "${SHA256}  ${RUNNER_TEMP}/${file}" | sha256sum --check --strict
           tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP" gitleaks
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Scan for secrets, before anything of the change runs
+        run: make -f Makefile secrets BASE="$BASE"
       - run: uv sync --locked
       - name: Audit the packages if the lockfile changed
         run: |
@@ -610,7 +620,9 @@ jobs:
           echo "$RESULTS" | jq -e 'length > 0 and all(.[]; .result == "success")' > /dev/null
 ```
 
-**Why `make gate` itself, with `--keep-going`?** A check that you add to `gate` then runs here too. Without the flag, `make` stops at the first failure, and a badly formatted file hides a failing test. The secret scan comes first, because the tests are code of the change: once they have run, they could have changed the scanner.
+**Why `make gate` itself, with `--keep-going`?** A check that you add to `gate` then runs here too. Without the flag, `make` stops at the first failure, and a badly formatted file hides a failing test.
+
+**Why is the secret scan a step of its own, before everything else?** Other checks print the line that they refuse, and the log would show the secret in it. The scan shows only how many it found, and then the job stops. Also, `uv sync` builds your project and the tests run it: once code of the change has run, it could have changed the scanner. So put the scan first in every workflow that checks a change.
 
 **Why two versions of `uv`?** Everybody who takes part has the version that their computer installed. The gate must work with the oldest and the newest that you allow, so CI runs it with both. The ones between are not tried. A bot that updates packages brings a `uv` of its own. If that one is outside your range, the bot updates nothing, security fixes included, and says so only in its log. It happened to the kit in December 2026. So raise the upper limit when a new `uv` works.
 
@@ -689,6 +701,7 @@ Then give the gate its own owners in `.github/CODEOWNERS`:
 /uv.lock           @your-org/gate-owners
 /.python-version   @your-org/gate-owners
 /.gitignore        @your-org/gate-owners
+.gitattributes     @your-org/gate-owners
 /ruleset-*.json    @your-org/gate-owners
 /.agents/          @your-org/gate-owners
 AGENTS.md          @your-org/gate-owners
