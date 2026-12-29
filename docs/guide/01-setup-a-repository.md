@@ -398,7 +398,7 @@ if [ "$(git rev-parse --is-shallow-repository)" != false ]; then
 fi
 count=$(git rev-list --count "$commits" --)
 if [ "$count" -eq 0 ]; then
-  echo "secrets: no commit in $commits: could not check" >&2; exit 2
+  echo "secrets: no commit in $commits: could not check. Commit a change first. Without one, run: make static test" >&2; exit 2
 fi
 for file in .gitleaksignore .gitleaks.toml; do
   if [ -e "$file" ]; then echo "secrets: $file is not allowed: it can empty the rules" >&2; exit 1; fi

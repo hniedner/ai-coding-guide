@@ -13,9 +13,10 @@ beyond them the agent asks first, as `AGENTS.md` says.
    JSON object from standard input, with the command in `tool_input.command`. Exit code 2 means "do not run it", and
    standard error says why. The guard also answers 2 if it cannot read its input or finds no command there. If your tool
    hands over something else, or wants another answer, put a small script in between. It must refuse whenever the guard
-   ends with anything but 0. The way in which you write the name of the event can decide which fields the hook gets. If
-   you copy the file by hand, run `chmod +x` on it. It needs `jq`. If no hook of your tool can stop a command, write
-   down "guard unavailable" (Setup B2 in the guide).
+   ends with anything but 0. In some tools the spelling of the event, such as `PreToolUse` or `preToolUse`, decides
+   which fields the hook gets: if the guard refuses even `git status`, look there first. If you copy the file by hand,
+   run `chmod +x` on it. It needs `jq`. If no hook of your tool can stop a command, write down "guard unavailable"
+   (Setup B2 in the guide).
 2. **Deny reading secrets:** `.env`, `.env.*`, `~/.ssh` and `~/.aws`. This must hold for shell commands too, not only for
    the tool's own way to read a file.
 3. **Switch the sandbox on:** writing only in the working copy, no network by default, and a question before anything
