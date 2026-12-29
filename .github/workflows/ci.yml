@@ -22,6 +22,10 @@ env:
 
 jobs:
   checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        uv: [lowest, highest] # the oldest and the newest version of uv that pyproject.toml allows
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -32,6 +36,8 @@ jobs:
           fetch-depth: 0 # the changed-line check and the secret scan need the history
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          resolution-strategy: ${{ matrix.uv }}
       - name: Install the pinned scanner
         env:
           VERSION: 8.30.1

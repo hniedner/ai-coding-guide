@@ -34,7 +34,7 @@ can do more and more of the first. The second must stay with people, because who
 ## Try it
 
 You need `git`, `make`, `jq`, [gitleaks](https://github.com/gitleaks/gitleaks) and [uv](https://docs.astral.sh/uv/), version
-0.11.32 or a later 0.11 release ([another version?](docs/adopting.md#what-you-need)).
+0.11.32 or later, up to 0.14 ([another version?](docs/adopting.md#what-you-need)).
 
 ```bash
 git clone https://github.com/hniedner/ai-coding-guide.git && cd ai-coding-guide

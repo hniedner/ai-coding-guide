@@ -4,7 +4,7 @@ Records: teams search and export the records they may read. Python 3.12+, SQLite
 
 ## Commands
 - `make gate`: every check, stopping at the first failure. Run it before each hand-over.
-- `make static test`: the same without a commit to compare. `make audit`: known faults in packages.
+- `make static test`: without the secret scan and the coverage of changed lines, so it needs no commit. `make audit`: known faults in packages.
 - One test: `uv run --frozen pytest -q tests/test_export.py -k cap`.
 
 ## Boundaries

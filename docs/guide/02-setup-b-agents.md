@@ -35,7 +35,7 @@ These settings catch honest mistakes early. Every coding tool has its own names 
 4. **Let the ordinary commands run without a question:** `make gate`, `make static`, `make test`, `git status`, `git diff` and `git log`. A person who is asked about everything stops reading. Allow the `make` commands only for projects that you trust: they run that project’s own `Makefile`.
 5. **Give reviewers a fresh context and no tool that writes** (B4).
 
-If your tool lacks one of them, B1 must cover it.
+If your tool lacks one of them, B1 must cover it. If its hook wants another answer than exit code 2, put a small script in between, which refuses whenever the guard ends with anything but 0.
 
 **Write down what your tool cannot do.** The same product may run a hook on your computer and not in its cloud, so look it up for each way in which you use it. If no hook can stop a shell command there, write “guard unavailable” into the list of what is connected (B6), and do not count the guard as a control. The proofs of B1 and the branch rule (A7) must then hold without it.
 
@@ -43,7 +43,7 @@ If your tool lacks one of them, B1 must cover it.
 
 **Commit what belongs to the project, and keep what belongs to a tool on each machine.** The kit holds the guard, the reviewer briefs and these five points in `.agents/`. The folders of the tools are in `.gitignore`. The price: a fresh clone or a new worktree has nothing switched on.
 
-**Set the guard and the rules once for all your projects, in your home folder,** the `make` commands of point 4 excepted, for two reasons. They then cover every clone and worktree. And settings inside the working copy lie where the agent may write: it can switch off its own guard, and because git ignores the file, no pull request shows it. A sandbox that writes only in the working copy does not reach your home folder. Check whether your tool lets settings in a project override yours. Do not let a hook for all projects run a file of whatever project is open: a stranger’s repository could then run its script with your rights. If other projects of yours allow what this guard refuses, such as a push to `main`, put a small script of your own in front of it. It skips the guard only for the repositories that you list, and runs it in every other case, also when it cannot tell. A command that goes into another repository, with `cd` or `git -C`, is judged by the one that the session is in.
+**Set the guard and the rules once for all your projects, in your home folder,** for two reasons. They then cover every clone and worktree. And settings inside the working copy lie where the agent may write: it can switch off its own guard, and because git ignores the file, no pull request shows it. A sandbox that writes only in the working copy does not reach your home folder. Check whether your tool lets settings in a project override yours. Two things do not belong there: the `make` commands of point 4, because you trust them for each project, and the two variables for `make gate` (point 3), because they name one working copy. Do not let a hook for all projects run a file of whatever project is open: a stranger’s repository could then run its script with your rights. If other projects of yours allow what this guard refuses, such as a push to `main`, put a small script of your own in front of it. It skips the guard only for the repositories that you list, and runs it in every other case, also when it cannot tell. A command that goes into another repository, with `cd` or `git -C`, is judged by the one that the session is in.
 
 The guard gets one JSON object on standard input, with the command in `tool_input.command`. Exit code 2 means that the command must not run, and standard error tells the agent why. The guard also returns 2 when it cannot read its input, or finds no command there. If your tool hands over something else, put a small script in between. What your tool does when the guard cannot start, or ends with another code, is the tool’s choice, and it may be to carry on.
 
@@ -115,7 +115,7 @@ Records: teams search and export the records they may read. Python 3.12+, SQLite
 
 ## Commands
 - `make gate`: every check, stopping at the first failure. Run it before each hand-over.
-- `make static test`: the same without a commit to compare. `make audit`: known faults in packages.
+- `make static test`: without the secret scan and the coverage of changed lines, so it needs no commit. `make audit`: known faults in packages.
 - One test: `uv run --frozen pytest -q tests/test_export.py -k cap`
 
 ## Boundaries

@@ -2,7 +2,7 @@
 
 **At the end of this part, one command runs every check, and your code host refuses a merge while it is red.** How firmly it refuses depends on your plan and on who shares an account (A7). For a new project, settle the foundations first. Then work through A1 to A8 in order. The examples use Python and GitHub. The tables show where to swap in your own stack.
 
-**You need:** administrator rights on the repository, a CI service, and two people who will own the gate. One owner alone could never merge a change to it. For the Python example, each machine also needs `git`, `make`, [gitleaks](https://github.com/gitleaks/gitleaks) and [uv](https://docs.astral.sh/uv/) 0.11.32 or a later 0.11 release.
+**You need:** administrator rights on the repository, a CI service, and two people who will own the gate. One owner alone could never merge a change to it. For the Python example, each machine also needs `git`, `make`, [gitleaks](https://github.com/gitleaks/gitleaks) and [uv](https://docs.astral.sh/uv/) 0.11.32 or later, up to 0.14.
 
 ## Before you start a new project
 
@@ -149,7 +149,7 @@ Keep limits in the tool’s own configuration file, so that editors and agents s
 ```toml
 # pyproject.toml, the settings of the tools. Replace `records` with the name of your package
 [tool.uv]
-required-version = ">=0.11.32,<0.12"
+required-version = ">=0.11.32,<0.15" # CI runs the gate with the oldest and the newest of these
 exclude-newer = "7 days" # no younger release. An error here: uv is too old. Do NOT run `uv lock`, install a uv that fits the line above
 
 [tool.ruff]
@@ -517,6 +517,10 @@ env:
 
 jobs:
   checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        uv: [lowest, highest] # the oldest and the newest version of uv that pyproject.toml allows
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -527,6 +531,8 @@ jobs:
           fetch-depth: 0 # the changed-line check and the secret scan need the history
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          resolution-strategy: ${{ matrix.uv }}
       - name: Install the pinned scanner
         env:
           VERSION: 8.30.1
@@ -596,6 +602,8 @@ jobs:
 ```
 
 **Why `make gate` itself, with `--keep-going`?** A check that you add to `gate` then runs here too. Without the flag, `make` stops at the first failure, and a badly formatted file hides a failing test. The secret scan comes first, because the tests are code of the change: once they have run, they could have changed the scanner.
+
+**Why two versions of `uv`?** Everybody who takes part has the version that their computer installed. The gate must work with the oldest and the newest that you allow, so CI runs it with both. The ones between are not tried.
 
 **Why prove the gate again?** Somebody can take a check out of the `Makefile`, and the gate stays green. The planted faults of Setup C3 notice it, so CI plants them when a file of the gate changes. Until you have them, leave this step out. It has a job of its own, so that it reports also when the gate is red. The list of these files is the gate section of `CODEOWNERS` (A7), as it was before the change. This does not replace the gate owner: a pull request that weakens the gate and its proof together can be green, and a new check without a planted fault is unproven.
 

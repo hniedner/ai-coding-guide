@@ -19,6 +19,11 @@ CLAUDE.local.md
 .cursorrules
 .gemini
 GEMINI.md
-.github/copilot-instructions.md
+.github/copilot*
+.github/hooks
+.github/agents
+.github/skills
+.github/prompts
+.github/instructions
 .opencode
 .pi

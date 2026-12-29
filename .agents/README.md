@@ -12,15 +12,17 @@ beyond them the agent asks first, as `AGENTS.md` says.
 1. **Run the guard before every shell command.** Tools that can do this call it a hook. [guard.sh](guard.sh) reads one
    JSON object from standard input, with the command in `tool_input.command`. Exit code 2 means "do not run it", and
    standard error says why. The guard also answers 2 if it cannot read its input or finds no command there. If your tool
-   hands over something else, put a small script in between. If you copy the file by hand, run `chmod +x` on it. It needs
-   `jq`. If no hook of your tool can stop a command, write down "guard unavailable" (Setup B2 in the guide).
+   hands over something else, or wants another answer, put a small script in between. It must refuse whenever the guard
+   ends with anything but 0. The way in which you write the name of the event can decide which fields the hook gets. If
+   you copy the file by hand, run `chmod +x` on it. It needs `jq`. If no hook of your tool can stop a command, write
+   down "guard unavailable" (Setup B2 in the guide).
 2. **Deny reading secrets:** `.env`, `.env.*`, `~/.ssh` and `~/.aws`. This must hold for shell commands too, not only for
    the tool's own way to read a file.
 3. **Switch the sandbox on:** writing only in the working copy, no network by default, and a question before anything
    leaves it, or a refusal when nobody is there to answer.
 4. **Let the ordinary commands run without a question:** `make gate`, `make static`, `make test`, `git status`,
    `git diff` and `git log`. Allow the `make` commands only for projects that you trust: they run that project's own
-   `Makefile`.
+   `Makefile`. If your settings cannot allow single commands, allow them when the tool asks, for the session only.
 5. **Give reviewers a fresh context and no tool that writes:** a subagent, or a new read-only session. Hand it one of the
    [briefs](briefs/). A brief says "read-only", but only the setting of your tool enforces it.
 
@@ -28,7 +30,7 @@ beyond them the agent asks first, as `AGENTS.md` says.
 temporary files outside the working copy. The sandbox refuses both. Without the first setting the gate fails. Without
 the second, the tests may leave a folder `pytest-of-...` in the working copy, and `make prove` then refuses to start. So
 install the packages first, outside the sandbox, and make the folder for the temporary files. Run both commands in the
-folder of the project:
+folder of the project. `uv` must be 0.11.32 or later, up to 0.14 ([another version?](../docs/adopting.md#what-you-need)):
 
 ```bash
 uv sync --locked
