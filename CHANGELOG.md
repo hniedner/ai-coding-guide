@@ -22,6 +22,8 @@ the next line that starts with `## `, also inside a code block.
 - **A new question for the level “critical”:** could this change do harm that a revert does not take back? An easy undo
   never lowers a level. [Start here](https://hniedner.github.io/ai-coding-guide/00-start-here/) has examples, and says
   what is not critical for this reason alone. More changes will need two readers.
+- **A change of a published interface that others already use is critical,** also in the table of Start here. Before, only SOP-11
+  said so. Something new that changes nothing for them is standard.
 - **Which review comes first:** [SOP-07](https://hniedner.github.io/ai-coding-guide/06-sop-07-review-and-merge/) has an
   order for waiting changes, a look back on the day after the merge, and a rule for a critical change when you work alone.
   It says plainly what that rule does not replace.
@@ -67,7 +69,7 @@ the next line that starts with `## `, also inside a code block.
 
 **Details**
 
-- `make prove` plants 232 faults, 20 more than before, and has 43 good cases instead of 36.
+- `make prove` plants 232 faults, 20 more than before, and has 44 good cases instead of 36.
 
 ## 2026.12.5
 

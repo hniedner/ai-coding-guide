@@ -392,6 +392,11 @@ plant "commit message that makes the log look like an archive" "leaks found: [1-
 plant "each of 60 private keys in commit messages" "leaks found: 60" "python -c 'import base64, random; r = random.Random(1); kind = \"PRIVATE \" + \"KEY-----\"; print(\"\\n\".join([\"-----BEGIN \" + kind, *(base64.b64encode(r.randbytes(48)).decode() for _ in range(26)), \"-----END \" + kind]))' > ../key; for n in \$(seq 60); do { printf '%0*d\n\n' \$((n * 37)) 0; cat ../key; } > ../message; git commit -q --allow-empty -F ../message; done" "$secrets"
 plant "secret in a file that only gets another name" "leaks found: [1-9]" "printf 'administrator_login_password = \"xk29dkqz\"\n' > main.tf.example; git add -A; git commit -q -m old; git tag -f base; git mv main.tf.example main.tf" "$secrets"
 plant "token in a file that git shows through a converter" "leaks found: [1-9]" "echo '*.txt diff=x' > .gitattributes; git config diff.x.textconv 'echo nothing #'; echo '$token' > data.txt" "$secrets"
+# Setup C2, for an old secret that is revoked. An id right behind `secrets BASE=` would itself look like a secret
+allow "release scan that starts at a later commit" "scanned twice" "python -c 'import pathlib, re, sys
+f = pathlib.Path(\".github/workflows/release.yml\"); t = f.read_text(encoding=\"utf-8\")
+n = re.sub(r\"make (.*)BASE=.*max-parents.*\", lambda m: f\"start={sys.argv[1]} # an old token, revoked\\n          make {m[1]}BASE=\\\"\$start\\\"\", t)
+f.write_text(n, encoding=\"utf-8\"); sys.exit(n == t)' \$(printf x | git hash-object --stdin)" "$gate; exit 1"
 plant "secret scan of two commits in a clone without the whole history" "could not check" "git clone -q --depth 2 \"file://\$PWD\" short" "cd short && bash scripts/gate/secrets.sh HEAD~1 HEAD"
 allow "new line right below an old secret" "scanned twice" "printf 'token = \"$token\"\n  one\n' > old.py; git add -A; git commit -q -m old; git tag -f base; echo '  two' >> old.py" "$secrets; exit 1"
 plant "password in the address of a container registry" "leaks found: [1-9]" "echo 'docker://ci:${token:4:9}@store.example.com/x@sha256:abcdef' > image.yml" "$secrets"

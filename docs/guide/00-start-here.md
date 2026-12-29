@@ -69,7 +69,7 @@ Set it on the issue. Any **yes** in the first row makes the change critical. Whe
 
 | Level | Ask | Human review, from stage 2 on | Who may accept |
 | --- | --- | --- | --- |
-| **Critical** | Does it touch access control, money, personal or clinical data, cryptography, stored-data formats, shared infrastructure, or the gate itself? If it is wrong after the release, could it do harm that a revert does not take back? | Every line, by two people | The owner of the area and a second qualified person |
+| **Critical** | Does it touch access control, money, personal or clinical data, cryptography, stored-data formats, a published interface that others already use, shared infrastructure, or the gate itself? If it is wrong after the release, could it do harm that a revert does not take back? | Every line, by two people | The owner of the area and a second qualified person |
 | **Standard** | Does it change behaviour that users or callers can see? | Intent, tests, interfaces and flagged code | An engineer who did not direct the work |
 | **Low** | Is it text, internal tooling, or refactoring behind unchanged tests? And does a revert take it back completely? | Summary now. A sample in full later | Any engineer on the team who did not direct it |
 
@@ -82,7 +82,7 @@ Set it on the issue. Any **yes** in the first row makes the change critical. Whe
 
 If nobody knows whether the harm can be undone, it counts as harm that cannot. An easy undo never lowers a level: a leak stays a leak after the revert.
 
-**Two things are not critical for this reason alone.** Something published that cannot be replaced: ask what the reader suffers. A wrong date in the notes of a release is no such harm, a secret in them is. And an ordinary change of a calculation, if its tests hold a result from an independent source, and a fault would be seen before anybody acts on it. A new public function is a matter for [SOP-11](07-sop-08-12-operate.md).
+**Two things are not critical for this reason alone.** Something published that cannot be replaced: ask what the reader suffers. A wrong date in the notes of a release is no such harm, a secret in them is. And an ordinary change of a calculation, if its tests hold a result from an independent source, and a fault would be seen before anybody acts on it. Something new in a public interface, such as a function or an optional parameter, is standard if nothing changes for those who use the interface already. Everything else there is critical ([SOP-11](07-sop-08-12-operate.md)).
 
 The question finds no fault. It only helps if somebody thinks of the harm, and it costs a second reader for each change that it makes critical.
 

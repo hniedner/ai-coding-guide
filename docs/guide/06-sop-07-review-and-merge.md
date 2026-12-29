@@ -53,7 +53,7 @@ A small correction ([Start here](00-start-here.md)) goes straight to part 2.
 
 1. The repair of harm that is happening now. Being first does not mean untested: test the repair, and each workaround that you publish, before it goes out.
 2. Critical changes, then standard ones, then low ones. Within a level, the oldest first.
-3. A change that has waited for more than two days goes ahead of the others, unless a repair or a critical change waits. Otherwise small changes wait for ever.
+3. A change that has waited for more than two working days goes ahead of the others, unless a repair or a critical change waits. Otherwise small changes wait for ever. If several have waited that long, the oldest goes first, whatever its level.
 
 This order is a proposal, and so are the two days. We found no study that tests them ([Evidence](12-evidence.md)).
 

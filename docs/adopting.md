@@ -65,7 +65,7 @@ packages, and removes the wait of seven days for new releases from `uv.lock`. If
    commits, name the one before the first. With nothing to compare, the secret scan answers "could not check" and fails:
    that is intended. `make audit` checks the packages.
 3. `make prove` plants 232 faults in throwaway clones, and requires the right check to catch each one (three to ten minutes).
-   Forty-three more cases must pass: ordinary fixtures, hooks and plugins of tests, pools whose results a test reads, scripts of the shell, code only for the type checker, a protocol without bodies, a notebook, a public key, the tests on a computer without a
+   Forty-four more cases must pass: ordinary fixtures, hooks and plugins of tests, pools whose results a test reads, scripts of the shell, code only for the type checker, a protocol without bodies, a notebook, a release scan that starts at a later commit, a public key, the tests on a computer without a
    locale, a change that leaves the gate alone, addresses whose password is only an example, a file `.env.example`, a new line below an old secret, a container image named by its digest,
    a checksum of a Go package, a word that makes the number of a commit look like a token, a history without a secret, an old token
    that the scan finds but does not show, two old secrets on one line,
@@ -95,7 +95,7 @@ check that as a stranger. Otherwise put nothing confidential into `docs/guide`, 
    be read, in publish", and the loop with the case "refusal in publish that can be switched off". Change
    `for where in check publish` to `for where in check`, and take `"pages build"` out of the line `for job in`. All of them
    test what you deleted. The script `release/live.sh` and its cases may stay: they still pass, but nothing else uses them
-   any more.
+   any more. The same holds for `release/approval.sh`, and for the output `site` of the job `check` in `release.yml`.
 4. Write your own words where the kit names a procedure that is now gone: "SOP-07" in `.agents/guard.sh`, "SOP-09" in
    the last line of `audit.yml`, "SOP-12" in `docs/decisions/000-template.md`, "Setup B1" and "Setup B2" in
    `.agents/README.md`, and "Setup A5" in `scripts/gate/secrets.sh`. The page in `.agents` also names `make site`, which is gone.

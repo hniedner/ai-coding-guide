@@ -70,7 +70,7 @@ Leave out the attack only if every change in the release has low risk and the no
 1. Let the bot open grouped pull requests after the waiting period (Setup A8).
 2. Ask an agent to read the release notes and list what could affect you, with links.
 3. Check for a change of owner, a new install script, new permissions or new indirect packages. A person looks at these.
-4. Run the full gate. Merge minor and patch groups with a standard review. Treat a major version as its own change.
+4. Run the full gate. Merge minor and patch groups with a standard review: a new version in the lockfile alone does not count as a change of the gate, but an owner of the gate approves it. Treat a major version as its own change.
 5. Never merge a package update automatically. A harmless-looking patch is a likely place for a hijacked release.
 
 ### An advisory
@@ -160,7 +160,7 @@ Hold a 30-minute review within a week, for every high-severity escape. Look at t
 
 | Trigger | A change to a database schema, file format, API, event or published package interface |
 | --- | --- |
-| **Owner** | Architect. Always a critical change |
+| **Owner** | Architect. A critical change, unless it only adds something to an interface and nothing changes for those who use it already |
 | **Result** | Old and new versions work side by side until nobody needs the old one |
 
 ### Expand, migrate, contract
