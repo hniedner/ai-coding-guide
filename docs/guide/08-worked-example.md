@@ -223,6 +223,8 @@ The query now says `title LIKE ? ESCAPE '\'`, and all 16 tests pass.
 
 **Why was it missed?** The author, the challenger and the reviewer were the same session. The review asked where outside text goes, saw a parameter and stopped. Mutation testing could not help, because it changes code that exists and cannot point to code that is absent. The lesson for the process: ask what each special character *means* at its destination, not only whether it can break out.
 
+**A later attack found one more thing in the query.** The database compared the text with every title before it asked for the team. No record got out, but a long text made the search slow, and the time said something about the titles of other teams. In [the repository](https://github.com/hniedner/ai-coding-guide/blob/main/src/records/store.py) the team now comes first, and a test keeps that order.
+
 ## 9. What the review of the pull request found
 
 The same code later went into a pull request together with the starter kit. Its review found two more defects in these few lines.

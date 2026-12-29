@@ -27,28 +27,30 @@ green, if you [put your own code in](#put-your-own-code-in) by all its steps. Th
   says. In a private copy this may not be enough: see the end of that section.
 - If you will never publish a website with it, delete `release.yml`. In `scripts/prove.sh` delete the cases that read
   it: "releases that cannot be read, in publish" and the loop with the case "refusal in publish that can be switched
-  off". Change `for where in check publish` to `for where in check`. `make prove` then has fewer cases than this page
-  says. No tag creates a GitHub Release any more, so skip the choice of Pages and the two sections on the release below.
+  off". Change `for where in check publish` to `for where in check`, and take `"release check"` out of the line
+  `for job in`. `make prove` then has fewer cases than this page says. No tag creates a GitHub Release any more, so skip the choice of Pages and the two sections on the release below.
   Only step 1 of [Release](#release) still holds, when you set a version: `make prove` needs its section in the changelog.
 
 If you drop the guide by the steps below, you also delete the step that turns red.
 
 ## What you need
 
-You need `uv`, `make`, `git`, `jq` and [gitleaks](https://github.com/gitleaks/gitleaks).
+You need `uv`, `make`, `git`, `jq` and [gitleaks](https://github.com/gitleaks/gitleaks) 8.29 or later. CI uses 8.30.1. Run
+`gitleaks version`. The package of Ubuntu 24.04 is too old and shows no number, only "version is set by build process".
+With it the gate stays red, with the message `unknown command`.
 The code needs Python 3.12 or later. `uv` uses 3.13 (`.python-version`) and downloads it if it is missing.
 
-Run `uv --version` first. It must say 0.11.32 or a later 0.11 release. If it says anything else, install one that fits:
+Run `uv --version` first. It must say 0.11.32 or later, up to 0.14. If it says anything else, install one that fits:
 
 ```bash
-uv tool install 'uv>=0.11.32,<0.12'
+uv tool install 'uv>=0.11.32,<0.15'
 export PATH="$(uv tool dir --bin):$PATH"
 uv --version
 ```
 
 If the first command says that the executable already exists, add `--force` to it. The second one holds for this terminal only.
 For every terminal, put the folder that `uv tool dir --bin` prints first on the `PATH` in the settings of your shell. The last one
-must now say 0.11.32 or a later 0.11 release.
+must now say 0.11.32 or later, up to 0.14.
 
 **With a `uv` that does not fit, do not run `uv lock`, nor `uv sync` without `--locked`,** even if an error advises it.
 `pyproject.toml` refuses `uv` 0.9.17 and later if it does not fit, and names the version that it wants. An older one, for example
@@ -62,12 +64,12 @@ packages, and removes the wait of seven days for new releases from `uv.lock`. If
 2. Commit a change, then `make gate BASE=HEAD~1` compares with the commit before it and runs every check. For several
    commits, name the one before the first. With nothing to compare, the secret scan answers "could not check" and fails:
    that is intended. `make audit` checks the packages.
-3. `make prove` plants 195 faults in throwaway clones, and requires the right check to catch each one (three to ten minutes).
-   Twenty-nine more cases must pass: ordinary fixtures, hooks and plugins of tests, the tests on a computer without a
-   locale, a change that leaves the gate alone, addresses whose password is only an example, a new line below an old secret, a container image named by its digest,
+3. `make prove` plants 212 faults in throwaway clones, and requires the right check to catch each one (three to ten minutes).
+   Thirty-six more cases must pass: ordinary fixtures, hooks and plugins of tests, the tests on a computer without a
+   locale, a change that leaves the gate alone, addresses whose password is only an example, a file `.env.example`, a new line below an old secret, a container image named by its digest,
    a checksum of a Go package, a word that makes the number of a commit look like a token, a history without a secret, an old token
-   that the scan finds but does not show,
-   a package that the audit cannot know and names, five with ordinary commands that the agent guard lets run, an ordinary word that is also the name of a tool, two code
+   that the scan finds but does not show, two old secrets on one line,
+   a package that the audit cannot know and names, five with ordinary commands that the agent guard lets run, the probe of the sandbox on its own and beside three files that were there before, an ordinary word that is also the name of a tool, a hook of a tool that git leaves out, two code
    blocks in the guide, the `Makefile` as a reader copies it from the website, and nine good releases that must not be
    refused.
    `make prove-gate` removes each line of the gate in turn, and requires `make prove` to notice (about six times as long).
@@ -77,7 +79,8 @@ packages, and removes the wait of seven days for new releases from `uv.lock`. If
 **If you keep it,** choose GitHub Actions as the source under Settings, Pages, and change the addresses in
 `zensical.toml`. `make site` builds the website into `site/`. **GitHub Pages puts that website on the open internet,
 [also from a private repository](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site).**
-Put nothing confidential into `docs/guide`, or drop the website.
+Only an organisation with GitHub Enterprise Cloud can [restrict who sees it](https://docs.github.com/en/enterprise-cloud@latest/pages/getting-started-with-github-pages/changing-the-visibility-of-your-github-pages-site):
+check that as a stranger. Otherwise put nothing confidential into `docs/guide`, or drop the website.
 
 **If you do not:**
 
@@ -90,11 +93,12 @@ Put nothing confidential into `docs/guide`, or drop the website.
 3. In `scripts/prove.sh` delete the cases from the comment "The guide" up to the comment "Release", and also "name in a
    chapter of the guide" with the line `chapter=` above it, "site built without its version" and "releases that cannot
    be read, in publish", and the loop with the case "refusal in publish that can be switched off". Change
-   `for where in check publish` to `for where in check`. All of them test what you deleted. The script
-   `release/live.sh` and its cases may stay: they still pass, but nothing else uses them any more.
+   `for where in check publish` to `for where in check`, and take `"pages build"` out of the line `for job in`. All of them
+   test what you deleted. The script `release/live.sh` and its cases may stay: they still pass, but nothing else uses them
+   any more.
 4. Write your own words where the kit names a procedure that is now gone: "SOP-07" in `.agents/guard.sh`, "SOP-09" in
-   the last line of `audit.yml`, "SOP-12" in `docs/decisions/000-template.md`, and "Setup B1" in `.agents/README.md`. That page also
-   names `make site`, which is gone.
+   the last line of `audit.yml`, "SOP-12" in `docs/decisions/000-template.md`, "Setup B1" and "Setup B2" in
+   `.agents/README.md`, and "Setup A5" in `scripts/gate/secrets.sh`. The page in `.agents` also names `make site`, which is gone.
 
 Nobody is asked before that release is created, unless you give `release` an environment with a required reviewer.
 
@@ -103,6 +107,7 @@ Nobody is asked before that release is created, unless you give `release` an env
 Do this in one pull request of its own.
 
 1. Replace `src/records` with your package, inside `src`, and the files in `tests` with your tests.
+   Keep the hook `pytest_itemcollected` in `tests/conftest.py`: without its list the gate answers "could not check".
    Put no `__init__.py` straight into `tests`: pylint would then pass over its subfolders without one, and `make prove` would
    miss the fault "file that is too long, in tests".
 2. In `pyproject.toml`, replace `records` with the name of your package: in `name`, in `source` of the coverage, in

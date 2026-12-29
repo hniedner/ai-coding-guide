@@ -7,8 +7,13 @@ coverage.xml
 mutants/
 dist/
 tests.xml
+cases.txt
 site/
 .cache/
+# Secrets of this machine. The gate refuses such a file also if somebody adds it by force (scripts/gate/settings.sh)
+.env
+.env.*
+!.env.example
 # The coding tools' own files stay on each machine: .agents/README.md. The gate refuses them (scripts/gate/neutral.sh)
 .claude
 CLAUDE.md
@@ -18,6 +23,12 @@ CLAUDE.local.md
 .cursorrules
 .gemini
 GEMINI.md
-.github/copilot-instructions.md
+.github/copilot*
+.github/hooks
+.github/agents
+.github/skills
+.github/prompts
+.github/instructions
+.github/mcp.json
 .opencode
 .pi

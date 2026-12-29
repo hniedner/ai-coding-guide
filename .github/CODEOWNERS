@@ -8,6 +8,7 @@
 /uv.lock         @hniedner
 /.python-version @hniedner
 /.gitignore      @hniedner
+.gitattributes   @hniedner
 /ruleset-*.json  @hniedner
 /.agents/        @hniedner
 AGENTS.md        @hniedner

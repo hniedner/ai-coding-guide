@@ -13,6 +13,14 @@ ROWS = [
 ]
 
 
+# Write down every case that pytest finds, before a hook or a setting can leave it out.
+# scripts/gate/ran.sh compares this list with the report
+def pytest_itemcollected(item):
+    if item.config.option.xmlpath:
+        with open("cases.txt", "a", encoding="utf-8") as cases:
+            cases.write(f"{item.name.split('[')[0]}\t{item.nodeid}\n")
+
+
 @pytest.fixture
 def conn():
     connection = sqlite3.connect(":memory:")

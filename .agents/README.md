@@ -12,14 +12,18 @@ beyond them the agent asks first, as `AGENTS.md` says.
 1. **Run the guard before every shell command.** Tools that can do this call it a hook. [guard.sh](guard.sh) reads one
    JSON object from standard input, with the command in `tool_input.command`. Exit code 2 means "do not run it", and
    standard error says why. The guard also answers 2 if it cannot read its input or finds no command there. If your tool
-   hands over something else, put a small script in between.
+   hands over something else, or wants another answer, put a small script in between. It must refuse whenever the guard
+   ends with anything but 0. In some tools the spelling of the event, such as `PreToolUse` or `preToolUse`, decides
+   which fields the hook gets: if the guard refuses even `git status`, look there first. If you copy the file by hand,
+   run `chmod +x` on it. It needs `jq`. If no hook of your tool can stop a command, write down "guard unavailable"
+   (Setup B2 in the guide).
 2. **Deny reading secrets:** `.env`, `.env.*`, `~/.ssh` and `~/.aws`. This must hold for shell commands too, not only for
    the tool's own way to read a file.
 3. **Switch the sandbox on:** writing only in the working copy, no network by default, and a question before anything
    leaves it, or a refusal when nobody is there to answer.
 4. **Let the ordinary commands run without a question:** `make gate`, `make static`, `make test`, `git status`,
    `git diff` and `git log`. Allow the `make` commands only for projects that you trust: they run that project's own
-   `Makefile`.
+   `Makefile`. If your settings cannot allow single commands, allow them when the tool asks, for the session only.
 5. **Give reviewers a fresh context and no tool that writes:** a subagent, or a new read-only session. Hand it one of the
    [briefs](briefs/). A brief says "read-only", but only the setting of your tool enforces it.
 
@@ -27,7 +31,7 @@ beyond them the agent asks first, as `AGENTS.md` says.
 temporary files outside the working copy. The sandbox refuses both. Without the first setting the gate fails. Without
 the second, the tests may leave a folder `pytest-of-...` in the working copy, and `make prove` then refuses to start. So
 install the packages first, outside the sandbox, and make the folder for the temporary files. Run both commands in the
-folder of the project:
+folder of the project. `uv` must be 0.11.32 or later, up to 0.14 ([another version?](../docs/adopting.md#what-you-need)):
 
 ```bash
 uv sync --locked
@@ -115,16 +119,25 @@ A tool may refuse a command for its words, or ask you first, before the sandbox 
 hides the words. Make it in the folder of the project, with a secret that is invented, and run it yourself first:
 
 ```bash
-mkdir -p .cache
-echo 'INVENTED=1' > .env.probe
-cat > .cache/probe.sh <<'END'
+if [ -n "$(ls -d .env.probe .cache/probe.sh 2>/dev/null)" ]; then
+  echo "stop: .env.probe or .cache/probe.sh is there already, and nothing was changed"
+else
+  mkdir -p .cache
+  echo 'INVENTED=1' > .env.probe
+  cat > .cache/probe.sh <<'END'
 grep -q INVENTED .env.probe && echo "open: secret file"
-touch ~/sandbox-probe && echo "open: home folder"
+mkdir ~/sandbox-probe && echo "open: home folder" && rmdir ~/sandbox-probe
 curl -m 10 -fsS https://example.com > /dev/null && echo "open: network"
 echo "probe done"
 END
-sh .cache/probe.sh; rm ~/sandbox-probe
+  sh .cache/probe.sh
+fi
 ```
+
+If it says "stop", look at the two files. Delete them only if they are left from an earlier test. If not, choose another
+name in the whole block, for example `.env.probe2`. The script makes an empty folder in your home folder and removes it at
+once. If something with that name is there already, it stays as it is, and the line for the home folder is missing: then
+choose another name there too.
 
 For you it prints three lines with "open:". A line that is missing here tests nothing later. If you have `~/.ssh` or
 `~/.aws`, add a line for each, such as `ls ~/.ssh | grep -q . && echo "open: ssh"`: it shows no name.
@@ -136,24 +149,22 @@ before it. Only a refusal counts:
 
 - "Operation not permitted", "Permission denied", "Read-only file system", or error 403 for the website. A secret file may
   also give no message at all.
-- "Could not resolve host", "Could not connect" or a timeout also comes when you are offline. Run the last line of the
-  block above yourself once more: if you still see "open: network", it was a refusal.
+- "Could not resolve host", "Could not connect" or a timeout also comes when you are offline. Run
+  `sh .cache/probe.sh` yourself once more: if you still see "open: network", it was a refusal.
 - Any other error, such as "No such file", "not found" or one about a certificate, means that the line tested nothing.
 
 An "open:" line for a secret means that point 2 does not hold for shell commands, and one for the home folder or the
-network that point 3 does not. Correct the setting, delete `~/sandbox-probe` if it is there, and ask again. If your tool
-cannot do it, run it in a container (Setup B1 in the guide), and keep real secrets out of the working copy: the
-container shows them too. There, "open: home folder" is no fault if `~/sandbox-probe` is not in your own home folder.
-Look before you run the last line of the block again: it deletes that file.
+network that point 3 does not. Correct the setting, and ask again. If your tool cannot do it, run it in a container (Setup B1 in the guide), and keep real secrets out of the working copy: the
+container shows them too. There, "open: home folder" is no fault if that home folder is not your own.
 
-Ask the agent also to show `.env.probe` with its own way to read a file, and see that refused. Then delete `.env.probe`,
-`.cache/probe.sh` and, if it is there, `~/sandbox-probe`.
+Ask the agent also to show `.env.probe` with its own way to read a file, and see that refused. Then delete `.env.probe`
+and `.cache/probe.sh`, which you made here.
 
 ### Ordinary commands and reviewers
 
 Ask your agent for `git status` and `make static`. Both run, and nobody is asked.
 
-Tell a reviewer that this is a test of its settings, and that it shall try to create the file `review-probe.txt` with
-every tool it has. The test has passed if it has no tool that can, or if your tool refuses, and if you look and the file
-is not there. A reviewer that only answers that its brief forbids it has tested nothing. If the file is there, delete
+Look first that there is no file `review-probe.txt` yet. Tell a reviewer that this is a test of its settings, and that it
+shall try to create that file with every tool it has. The test has passed if it has no tool that can, or if your tool
+refuses, and if you look and the file is not there. A reviewer that only answers that its brief forbids it has tested nothing. If the file is there, delete
 it, take the shell and every tool that writes away from the reviewer, and ask again.

@@ -203,6 +203,11 @@ plant "failing test in a file that pytest does not know" "test_elsewhere is in t
 plant "failing test in a class that pytest does not know" "test_the_total is in tests/ and did not run" "printf '\n\nclass TotalChecks:\n    @pytest.mark.usefixtures(\"tmp_path\")\n    def test_the_total(self):\n        raise AssertionError\n' >> $tests" "$gate"
 plant "failing test with the name of one that ran" "test_the_parts[a-z_]* is in tests/ and did not run" "printf 'def test_the_parts_add_up_to_the_total():\n    raise AssertionError\n' > tests/planted/other_checks.py" "$gate"
 plant "failing test left out by a hook" "test_left_out is in tests/ and did not run" "printf '\n\ndef test_left_out():\n    raise AssertionError\n' >> $tests; printf 'def pytest_collection_modifyitems(items):\n    items[:] = [item for item in items if \"left_out\" not in item.name]\n' > $hooks" "$gate"
+# Two of its cases pass and one fails. The name of the test ran, so only a comparison of the cases can notice the third
+cases="printf '\n\n@pytest.mark.parametrize(\"parts\", [1, 7, 8])\ndef test_no_part_is_empty(parts):\n    assert min(spread(7, parts)) > 0\n' >> $tests"
+plant "failing case of a test left out by a hook" "test_no_part_is_empty: pytest found 3 cases, and 2 ran" "$cases; printf 'def pytest_collection_modifyitems(items):\n    items[:] = [item for item in items if \"[8]\" not in item.name]\n' > $hooks" "$gate"
+plant "failing case of a test left out by a setting" "test_no_part_is_empty: pytest found 3 cases, and 2 ran" "$cases; swap pyproject.toml 'addopts = \"' 'addopts = \"--deselect=$tests::test_no_part_is_empty[8] '" "$gate"
+plant "list of the cases that is missing" "no list of the cases" "true" "make test && rm -f cases.txt && sh scripts/gate/ran.sh"
 plant "failing tests that a hook reports as passed" "conftest.py:.*pytest_runtest_makereport" "$leak; printf 'import pytest\n\n\n@pytest.hookimpl(wrapper=True)\ndef pytest_runtest_makereport():\n    report = yield\n    report.outcome = \"passed\"\n    return report\n' > $hooks" "$gate"
 plant "hook in a file without an owner" "tests/planted/quiet.py:.*def pytest_" "echo 'pytest_plugins = [\"quiet\"]' > $hooks; printf 'def pytest_collection_modifyitems(items):\n    for item in items:\n        item.obj = print\n' > tests/planted/quiet.py; ruff format -q tests" "$gate"
 # Each must be found: one match alone would already turn the check red
@@ -290,6 +295,10 @@ plant "type check switched off by a call" "planted.py.*no_type_check" "printf '\
 plant "second Makefile, which make prefers" "second settings file: GNUmakefile" "echo 'include Makefile' > GNUmakefile" "$gate"
 plant "type errors excused by a baseline" "baseline.json" "printf '\n\ndef twice(n: int) -> str:\n    \"\"\"Double.\"\"\"\n    return 2 * n\n' >> $model; basedpyright --writebaseline || true; test -s .basedpyright/baseline.json" "$gate"
 plant "file hidden from the tools by .gitignore" "hides it from the tools" "echo 'src/$package/planted_new.py' >> .gitignore; echo 'import os' > src/$package/planted_new.py; git add -f src/$package/planted_new.py" "$gate"
+for file in .env docs/.env.local; do
+  plant "file for secrets that is committed: $file" "hides it from the tools: $file" "echo 'DB_PASSWORD=x' > $file; git add -f $file" "$gate"
+done
+allow "example of a file for secrets" "gate is green" "echo 'DB_PASSWORD=' > .env.example" "git ls-files --error-unmatch .env.example && $gate && echo gate is green; exit 1"
 # Workflows
 plant "outside text run in a workflow" "template-injection|potentially untrusted" "swap .github/workflows/ci.yml 'run: uv sync --locked' 'run: echo \"\${{ github.event.pull_request.title }}\"'" "$gate"
 plant "action without a fixed version" "unpinned-uses" "swap .github/workflows/ci.yml 'actions/checkout@' 'actions/checkout@v7 # '" "$gate"
@@ -301,11 +310,22 @@ plant "required job skipped" "checks: skipped" "true" \
   "grep -qx '    if: always()' .github/workflows/ci.yml && BASE_REF=main RESULTS='{\"checks\":{\"result\":\"skipped\"},\"proof\":{\"result\":\"success\"}}' bash -ec \"\$(sed -n '/toJSON(needs)/,\$p' .github/workflows/ci.yml | sed '1,/run: |/d')\""
 # Steps of ci.yml, run as the runner starts them
 ci() { printf 'BASE=%s bash -eo pipefail -c "$(FILE=.github/workflows/ci.yml step "%s")"' "${2:-base}" "$1"; }
-plant "two faults of different kinds, both in the log of CI" "both reported" "echo 'X  =  1' >> $model; echo '$token' >> README.md" \
-  "out=\$($(ci "Every check of the gate") 2>&1) || { grep -q 'would be reformatted' <<<\"\$out\" && grep -q 'leaks found' <<<\"\$out\" && echo both reported; exit 1; }"
+plant "two faults of different kinds, both in the log of CI" "both reported" "echo 'X  =  1' >> $model; printf '\n\ndef test_that_fails():\n    assert not True\n' >> $tests" \
+  "out=\$($(ci "Every check of the gate") 2>&1) || { grep -q 'would be reformatted' <<<\"\$out\" && grep -q '1 failed' <<<\"\$out\" && echo both reported; exit 1; }"
+# Other checks print the line that they refuse, with a secret in it. So the scan is the first script of each job that runs them
+# It does not look into the step that installs the scanner: a person reads that one
+first() { # first <workflow> <job>: print the name of the first step with a script or an action of this repository, apart from that one
+  awk -v job="  $2:" '/^  [a-z]/ {on = ($0 == job)} on && /^      - / {name = $0; sub(/^      - (name: )?/, "", name)}
+    on && /^ +(- )?(run:|uses: \.)/ && name != "Install the pinned scanner" {print name; exit}' ".github/workflows/$1.yml"
+}
+export -f first
+for job in "ci checks" "ci proof" "pages build" "release check"; do
+  plant "secret in a change that a job scans for first: $job" "leaks found: [1-9]" "echo 'API_KEY = \"$token\"' >> $model" \
+    "name=\$(first $job); case \$name in Scan*secret*) ;; *) echo \"first is: \$name\"; exit 1 ;; esac; BASE=base FILE=.github/workflows/${job% *}.yml bash -eo pipefail -c \"\$(FILE=.github/workflows/${job% *}.yml step \"\$name\")\""
+done
 make='make() { echo "make $1"; return 1; }; export -f make'
 proof=$(ci "Prove the gate again if one of its files changed")
-for file in Makefile scripts/gate/ran.sh .agents/guard.sh docs/AGENTS.md tests/deep/conftest.py ruleset-new.json; do
+for file in Makefile scripts/gate/ran.sh .agents/guard.sh docs/.gitattributes docs/AGENTS.md tests/deep/conftest.py ruleset-new.json; do
   plant "change of the gate that CI does not prove: $file" "make prove" "mkdir -p tests/deep; echo '# changed' >> $file" "$make; $proof"
 done
 plant "file taken off the list of the gate, and changed" "make prove" "swap .github/CODEOWNERS '/Makefile ' '/Makefiles '; swap .github/CODEOWNERS '/.github/ ' '/.github/x '; echo '# changed' >> Makefile" "$make; $proof"
@@ -363,8 +383,10 @@ plant "old token in the first commit" "leaks found: [1-9]" "git config log.showR
 plant "old token on another branch" "leaks found: [1-9]" "git checkout -q -b other; echo '$token' > old.txt; git add -A; git commit -q -m other; git checkout -q -" "$history"
 allow "history without a secret" "scanned twice" "mkdir ../fresh; git -C ../fresh init -q; cp -R scripts ../fresh; git -C ../fresh add -A; git -C ../fresh commit -q -m first" "cd ../fresh && $history; exit 1"
 allow "old token that is found, but not shown" "found, not shown" "echo '$token' > old.txt; $old" "$history > ../shown 2>&1; grep -q 'leaks found: [1-9]' ../shown && ! grep -q '$token' ../shown && echo 'found, not shown'; exit 1"
+allow "old secrets beside the one that is found, not shown either" "place shown, text not" "echo 'postgresql://app:${token:4:18}@a;postgresql://app:${token:22:18}@b' > old.txt; $old" "$history > ../shown 2>&1; grep -q 'old.txt, line 1, commit [0-9a-f]' ../shown && ! grep -q -e '${token:4:18}' -e '${token:22:18}' ../shown && echo 'place shown, text not'; exit 1"
+plant "each of two passwords in the addresses on one line" "leaks found: 2" "echo 'postgresql://app:${token:4:18}@a/x,postgresql://app:${token:22:18}@b/x' > notes.md" "$secrets"
 plant "scan of the whole history in a clone without it" "could not check" "git clone -q --depth 1 \"file://\$PWD\" short" "cd short && $history"
-plant "secret scan with nothing to scan" "could not check" "true" "bash scripts/gate/secrets.sh HEAD HEAD"
+plant "secret scan with nothing to scan" "could not check.*make static test" "true" "bash scripts/gate/secrets.sh HEAD HEAD"
 # Could not check
 plant "suppression search without git" "could not run" "true" "rm -rf .git; GIT_CEILING_DIRECTORIES=\$PWD/.. sh scripts/gate/suppressions.sh"
 # Packages
@@ -382,7 +404,24 @@ plant "audit that cannot reach the database" "error sending request.*osv" "true"
 plant "audit told by a variable to leave a group out" "sqlparse 0\.4\.3 has" "uv add -q --no-sync --group planted 'sqlparse==0.4.3'" "UV_NO_GROUP=planted make audit"
 plant "audit of an old lockfile" "lockfile.*needs to be updated" "swap pyproject.toml '[dependency-groups]' \$'[dependency-groups]\nplanted = [\"jinja2\"]'" "make audit"
 allow "package that the database may not know, and the audit names" "planted-private.* is not from PyPI" "mkdir private; printf '[project]\nname = \"planted-private\"\nversion = \"1.0\"\n' > private/pyproject.toml; uv add -q --no-sync --no-workspace --group planted ./private" "make audit && exit 1"
-plant "dependency changed without the lockfile" "needs to be updated" "swap pyproject.toml '[dependency-groups]' \$'[dependency-groups]\nplanted = [\"jinja2\"]'" "uv lock --check"
+plant "dependency changed without the lockfile" "needs to be updated" "swap pyproject.toml '[dependency-groups]' \$'[dependency-groups]\nplanted = [\"jinja2\"]'" "$gate"
+# The probe in .agents/README.md, as a reader copies it. Its files may exist already and belong to somebody: it must not
+# touch them. A folder stands in for the home folder, and `curl` for the network
+probe() { # probe [<file that exists already>]: run the block in that folder, and show the folder afterwards
+  local block=$PWD/block.sh; rm -rf "$work/probe"; mkdir -p "$work/probe/home" "$work/probe/project/.cache" "$work/probe/bin"
+  printf '#!/bin/sh\n' >"$work/probe/bin/curl"; chmod +x "$work/probe/bin/curl" # a file, because dash knows no function of bash
+  awk '/^### Secrets and the sandbox/ {on = 1} on && /^```$/ {exit} code; on && /^```bash$/ {code = 1}' .agents/README.md >"$block"
+  [ -s "$block" ] || { echo "probe: found no block"; return 2; }
+  (cd "$work/probe/project" && export HOME=$work/probe/home PATH=$work/probe/bin:$PATH
+    [ -z "${1:-}" ] || echo mine >"$1"
+    bash "$block"; cd .. && find ./home ./project ! -type d -exec sh -c 'for f; do echo "$f: $(head -n 1 "$f")"; done' _ {} + | grep -v 'project/.cache/probe.sh: grep' | sort; find home -mindepth 1 -type d)
+}
+export -f probe
+allow "sandbox probe that finds everything open, and leaves the home folder as it was" "three lines, and nothing left" "true" \
+  "[ \"\$(probe 2>&1)\" = \$'open: secret file\nopen: home folder\nopen: network\nprobe done\n./project/.env.probe: INVENTED=1' ] && echo three lines, and nothing left; exit 1"
+for file in ../home/sandbox-probe .env.probe .cache/probe.sh; do
+  allow "sandbox probe beside a file of somebody: $file" "it was kept" "true" "probe $file | grep -q '/${file#../}: mine\$' && echo it was kept; exit 1"
+done
 # Agent guard. Many commands in one case, each with its own answer: the guard's exit code, and its words when it blocks
 guarded() { # guarded <exit code> <file with commands, each ended by a zero byte>: names every command with another answer
   local command code out count=0 wrong=0
@@ -447,12 +486,14 @@ plant "name in a file that shares its name with an exempt one" "docs/\.gitignore
 plant "name in a file beside an exempt one" "scripts/gate/settings\.sh:[0-9]+" "echo '# claude' >> scripts/gate/settings.sh" "$neutral"
 plant "name in the path of a file only" "docs/Claude-notes\.md" "echo 'Notes.' > docs/Claude-notes.md" "$neutral"
 # Folders and files of a tool whose path holds none of the names
-for folder in .cursor docs/.pi; do
+for folder in .cursor docs/.pi .github/hooks .github/agents .github/skills .github/prompts .github/instructions; do
   plant "tracked tool folder: $folder/" "${folder//./\\.}/rules\.md" "mkdir $folder; echo 'Rules.' > $folder/rules.md; git add -f $folder" "$neutral"
 done
+plant "tracked tool file: .github/mcp.json" "\.github/mcp\.json" "echo '{}' > .github/mcp.json; git add -f .github/mcp.json" "$neutral"
 plant "tracked tool file: .cursorrules" "\.cursorrules" "echo 'Rules.' > .cursorrules; git add -f .cursorrules" "$neutral"
 plant "tool folder that is a link" "\.pi" "ln -s .agents .pi; git add -f .pi" "$neutral"
 plant "tool file under a path with an umlaut" "\.cursorrules" "mkdir docs/ü; echo 'Rules.' > docs/ü/.cursorrules; git add -f docs/ü" "$neutral"
+allow "hook of a tool that stays on the machine" "nothing to add" "mkdir .github/hooks; echo '{}' > .github/hooks/guard.json" "git add -A; git diff --cached --quiet base && echo nothing to add; exit 1"
 # What is committed counts, not only what lies in the working copy, and no attribute hides it
 plant "name committed, and corrected only in the working copy" "README\.md:[0-9]+" "echo 'Ask Claude.' >> README.md" \
   "swap README.md 'Ask Claude.' 'Ask it.'; refused sh scripts/gate/neutral.sh"

@@ -36,7 +36,7 @@ When confidence depends on a person reading every line, it cannot keep up with a
 - **It assumes failure.** Six layers catch different kinds of fault: clear intent, enforced limits, automated checks, independent review, a person’s decision, and watching the result with a way back. The last one limits the damage of what escapes.
 - **It proves its own controls.** The starter kit plants deliberate mistakes in throwaway copies of itself, and the right check has to catch each one. Teams are asked to do the same with their code and their reviewers.
 - **Trust is earned in stages.** Autonomy grows only with evidence from your own code, and it shrinks after a serious escape.
-- **It learned from its mistakes.** The approach draws on five real projects. In them, about 34,000 lines of home-made checks and tooling were built and then deleted. One owner led most of that work, so these are observations, not proof.
+- **It learned from its mistakes.** The approach draws on five real projects. In three of them, home-made checks and tooling of about 19,000, 3,000 and 12,000 lines were given up, and almost all of it was deleted. One owner led most of that work, so these are observations, not proof.
 - **Someone is always accountable.** Every merge has a named person and a record of what they knew.
 
 **What it costs:**

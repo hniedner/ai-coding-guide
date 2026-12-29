@@ -13,6 +13,107 @@ Each section below becomes the notes of its release. Its order: what changes for
 fixes with their identifiers, what is not proven, then details. A section starts with a line `## X.Y.Z` and ends before
 the next line that starts with `## `, also inside a code block.
 
+## 2026.12.5
+
+**The secret scan could withhold a secret that other checks then printed into the log of CI: please read “What you must do”.**
+The kit now takes the current `uv`, the guide begins with why it is built this way, and two reviews from outside are worked
+in.
+
+**What changes for you**
+
+- **The secret scan comes first in CI,** as a step of its own in every job that checks a change. If it finds a secret, the job
+  stops. Before, the other checks went on, and some of them print the line that they refuse.
+- **Files named `.env` stay out of git.** The kit ignores them, and the gate refuses one that somebody adds by force. The scan
+  can miss a short password in such a file. `.env.example` is still allowed.
+- **The current `uv` works:** the kit takes 0.11.32 or later, up to 0.14. Before, it refused every version after 0.11, and a
+  bot that updates packages could stop without a word. CI runs the gate with the oldest and the newest.
+- **The scanner must be gitleaks 8.29 or later.** The pages now say so. With the package of Ubuntu 24.04 the gate stays red.
+- **More that the gate refuses:** an import of a package that the project does not declare, a lockfile that does not fit
+  `pyproject.toml`, a case of a test that a hook or a setting leaves out, and the files that some coding tools keep under
+  `.github`.
+- **The test of the sandbox keeps your files.** Before, the block in `.agents/README.md` could overwrite `.env.probe` and
+  `.cache/probe.sh`, and delete `~/sandbox-probe`.
+- **Look for what exists before you write a function:**
+  [SOP-02](https://hniedner.github.io/ai-coding-guide/04-sop-01-03-plan/) has a small script that lists all functions, and the
+  brief for reviewers asks for functions that do the same job twice.
+- **[Why this guide](https://hniedner.github.io/ai-coding-guide/15-why-this-guide/)** now stands where readers begin. New in
+  it: the model is a dependency too.
+- **A proof that is missing or red blocks,** on every page. Before, Setup C4 let somebody sign off a missed fault with an
+  owner and a date. The [pilot plan](https://hniedner.github.io/ai-coding-guide/14-pilot-plan/) now has a mark for every
+  result, with “Stop” first.
+- **The two commands for the monthly measures** in SOP-12 now give the right median for an even number of values, and no
+  longer call the difference between added and deleted lines “kept”.
+- **What some numbers stand for,** in [Evidence](https://hniedner.github.io/ai-coding-guide/12-evidence/): for example, the
+  gain from 23% to 49% was measured on the tasks with which the process was developed.
+- **The sample asks for the team before it compares titles.** Before, the search text was compared with the titles of all
+  teams. No record got out, but a long text made the search slow, and the time said something about titles that the user may
+  not read.
+- **A shorter README,** and six pictures drawn anew.
+
+**What you must do**
+
+**If you copied the kit, or took the gate from Setup A:**
+
+1. Did the secret scan in CI ever find a real secret? Then its line may stand in the log of that run, printed by another
+   check. Revoke the secret, also if you have deleted the log.
+2. Take over the order of the steps in `ci.yml`, `pages.yml` and `release.yml` under `.github/workflows`, and in a release
+   workflow that you copied from Setup C1: first install the scanner, then scan, then everything else.
+3. Look for a file `.env` in your history: `git log --all --oneline -- .env '.env.*' '**/.env' '**/.env.*'`. If there is one,
+   revoke what was in it. Then add the three lines with `.env` to your `.gitignore`: they do not help with a file that is in
+   the history already.
+4. If you ran `bash scripts/gate/secrets.sh --all` from 2026.12.4, its output could show a second secret beside the one that
+   it found. If you shared that output, or a log keeps it, revoke what it shows. Take over `scripts/gate/secrets.sh` and
+   `scripts/gate/secrets.toml`, and keep the words that you added.
+
+**If you copied the kit, also:**
+
+- Set `required-version` in `pyproject.toml` to `>=0.11.32,<0.15`, and look whether your bot for updates runs again.
+- Take over the new lines of `.gitignore` too, with `cases.txt` and the folders under `.github`, and keep your own lines.
+  Without them `make prove` does not turn green.
+- Take over `scripts/gate/`, `scripts/prove.sh`, the `Makefile` and the function `pytest_itemcollected` in
+  `tests/conftest.py`. Without that function the new `ran.sh` answers “could not check”. The new check of imports needs the
+  package `deptry` and its settings in `pyproject.toml`. The faults in your `prove.sh` that start with `yours` are your own:
+  note them before, and put them back.
+- Take over `.gitattributes` in `CODEOWNERS`, and the new test of the sandbox in `.agents/README.md`.
+- If your code still builds on `src/records/store.py`, take over the order of the conditions, with its test.
+
+**If you only read the guide and use none of its scripts,** there is nothing you must do.
+
+**Security fixes** (severity: medium)
+
+- **Other checks could print a secret into the log of CI,** in all releases before this one. The secret scan itself shows only
+  how many it found. But the checks for names, for style and for switched-off rules print the line that they refuse, and they
+  ran before the scan, beside it, or went on after it. The same happened in the release workflows, that of Setup C1 included,
+  and in the test build of the website.
+- **The scan of the whole history printed the text around a find,** in 2026.12.4 only. It blanked out the secret that it had
+  found, but not a second one beside it. Now it names the rule, the file, the line and the commit, and no text. Two passwords
+  in addresses on one line now count as two.
+- **A committed `.env` with a short password passed the gate,** in all releases before this one.
+
+Testers found these. We know of no real secret that got out this way. That says nothing about yours.
+
+**What is not proven**
+
+- **Whether another agent can set the kit up without help.** In a trial, two agents of other makers each set up a fresh copy,
+  once. Neither reached the marks that were set beforehand, and two more runs are open. What they stumbled over is repaired in
+  this release, but nobody has repeated the trial.
+- **Whether the list of functions prevents duplicates in daily work.** In one small test of ours, an agent with the list found
+  seven of eight doubles, and one that searched alone found three.
+- That a bot for updates runs again with the wider range. It uses a `uv` between the two that CI tries.
+- A fresh account on macOS: the last test before this release ran in a fresh Linux container.
+- The secret scan is still a net with holes, and Setup A3 names three more gaps of the gate. Both lists tell you what to look
+  for when you read a change.
+- The other limits listed for [2026.12.4](https://github.com/hniedner/ai-coding-guide/releases/tag/v2026.12.4) and the
+  releases before it still hold.
+
+**Details**
+
+- `make prove` plants 212 faults, 22 more than before, and has 36 good cases instead of 29.
+- The gate has 19 lines instead of 17. Each was taken out once, and `make prove` noticed every time.
+- Two fresh sessions attacked this release with only its files. They found no check that passes without having run. Their
+  three findings of medium severity are repaired. Two of them stand above under “Security fixes”, the third is the version of
+  the scanner.
+
 ## 2026.12.4
 
 `make prove` notices when somebody lowers a number that limits the gate, the pages say what a green gate does not tell you, and a

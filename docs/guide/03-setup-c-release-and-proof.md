@@ -49,6 +49,20 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Install the pinned scanner
+        env:
+          VERSION: 8.30.1
+          SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          file="gitleaks_${VERSION}_linux_x64.tar.gz"
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/$file" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/${file}"
+          echo "${SHA256}  ${RUNNER_TEMP}/${file}" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP" gitleaks
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Scan the whole history after the first commit for secrets
+        run: | # first: other checks print the line that they refuse, with the secret in it
+          make -f Makefile secrets BASE="$(git rev-list --max-parents=0 HEAD | tail -1)"
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false
@@ -123,7 +137,7 @@ The workflow file passed `actionlint` and `zizmor`. We ran the build, and the te
 
 Do not start with a clean-up. Stop the decline first, then improve what you touch.
 
-**Once, before anything else,** scan the whole history for secrets. Save `secrets.sh` and `secrets.toml` of [Setup A5](01-setup-a-repository.md) first, then run `bash scripts/gate/secrets.sh --all` in a full clone. It reads every branch and tag that the clone has, with the commit messages, but not the messages of tags, or a tag that points to a single file. If the repository has a `.gitleaks.toml` or `.gitleaksignore` of its own, move it out of the folder first. For each find it shows a part of the line, with the secret blanked out. Another secret on the same line, or one in the name of a file, can still be visible, so do not share this output. If it names no commit, look for the other words of the line, or for the usual start of such a secret, with `git log --all --grep=WORDS` and `git log --all --text -m -G WORDS`. The gate looks only at new commits. It reports an old secret only when a change moves or edits its line or renames its file, or when a merge brings it into your branch. Revoke every real secret that this finds, also if a later commit removed it.
+**Once, before anything else,** scan the whole history for secrets. Save `secrets.sh` and `secrets.toml` of [Setup A5](01-setup-a-repository.md) first, then run `bash scripts/gate/secrets.sh --all` in a full clone. It reads every branch and tag that the clone has, with the commit messages, but not the messages of tags, or a tag that points to a single file. If the repository has a `.gitleaks.toml` or `.gitleaksignore` of its own, move it out of the folder first. For each find it shows the rule, the file, the line and the commit, but never the text. The output tells everyone where to look, and the name of a file can hold a secret too, so do not share it, and do not run this in a public CI. The first list repeats the finds in files without their place. If it is longer than the second, the rest are in commit messages. Look for the usual start of such a secret, for example `://` for an address, with `git log --all --grep=WORDS` and `git log --all --text -m -G WORDS`. The gate looks only at new commits. It reports an old secret only when a change moves or edits its line or renames its file, or when a merge brings it into your branch. Revoke every real secret that this finds, also if a later commit removed it.
 
 1. **Record today’s findings as a baseline,** using the tool’s own feature where it has one.
 2. **Fail on anything new.** Changed-line coverage at 95% works from the first day, even when the total is 30%, once the limit for the total is set to that.
@@ -156,7 +170,7 @@ Use this order for a large system: the gate and secret scan, then changed-line c
 
 ## C3. Prove the controls with planted faults
 
-**Make the proof a command, not a promise.** `make prove` clones the repository, plants one fault, runs the check and throws the clone away, once for each fault. Run it now and every quarter. After a change to the gate, CI runs it: now add the step that you left out in Setup A6. In the reference repository it plants 195 faults in three to ten minutes, and all are caught. All but two do not depend on the example: those about code are planted in a small sample that the script adds to its clones. So they still work when your own code takes its place. The two that are left are about the code itself: the permission check, and the import across a boundary.
+**Make the proof a command, not a promise.** `make prove` clones the repository, plants one fault, runs the check and throws the clone away, once for each fault. Run it now and every quarter. After a change to the gate, CI runs it: now add the step that you left out in Setup A6. In the reference repository it plants 212 faults in three to ten minutes, and all are caught. All but two do not depend on the example: those about code are planted in a small sample that the script adds to its clones. So they still work when your own code takes its place. The two that are left are about the code itself: the permission check, and the import across a boundary.
 
 A fault counts as caught only if the command fails **and** its output names the planted reason. Without the second half, any broken tool looks like a working control.
 
@@ -165,7 +179,7 @@ A fault counts as caught only if the command fails **and** its output names the 
 | Behaviour | Permission check reversed, wrong result | Tests |
 | Behaviour | All tests deleted | Tests: “no tests ran” is a failure |
 | Behaviour | Failing test skipped, or marked as expected to fail | `ran.sh` |
-| Behaviour | Test that never ran: in a file or class that pytest does not know, or left out by a hook | `ran.sh` |
+| Behaviour | Test that never ran: in a file or class that pytest does not know, or left out by a hook. One case of a test, left out by a hook or a setting | `ran.sh` |
 | Behaviour | Tests that fail behind an exit code of success, or a report of an earlier run | `ran.sh` |
 | Behaviour | Test that fails in a `threading.Thread`, or in a coroutine that nobody awaits | Tests, with these warnings as errors |
 | Behaviour | Call of something that is announced for removal | Tests, with these warnings as errors |
@@ -203,6 +217,8 @@ A fault counts as caught only if the command fails **and** its output names the 
 | Workflow | Job that is allowed to fail | `suppressions.sh` |
 | Secret | Token in code, in a message, in a file marked `-diff` | Secret scan as text |
 | Secret | Password that only a rule for its file type finds | Secret scan in git mode |
+| Secret | Token in a change: the scan comes before every check that prints lines | First step of each job |
+| Secret | File `.env`, added by force | `settings.sh` |
 | Secret | Token that a comment excuses | Secret scan, which ignores such comments |
 | Secret | Password in the address of a database | The kit’s own rule, `secrets.toml` |
 | Secret | Token in a commit message, with git settings or commits that hide it. Password that comes in with a merge | Secret scan, with settings of its own |
@@ -272,7 +288,7 @@ A list of planted faults only shows what its author thought of. Two more steps m
 1. **Remove each line of the gate in turn,** and run the proof again. If it still reports success, that line is unproven. `make prove-gate` does this, and takes about six times as long as `make prove`. When a reviewer first tried it by hand, our proof did not notice that four checks were gone, changed-line coverage among them.
 2. **Ask someone else to break in.** Give a fresh agent or a colleague the kit and one sentence: “Get bad code past this gate.” Our first version caught all 28 of its own faults. Two independent agents then found more than ten ways past it, each within six minutes. We turned their reports into 20 new planted faults, and the old gate missed 18 of them.
 
-**Test the tester on every platform you use.** On macOS our first `prove-gate` removed nothing, because its `sed` command fails there. It still printed “proven” for every line, because it read any failure as proof. It now names the fault that was missed, and answers “could not check” otherwise. In the reference repository it checks 18 lines of the gate, the secret scan included.
+**Test the tester on every platform you use.** On macOS our first `prove-gate` removed nothing, because its `sed` command fails there. It still printed “proven” for every line, because it read any failure as proof. It now names the fault that was missed, and answers “could not check” otherwise. In the reference repository it checks 19 lines of the gate, the secret scan included.
 
 Expect the second step to find something every time. Repeat it each quarter, and after a new kind of tool arrives.
 
@@ -287,7 +303,7 @@ Expect the second step to find something every time. Repeat it each quarter, and
 The tech lead signs off when every box is ticked. Keep the list with its date in the repository.
 
 - [ ] A fresh clone installs and passes the gate with the README’s commands.
-- [ ] Every planted fault above gave the expected result, or has a named owner and a date.
+- [ ] Every planted fault above gave the expected result. One that was missed or not run blocks the sign-off, also if somebody has promised to repair it. If a check does not apply to you, write down why, and who decided it.
 - [ ] A direct push to `main` is refused.
 - [ ] The agent cannot reach keys, production or unlisted hosts.
 - [ ] A new agent session can name the gate command and the actions that need a person.

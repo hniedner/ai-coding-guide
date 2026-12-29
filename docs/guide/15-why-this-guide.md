@@ -2,7 +2,7 @@
 
 *The view behind the guide. It is the position of its author. Where a sentence rests on a study, the study and its limit are named. The rest is our judgement.*
 
-**A coding agent draws on what people wrote before, and on the code it finds in your repository. So its work is as good as what it learned, what it is shown and what you check.** AI assistance now raises output in most measurements ([Evidence](12-evidence.md)). This page is about what that output is worth, and who can tell.
+**A coding agent draws on what people wrote before, and on the code it finds in your repository. So its work is as good as what it learned, what it is shown and what you check.** Several studies find that AI assistance raises output ([Evidence](12-evidence.md)). This page is about what that output is worth, and who can tell.
 
 ## Human knowledge in a new form
 
@@ -14,7 +14,7 @@ The name “artificial intelligence” suggests a second mind beside ours. But a
 
 *Where the work of an agent comes from, and where your standard comes in*
 
-**Public code holds faults and outdated usage, and models produce both.** We know of no measurement of how much public code is good. What comes out has been measured. In one study, seven models completed Python code where an interface had been replaced. Of the completions that used the old or the new one, 25% to 38% used the old. A company that sells security testing reported in 2026 that 56% of the security-relevant tasks came out clean ([Evidence](12-evidence.md)).
+**Public code holds faults and outdated usage, and models produce both.** We know of no measurement of how much public code is good. What comes out has been measured. In one study, seven models completed Python code where an interface had been replaced. Of the completions that used the old or the new one, 25% to 38% used the old. A company that sells security testing reported in 2026 that 56% of the security-relevant tasks came out clean, as an average of the models that it tested ([Evidence](12-evidence.md)).
 
 **And the best public code is still not yours.** The architecture of your project, the patterns of your team and the rules of your organisation are at most a tiny part of what a model learned. If your code is private, it may never have seen them. So you must tell it. Telling helps, but it enforces nothing. In a small service built for one study, with two models and two choices, a written rule that gave a new pattern priority worked in 59 of 60 runs. A written rule also does not make the code follow it: of 184 written rules on what may import what, 33 were broken on the day they were written, mostly by older code ([Evidence](12-evidence.md)).
 

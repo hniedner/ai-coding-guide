@@ -2,7 +2,7 @@
 
 **At the end of this part, one command runs every check, and your code host refuses a merge while it is red.** How firmly it refuses depends on your plan and on who shares an account (A7). For a new project, settle the foundations first. Then work through A1 to A8 in order. The examples use Python and GitHub. The tables show where to swap in your own stack.
 
-**You need:** administrator rights on the repository, a CI service, and two people who will own the gate. One owner alone could never merge a change to it. For the Python example, each machine also needs `git`, `make`, [gitleaks](https://github.com/gitleaks/gitleaks) and [uv](https://docs.astral.sh/uv/) 0.11.32 or a later 0.11 release.
+**You need:** administrator rights on the repository, a CI service, and two people who will own the gate. One owner alone could never merge a change to it. For the Python example, each machine also needs `git`, `make`, [gitleaks](https://github.com/gitleaks/gitleaks) 8.29 or later (the package of Ubuntu 24.04 is too old) and [uv](https://docs.astral.sh/uv/) 0.11.32 or later, up to 0.14.
 
 ## Before you start a new project
 
@@ -23,7 +23,7 @@ Write the result as **one** decision record (SOP-03), with a table that has a ro
 ## A1. Pin the environment
 
 1. Commit the exact version of the language runtime and of the package manager. Take the newest stable release that your packages and your platform support, after the waiting period of A8. Test every older one that you promise to support. The starter kit does not do this yet: it runs on Python 3.13, and its gate does not test 3.12.
-2. Commit the lockfile, and install only in locked mode.
+2. Commit the lockfile, and install only in locked mode. In a new project a person makes the first lockfile, with the pinned package manager, reads what it brings in, and commits it. Until then the locked install fails.
 3. Write the setup in the README as commands that work on a clean machine.
 
 | Stack | Runtime pin | Locked install |
@@ -31,7 +31,7 @@ Write the result as **one** decision record (SOP-03), with a table that has a ro
 | Python | `.python-version` | `uv sync --locked` |
 | JavaScript, TypeScript | `.node-version`, `packageManager` | `pnpm install --frozen-lockfile` |
 | Java, Kotlin | Toolchain and wrapper version | Gradle dependency locking |
-| Go | `go` and `toolchain` lines | `go mod verify`, `-mod=readonly` |
+| Go | The exact version in CI, with `GOTOOLCHAIN=local`. The `go` and `toolchain` lines name only a minimum and a suggestion | `go mod verify`, `-mod=readonly` |
 | Rust | `rust-toolchain.toml` | `cargo build --locked` |
 | C# | `global.json` | `dotnet restore --locked-mode` |
 
@@ -90,6 +90,7 @@ gate: secrets static test changed
 
 static:
 	sh scripts/gate/settings.sh
+	uv lock --check
 	$(RUN) ruff format --check .
 	$(RUN) ruff check .
 	sh scripts/gate/suppressions.sh
@@ -101,7 +102,7 @@ static:
 	$(RUN) zizmor --offline --quiet .github
 
 test:
-	rm -f tests.xml coverage.xml
+	rm -f tests.xml coverage.xml cases.txt
 	$(RUN) pytest --cov --cov-report=term --cov-report=xml --junitxml=tests.xml
 	sh scripts/gate/ran.sh
 
@@ -122,6 +123,7 @@ prove-gate:
 	$(RUN) bash scripts/prove-gate.sh
 ```
 
+- `uv lock --check` stops a dependency that was changed without the lockfile. All other lines use what is installed and would not see it.
 - `make static test` needs nothing to compare with. Use it to see whether the starting point is green.
 - `make gate` also compares with `BASE`, so it needs at least one commit after it. While there is no `origin/main`, name one yourself, from the second commit on: `make gate BASE=HEAD~1`.
 - `make audit` depends on what became known today, so CI runs it daily, and on every change to the lockfile. A8 says what it cannot know.
@@ -136,18 +138,24 @@ __pycache__/
 .coverage
 coverage.xml
 tests.xml
+cases.txt
 .pytest_cache/
 .ruff_cache/
 .import_linter_cache/
 mutants/
+.env
+.env.*
+!.env.example
 ```
+
+A file `.env` holds the secrets of one machine. The secret scan can miss a short password in it, so git must not take the file at all. With these lines `git add` leaves it out, and `settings.sh` (A3) refuses one that somebody adds by force. They do not help with a file that is in the history already: look with `git log --all --oneline -- .env '.env.*' '**/.env' '**/.env.*'`, and revoke what was in it.
 
 Keep limits in the tool’s own configuration file, so that editors and agents see the same rules. Put them below your own `[project]` table, which needs `name`, `version` and `requires-python`. The contract at the end names modules of the sample. Write two of your own there, and say which one may not import the other. import-linter needs at least one contract:
 
 ```toml
 # pyproject.toml, the settings of the tools. Replace `records` with the name of your package
 [tool.uv]
-required-version = ">=0.11.32,<0.12"
+required-version = ">=0.11.32,<0.15" # CI runs the gate with the oldest and the newest of these
 exclude-newer = "7 days" # no younger release. An error here: uv is too old. Do NOT run `uv lock`, install a uv that fits the line above
 
 [tool.ruff]
@@ -250,7 +258,7 @@ exit 1
 
 ```bash
 #!/bin/sh
-# scripts/gate/ran.sh: every test in tests/ ran, and none failed, was skipped or excused. The report counts, not the exit
+# scripts/gate/ran.sh: every test in tests/ ran with all its cases, and none failed, was skipped or excused. The report counts, not the exit
 # code of pytest, which other code can change. pytest counts an expected failure as skipped.
 [ -s tests.xml ] || { echo "ran: no test report: could not check" >&2; exit 2; }
 status=0
@@ -265,8 +273,26 @@ names=$(find tests -name '*.py' -exec awk '/^ *@([A-Za-z_]+[.])?fixture([^A-Za-z
 found=$(grep -oE 'classname="[^"]*" name="test_[A-Za-z0-9_]+' tests.xml | sort -u | sed 's/.*"/ran /')
 printf '%s\n' "$found" "$names" | awk '$1 == "ran" {ran[$2]++; next} NF {written[$1]++}
   END {for (name in written) if (ran[name] < written[name]) {print "ran: " name " is in tests/ and did not run. If it is no test, give it another name"; bad = 1}; exit bad}' >&2 || status=1
+# A hook or a setting can leave out one case of a test whose other cases run. So count what pytest found, and what the report holds
+[ -s cases.txt ] || { echo "ran: no list of the cases, which pytest_itemcollected in tests/conftest.py writes: could not check" >&2; exit 2; }
+{ sort -u cases.txt | sed 's/[[:cntrl:]].*//; s/^/found /'; grep -oE 'classname="[^"]*" name="[^"]*' tests.xml | sort -u | sed 's/.* name="//; s/\[.*//; s/^/ran /'; } |
+  awk '{kind = $1; sub(/^[a-z]+ /, ""); count[kind, $0]++; names[$0] = 1}
+  END {for (name in names) if (count["ran", name] < count["found", name]) {print "ran: " name ": pytest found " count["found", name] " cases, and " count["ran", name] + 0 " ran"; bad = 1}; exit bad}' >&2 || status=1
 exit "$status"
 ```
+
+The script also needs a list of all cases that pytest found. This hook in `tests/conftest.py` writes it:
+
+```python
+# Write down every case that pytest finds, before a hook or a setting can leave it out.
+# scripts/gate/ran.sh compares this list with the report
+def pytest_itemcollected(item):
+    if item.config.option.xmlpath:
+        with open("cases.txt", "a", encoding="utf-8") as cases:
+            cases.write(f"{item.name.split('[')[0]}\t{item.nodeid}\n")
+```
+
+It notices when a hook or a setting leaves out one case of a parametrized test and the others run. Before, such a case could fail unseen, with 100% coverage. It cannot notice a case that somebody deletes, or that a hook prevents before pytest makes the test.
 
 If some tests can only run on one platform, let the gate owners keep a list of them, and compare with that list.
 
@@ -291,7 +317,7 @@ done
 exit "$status"
 ```
 
-**What the gate does not see.** Attackers showed these on 26 and 27 December 2026, and no check stops them yet. Look for them when you read a change:
+**What the gate does not see.** Attackers showed these from 26 to 29 December 2026, and no check stops them yet. Look for them when you read a change:
 
 - **A failure in a thread pool.** `pool.submit(check)` keeps the exception, and the test stays green, unless it asks for `.result()`. The same holds for `asyncio.gather(..., return_exceptions=True)`.
 - **One side of a condition on one line.** `return everything if is_support else own` counts as covered when a test runs only one side.
@@ -306,6 +332,8 @@ exit "$status"
 - **A folder with a name that the linter leaves out,** such as `_build`, `venv` or `node_modules`. Ruff then checks nothing in it, also no security rule.
 - **A test with another name,** such as `testTotal`, in a file or class that pytest does not know. It never runs, and nothing says so.
 - **The comment `# yapf: disable`.** It switches the formatter off for the lines after it.
+- **A wrong type in `tests`.** The type checker reads only `src`.
+- **An action of your own outside `.github`.** The two checks for workflows read only that folder.
 
 **Before the proof,** save `suppressions.sh` from A4 and `ci.yml` from A6 too: `make static` runs the first and reads the second. Your package is in `src`, and has at least one test in `tests`.
 
@@ -345,7 +373,7 @@ exit "$status"
 
 **Warnings have one place.** The third search refuses Python code that changes how warnings are handled, also when the change is harmless. If your own code gives a warning on purpose, test it with `pytest.warns` or `pytest.deprecated_call`: both fail when the warning does not come. Never put them around a call that you should replace. Every other exception for the tests is a line in `pyproject.toml`, with a reason and a date. If the running program must hide a warning from its users, set `PYTHONWARNINGS` where the program is started. The search reads text, so it misses a call that hides behind another name. Question such code in the review.
 
-**Hooks of pytest.** They belong in `conftest.py`, which has an owner, and the script refuses them elsewhere in `tests/`. It refuses the hooks that can report a failed test as passed in `conftest.py` too. Other hooks may stay there: `ran.sh` finds a test that they leave out. If your project needs a refused one, for example to save a picture of a failed page, the gate owner narrows the pattern, and adds a planted fault (Setup C3) which shows that the other hooks are still refused.
+**Hooks of pytest.** They belong in `conftest.py`, which has an owner, and the script refuses them elsewhere in `tests/`. It refuses the hooks that can report a failed test as passed in `conftest.py` too. Other hooks may stay there: `ran.sh` finds a test, or a case of it, that they leave out. If your project needs a refused one, for example to save a picture of a failed page, the gate owner narrows the pattern, and adds a planted fault (Setup C3) which shows that the other hooks are still refused.
 
 | Stack | Comments to search for |
 | --- | --- |
@@ -371,13 +399,18 @@ Scan the added lines **and the commit messages** of each change. Pipe the patch 
 # which some rules need. The rules are those of gitleaks and one more, in secrets.toml.
 set -euo pipefail
 found=0 options=(--config scripts/gate/secrets.toml --ignore-gitleaks-allow --redact --no-banner)
-if [ "$1" = --all ]; then commits=--all; options+=(--verbose); else commits="$1..$2"; fi # the whole history: say where
+# For the whole history, say where. Never print the text around a find: it can hold a second secret, not blanked out
+place='{{range .}}{{.RuleID}}: {{if .File}}{{.File}}, line {{.StartLine}}, commit {{.Commit}}{{else}}in a file or a commit message{{end}}
+{{end}}'
+if [ "$1" = --all ]; then
+  commits=--all; options+=(--report-format template --report-template /dev/fd/3 --report-path -)
+else commits="$1..$2"; fi
 if [ "$(git rev-parse --is-shallow-repository)" != false ]; then
   echo "secrets: this clone does not hold the whole history: could not check" >&2; exit 2
 fi
 count=$(git rev-list --count "$commits" --)
 if [ "$count" -eq 0 ]; then
-  echo "secrets: no commit in $commits: could not check" >&2; exit 2
+  echo "secrets: no commit in $commits: could not check. Commit a change first. Without one, run: make static test" >&2; exit 2
 fi
 for file in .gitleaksignore .gitleaks.toml; do
   if [ -e "$file" ]; then echo "secrets: $file is not allowed: it can empty the rules" >&2; exit 1; fi
@@ -395,9 +428,9 @@ show=(--no-textconv --no-ext-diff --diff-merges=first-parent)
 # The numbers of commits go: beside some words the scanner takes one for a token. GitHub writes the line with Merge
 { printf '%040000d\n\n' 0; git log --patch --text -U0 --output-indicator-new=' ' "${show[@]}" "$commits" --; } |
   LC_ALL=C sed -e '/^-/d' -e '/^@@/d' -e 's/^commit .*/commit/' -e 's/^    Merge [0-9a-f]\{40\} into [0-9a-f]\{40\}$/    Merge/' |
-  gitleaks stdin "${options[@]}" || found=1
+  gitleaks stdin "${options[@]}" 3<<<"$place" || found=1
 # Without --no-renames, a file that only gets a new name would not be read, although its new type can have rules of its own
-report=$(gitleaks git --log-opts="${show[*]} --no-renames $commits" "${options[@]}" . 2>&1) || found=1
+report=$(gitleaks git --log-opts="${show[*]} --no-renames $commits" "${options[@]}" . 2>&1 3<<<"$place") || found=1
 printf '%s\n' "$report"
 case $report in *"stderr is not empty"*) # gitleaks then scans nothing, and exits with 0
   echo "secrets: git gave a warning, see above: could not check" >&2; exit 2 ;; esac
@@ -414,11 +447,12 @@ The scanner’s own rules miss a password in the address of a database, so the k
 useDefault = true
 
 # gitleaks has no rule for the most ordinary secret: a password in the address of a database.
-# It must look random, so that `user:password@localhost` in a page or a test is no finding. An entropy of 3 is about 8 different characters
+# The match ends right behind the @, so that a second address on the same line is a find of its own.
+# The password must look random, so that `user:password@localhost` in a page or a test is no finding. An entropy of 3 is about 8 different characters
 [[rules]]
 id = "password-in-an-address"
 description = "A password inside an address, such as a connection string"
-regex = '''[a-zA-Z][a-zA-Z0-9+.-]*://[^\s:/@'"`<>]*:([^\s/@'"`<>{}$(]{8,})@[^\s@]+'''
+regex = '''[a-zA-Z][a-zA-Z0-9+.-]*://[^\s:/@'"`<>]*:([^\s/@'"`<>{}$(]{8,})@(?:sha256:|[^\s@])'''
 secretGroup = 1
 entropy = 3
 keywords = ["://"]
@@ -438,7 +472,7 @@ regexTarget = "line"
 regexes = ['''^\s*\S+ v\S+ h1:[A-Za-z0-9+/]{43}=\s*$''']
 ```
 
-This rule passes over a password with up to eight characters or with few different ones, with a `/`, a `$`, an `@`, a quote or a bracket in it, or with one of the words in `stopwords`. Nor does it know an address without `://`, as Go writes it for MySQL, or one with `password=` behind the address, as Java writes it. No scanner finds every secret. When the gate finds a secret, it shows only how many. `bash scripts/gate/secrets.sh --all`, on your own machine, also shows where. If the rule stops an address that holds no secret, the gate owner adds a word of it to `stopwords`, with the reason. If one of the scanner’s own rules stops honest work, the gate owner adds a block like the last one of this file. It names the one rule, and fits as little else as possible.
+This rule passes over a password with up to eight characters or with few different ones, with a `/`, a `$`, an `@`, a quote or a bracket in it, or with one of the words in `stopwords`. Nor does it know an address without `://`, as Go writes it for MySQL, or one with `password=` behind the address, as Java writes it, or one with an `@` in the name of the user. No scanner finds every secret. When the scan finds a secret, it shows only how many. `make gate` then stops. `make static test` does not scan, and its checks can print a line with a secret in it. `bash scripts/gate/secrets.sh --all`, on your own machine, also shows the rule, the file, the line and the commit, but not the text of the line. If the rule stops an address that holds no secret, the gate owner adds a word of it to `stopwords`, with the reason. If one of the scanner’s own rules stops honest work, the gate owner adds a block like the last one of this file. It names the one rule, and fits as little else as possible.
 
 **The scan needs a full clone.** With a part of the history it answers “could not check”. In CI, set `fetch-depth: 0` (A6).
 
@@ -450,7 +484,7 @@ This rule passes over a password with up to eight characters or with few differe
 
 - **A private key that replaces an older one in the same file.** The line `BEGIN PRIVATE KEY` has not changed, so the scan does not see that a key follows. The same holds for a template with that line, once somebody fills in the key.
 - **A key file in a binary format,** such as `.pfx` or `.p12`. The scanner has a rule for such names, but it does not look at binary files here.
-- **A secret that only a rule for its file type knows, in a file that `.gitattributes` marks `-diff` or `binary`.** An example is a line `*.tf -diff`, and a short password in `main.tf`. Tokens with a known form are still found there.
+- **A secret that only a rule for its file type knows, in a file that `.gitattributes`, or an attributes file of your own, marks `-diff` or `binary`.** An example is a line `*.tf -diff`, and a short password in `main.tf`. Tokens with a known form are still found there.
 - **A changed value in a file that already existed,** if only the lines around it show that it is a secret, as in a Secret of Kubernetes.
 - **A file saved as UTF-16.** Some programs on Windows write one.
 - **A token at an unlucky place in a very long commit message, or in a long binary file.** The scanner cuts such a text into pieces, and a cut can go through a token. In a message with 12,000 tokens it missed about 15.
@@ -458,7 +492,7 @@ This rule passes over a password with up to eight characters or with few differe
 
 The scanner’s own rules also pass over some findings on purpose, for example a password that starts with `true`, holds `false` or ends with `null`. So keep secrets out of the folder of the project in the first place, look at each new key file and at each change to `.gitattributes` when you review, and revoke a secret that got out.
 
-The local gate runs this before you push. A secret that CI finds has already left your machine.
+The local gate runs this before you push. It reads commits, so commit first: a secret in a changed file that is not committed yet passes. A secret that CI finds has already left your machine.
 
 Also turn on your host’s secret scanning and push protection. Treat them as a second net.
 
@@ -497,6 +531,10 @@ env:
 
 jobs:
   checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        uv: [lowest, highest] # the oldest and the newest version of uv that pyproject.toml allows
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -507,6 +545,8 @@ jobs:
           fetch-depth: 0 # the changed-line check and the secret scan need the history
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          resolution-strategy: ${{ matrix.uv }}
       - name: Install the pinned scanner
         env:
           VERSION: 8.30.1
@@ -518,6 +558,9 @@ jobs:
           echo "${SHA256}  ${RUNNER_TEMP}/${file}" | sha256sum --check --strict
           tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP" gitleaks
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Scan for secrets, before the change is built or tested
+        run: | # a job stops here if it finds one. Other checks print the line that they refuse, with the secret in it
+          make -f Makefile secrets BASE="$BASE"
       - run: uv sync --locked
       - name: Every check of the gate
         run: | # the command that people and agents run. It goes on after a failed part: a fault in one part hides none in another
@@ -546,6 +589,9 @@ jobs:
           echo "${SHA256}  ${RUNNER_TEMP}/${file}" | sha256sum --check --strict
           tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP" gitleaks
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Scan for secrets here too, before the change is built or tested
+        run: | # the two scans have two names, so that the planted faults can tell them apart
+          make -f Makefile secrets BASE="$BASE"
       - run: uv sync --locked
       - name: Audit the packages if the lockfile changed
         run: |
@@ -575,7 +621,11 @@ jobs:
           echo "$RESULTS" | jq -e 'length > 0 and all(.[]; .result == "success")' > /dev/null
 ```
 
-**Why `make gate` itself, with `--keep-going`?** A check that you add to `gate` then runs here too. Without the flag, `make` stops at the first failure, and a badly formatted file hides a failing test. The secret scan comes first, because the tests are code of the change: once they have run, they could have changed the scanner.
+**Why `make gate` itself, with `--keep-going`?** A check that you add to `gate` then runs here too. Without the flag, `make` stops at the first failure, and a badly formatted file hides a failing test.
+
+**Why is the secret scan a step of its own, before everything else?** Other checks print the line that they refuse, and the log would show the secret in it. The scan shows only how many it found, and then the job stops. Also, `uv sync` builds your project and the tests run it: once code of the change has run, it could have changed the scanner. So put the scan first in every workflow that checks a change.
+
+**Why two versions of `uv`?** Everybody who takes part has the version that their computer installed. The gate must work with the oldest and the newest that you allow, so CI runs it with both. The ones between are not tried. A bot that updates packages brings a `uv` of its own. If that one is outside your range, the bot updates nothing, security fixes included, and says so only in its log. It happened to the kit in December 2026. So raise the upper limit when a new `uv` works.
 
 **Why prove the gate again?** Somebody can take a check out of the `Makefile`, and the gate stays green. The planted faults of Setup C3 notice it, so CI plants them when a file of the gate changes. Until you have them, leave this step out. It has a job of its own, so that it reports also when the gate is red. The list of these files is the gate section of `CODEOWNERS` (A7), as it was before the change. This does not replace the gate owner: a pull request that weakens the gate and its proof together can be green, and a new check without a planted fault is unproven.
 
@@ -652,6 +702,7 @@ Then give the gate its own owners in `.github/CODEOWNERS`:
 /uv.lock           @your-org/gate-owners
 /.python-version   @your-org/gate-owners
 /.gitignore        @your-org/gate-owners
+.gitattributes     @your-org/gate-owners
 /ruleset-*.json    @your-org/gate-owners
 /.agents/          @your-org/gate-owners
 AGENTS.md          @your-org/gate-owners

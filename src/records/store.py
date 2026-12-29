@@ -20,11 +20,12 @@ def visible(conn: sqlite3.Connection, user: User, wanted: Filter, limit: int) ->
     """Yield the records the filter matches and the user may read. The one permission check."""
     if limit < 0:  # SQLite reads it as no limit
         raise ValueError(f"limit is below zero: {limit}")
+    # The team before the title: a long filter must cost no time on records of other teams
     return conn.execute(
         "SELECT id, title, status, amount FROM record "
-        "WHERE title LIKE ? ESCAPE '\\' AND (? IS NULL OR status = ?) "
-        "AND team IN (SELECT value FROM json_each(?)) ORDER BY id LIMIT ?",
-        (_contains(wanted.text), wanted.status, wanted.status, json.dumps(user.teams), limit),
+        "WHERE (? IS NULL OR status = ?) AND team IN (SELECT value FROM json_each(?)) "
+        "AND title LIKE ? ESCAPE '\\' ORDER BY id LIMIT ?",
+        (wanted.status, wanted.status, json.dumps(user.teams), _contains(wanted.text), limit),
     )
 
 

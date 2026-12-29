@@ -80,7 +80,7 @@ Leave out the attack only if every change in the release has low risk and the no
     - **Make a private copy:** a new, empty, private repository, to which you push the branches with their history. Push no tags: a tag can start a release. Do not use the Fork button: a fork of a public repository is public. The [temporary private fork](https://docs.github.com/en/code-security/security-advisories/working-with-repository-security-advisories/collaborating-in-a-temporary-private-fork-to-resolve-a-repository-security-vulnerability) of an advisory on GitHub is private, but no checks run there.
     - **Do steps 1 to 7 of SOP-08 in that copy:** the notes, the review by agents and by people (SOP-07), the attack and the way back. Before each round of the attack, bring the public `main` into the copy. Once a round has found nothing that holds the release, merge nothing else in public until the release is out. If the public `main` has moved all the same, bring it in again and repeat the checks, the review of what changed and, if the product changed, the attack.
     - **Run in the copy all that the public CI runs:** the same jobs, on the same system images, with the oldest versions that you promise to support, and without the credentials of the project. A green run on your own machine does not replace this, because its database or system library can be newer. In the kit, a pull request in the copy starts these jobs. They use up minutes of your plan on GitHub.
-    - **List what could not run there,** such as the scans of the code host. In the kit, the rehearsal in `release.yml` stops early, because a private copy usually has no environment `github-pages` that it can read. Two of its later checks run in no other job, so run them by hand: `MAIN=HEAD bash scripts/release/check.sh vX.Y.Z` for the version and the notes, and `make secrets BASE="$(git rev-list --max-parents=0 HEAD | tail -1)"` for secrets in the whole history after the first commit. The release owner accepts each point of the list before the first public push.
+    - **List what could not run there,** such as the scans of the code host. In the kit, the rehearsal in `release.yml` stops early, because a private copy usually has no environment `github-pages` that it can read. It has then scanned the whole history after the first commit for secrets. One of its later checks runs in no other job, so run it by hand: `MAIN=HEAD bash scripts/release/check.sh vX.Y.Z` for the version and the notes. The release owner accepts each point of the list before the first public push.
     - **Open the public pull request last.** Then only this is left: the public checks, the approval of the pull request if your branch rule asks for one, the merge, the tag and the approval of the release. Have the people for it ready before you open it. One of them checks that it holds the commit that was reviewed. If a public check is red all the same, the fix can already be read: repair it at once, before any other work.
     - **Publish the advisory** as soon as you have confirmed that users can install the fixed version (SOP-08, step 11). Leave out step 10: whoever has to wait for the fix is at risk.
     - Run every remedy that the advisory names, on the version it is meant for.
@@ -227,25 +227,25 @@ Each step is one release and can be rolled back alone. Never combine a schema ch
 | Size of changes | Command 1 | The median passes 400 lines |
 | Change failure rate | Releases followed by a rollback or urgent fix, divided by releases | It exceeds your own past |
 | Escaped defects | Issues labelled `escaped`, with the layer | The same layer appears twice |
-| Rework by area | Command 2 | An area keeps little of what is added |
+| Rework by area | Command 2 | An area grows by little, although much is added |
 | Planted faults found | Quarterly exercise | Any critical fault is missed |
 | Useful findings | Findings fixed, divided by all findings | Less than half are useful |
 | Tests that cannot fail | Found in review or by mutation | More than a few each month |
 
 ```bash
-# 1. Median hours from opened to merged, and median changed lines, last 200 merges
+# 1. Median hours from opened to merged, and median changed lines, of the 200 merged pull requests that were opened last
 gh pr list --state merged --limit 200 --json createdAt,mergedAt,additions,deletions |
-  jq 'def med: sort | .[length/2|floor];
-      {hours: (map((.mergedAt|fromdate) - (.createdAt|fromdate)) | med / 3600),
+  jq 'def med: if . == [] then "no data" else sort | (.[(length-1)/2|floor] + .[length/2|floor]) / 2 end;
+      {hours: (map(((.mergedAt|fromdate) - (.createdAt|fromdate)) / 3600) | med),
        lines: (map(.additions + .deletions) | med)}'
 
-# 2. Lines added, deleted and kept in the last 30 days, by top folder
-git log --since='30 days ago' --no-merges --numstat --format= |
-  awk 'NF==3 && $1!="-" {split($3,p,"/"); a[p[1]]+=$1; d[p[1]]+=$2}
-       END {for (k in a) printf "%-16s +%d -%d kept %d%%\n", k, a[k], d[k], 100*(a[k]-d[k])/(a[k]?a[k]:1)}'
+# 2. Lines added and deleted in the last 30 days, and the difference, by top folder. A moved file counts as deleted and added
+git -c core.quotePath=false log --since='30 days ago' --no-merges --no-renames --numstat --format= |
+  awk -F'\t' 'NF==3 && $1!="-" {split($3,p,"/"); a[p[1]]+=$1; d[p[1]]+=$2}
+       END {for (k in a) printf "%-16s +%d -%d net %+d\n", k, a[k], d[k], a[k]-d[k]}'
 ```
 
-We ran command 2 on SvelteDT. It showed `src` keeping 76% and `scripts` at minus 11%, which is the abandoned tooling described in Evidence. For command 1 we tested the calculation with sample data.
+Command 2 cannot tell whether the deleted lines were new or old ones: look at the changes before you call it rework. On SvelteDT, `src` grew by 76% of the lines added, and `scripts` shrank by 11% of them, which is the abandoned tooling described in Evidence. For command 1 we tested the calculation with sample data.
 
 **Never set a target for** lines of code, number of pull requests, share of AI-written code or coverage above your limit. Each is easy to raise without improving anything.
 

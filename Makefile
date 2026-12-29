@@ -13,6 +13,7 @@ static:
 	sh scripts/gate/neutral.sh
 	sh scripts/gate/settings.sh
 	sh scripts/gate/indent.sh
+	uv lock --check
 	$(RUN) ruff format --check .
 	$(RUN) ruff check .
 	sh scripts/gate/suppressions.sh
@@ -24,7 +25,7 @@ static:
 	$(RUN) zizmor --offline --quiet .github
 
 test:
-	rm -f tests.xml coverage.xml
+	rm -f tests.xml coverage.xml cases.txt
 	$(RUN) pytest --cov --cov-report=term --cov-report=xml --junitxml=tests.xml
 	sh scripts/gate/ran.sh
 
