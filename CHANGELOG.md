@@ -69,7 +69,7 @@ the next line that starts with `## `, also inside a code block.
 
 **Details**
 
-- `make prove` plants 237 faults, 25 more than before, and has 44 good cases instead of 36.
+- `make prove` plants 238 faults, 26 more than before, and has 44 good cases instead of 36.
 
 ## 2026.12.5
 

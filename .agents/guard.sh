@@ -37,7 +37,7 @@ while IFS= read -r part; do
   elif [[ $part =~ ^\ *git\ (checkout|switch)\ ([^ ]+\ )*(-[cCbB]|--create)\ ([^ ]+) ]]; then on=${BASH_REMATCH[4]}
   elif [[ $part =~ ^\ *git\ switch\ ([^- ][^ ]*)\ *$ ]]; then on=${BASH_REMATCH[1]}
   elif [[ $part =~ ^\ *git\ switch\ -\ *$ ]]; then on=''
-  elif [[ $part =~ $git\ (checkout|switch)\  && $on != main ]]; then on=''; fi # a file, or a branch: it cannot tell
+  elif [[ $part =~ $git\ (checkout|switch)\ |^\ *cd\  && $on != main ]]; then on=''; fi # a file, a branch or a folder: it cannot tell
   [[ $part =~ $current ]] || continue
   if [[ $part =~ git\ -C\ ([^ ]+) ]]; then folder=${BASH_REMATCH[1]} branch=''; else folder=. branch=$on; fi
   [ -n "$branch" ] || branch=$(git -C "$folder" symbolic-ref --short -q HEAD 2>/dev/null) || block "could not tell which branch this pushes. Name it."
