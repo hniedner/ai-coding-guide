@@ -77,7 +77,8 @@ packages, and removes the wait of seven days for new releases from `uv.lock`. If
 **If you keep it,** choose GitHub Actions as the source under Settings, Pages, and change the addresses in
 `zensical.toml`. `make site` builds the website into `site/`. **GitHub Pages puts that website on the open internet,
 [also from a private repository](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site).**
-Put nothing confidential into `docs/guide`, or drop the website.
+Only an organisation with GitHub Enterprise Cloud can [restrict who sees it](https://docs.github.com/en/enterprise-cloud@latest/pages/getting-started-with-github-pages/changing-the-visibility-of-your-github-pages-site):
+check that as a stranger. Otherwise put nothing confidential into `docs/guide`, or drop the website.
 
 **If you do not:**
 

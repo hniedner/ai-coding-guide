@@ -287,7 +287,7 @@ Expect the second step to find something every time. Repeat it each quarter, and
 The tech lead signs off when every box is ticked. Keep the list with its date in the repository.
 
 - [ ] A fresh clone installs and passes the gate with the README’s commands.
-- [ ] Every planted fault above gave the expected result, or has a named owner and a date.
+- [ ] Every planted fault above gave the expected result. One that was missed or not run blocks the sign-off, also if somebody has promised to repair it. If a check does not apply to you, write down why, and who decided it.
 - [ ] A direct push to `main` is refused.
 - [ ] The agent cannot reach keys, production or unlisted hosts.
 - [ ] A new agent session can name the gate command and the actions that need a person.

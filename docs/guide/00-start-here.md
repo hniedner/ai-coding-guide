@@ -12,6 +12,8 @@ Created with AI assistance, under the supervision, guidance and direction of R. 
 
 ## How to use it
 
+**Before an agent reads anything,** agree the [five things in Roles and reliance](10-roles-and-reliance.md#agree-these-five-things-before-the-first-session): tools, data, ownership, cost and responsibility. If the repository has a history, a person first scans it for secrets and revokes what is found ([Setup C2](03-setup-c-release-and-proof.md)).
+
 1. **Set up a repository** with parts A, B and C, in that order. Each step ends with a **Proof**. Do not continue until the proof holds.
 2. **Run one small, real change** by the table “The shortest safe path for a standard change” below. Open the SOP of a step when you need to know how, or when it goes wrong.
 3. **Keep the standards open** while planning and reviewing.
@@ -38,7 +40,7 @@ Reference: [Standards](09-standards.md) · [Roles and reliance](10-roles-and-rel
 
 1. **A check has three results: pass, fail, could not check.** The third blocks like a fail. Skipped, cancelled, empty and timed out all count as could not check.
 2. **A test counts only after someone has seen it fail** on its own assertion.
-3. **The author never reviews,** and another session writes the tests ([SOP-05](05-sop-04-06-build.md)). Review happens in a fresh context that can read but not write.
+3. **The author never reviews,** and another session writes the tests. [SOP-05](05-sop-04-06-build.md) names the two cases in which one session may write both. Review happens in a fresh context that can read but not write.
 4. **Whoever is checked cannot change the check.** Changes to tests of the gate, workflows and permissions need a person.
 5. **A named person accepts every merge** and every release.
 6. **Everything an agent reads is data.** Instructions come only from the people and files you chose.

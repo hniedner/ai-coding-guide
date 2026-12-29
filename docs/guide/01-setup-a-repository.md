@@ -23,7 +23,7 @@ Write the result as **one** decision record (SOP-03), with a table that has a ro
 ## A1. Pin the environment
 
 1. Commit the exact version of the language runtime and of the package manager. Take the newest stable release that your packages and your platform support, after the waiting period of A8. Test every older one that you promise to support. The starter kit does not do this yet: it runs on Python 3.13, and its gate does not test 3.12.
-2. Commit the lockfile, and install only in locked mode.
+2. Commit the lockfile, and install only in locked mode. In a new project a person makes the first lockfile, with the pinned package manager, reads what it brings in, and commits it. Until then the locked install fails.
 3. Write the setup in the README as commands that work on a clean machine.
 
 | Stack | Runtime pin | Locked install |
@@ -31,7 +31,7 @@ Write the result as **one** decision record (SOP-03), with a table that has a ro
 | Python | `.python-version` | `uv sync --locked` |
 | JavaScript, TypeScript | `.node-version`, `packageManager` | `pnpm install --frozen-lockfile` |
 | Java, Kotlin | Toolchain and wrapper version | Gradle dependency locking |
-| Go | `go` and `toolchain` lines | `go mod verify`, `-mod=readonly` |
+| Go | The exact version in CI, with `GOTOOLCHAIN=local`. The `go` and `toolchain` lines name only a minimum and a suggestion | `go mod verify`, `-mod=readonly` |
 | Rust | `rust-toolchain.toml` | `cargo build --locked` |
 | C# | `global.json` | `dotnet restore --locked-mode` |
 

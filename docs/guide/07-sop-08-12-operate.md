@@ -227,25 +227,25 @@ Each step is one release and can be rolled back alone. Never combine a schema ch
 | Size of changes | Command 1 | The median passes 400 lines |
 | Change failure rate | Releases followed by a rollback or urgent fix, divided by releases | It exceeds your own past |
 | Escaped defects | Issues labelled `escaped`, with the layer | The same layer appears twice |
-| Rework by area | Command 2 | An area keeps little of what is added |
+| Rework by area | Command 2 | An area grows by little, although much is added |
 | Planted faults found | Quarterly exercise | Any critical fault is missed |
 | Useful findings | Findings fixed, divided by all findings | Less than half are useful |
 | Tests that cannot fail | Found in review or by mutation | More than a few each month |
 
 ```bash
-# 1. Median hours from opened to merged, and median changed lines, last 200 merges
+# 1. Median hours from opened to merged, and median changed lines, of the 200 merged pull requests that were opened last
 gh pr list --state merged --limit 200 --json createdAt,mergedAt,additions,deletions |
-  jq 'def med: sort | .[length/2|floor];
-      {hours: (map((.mergedAt|fromdate) - (.createdAt|fromdate)) | med / 3600),
+  jq 'def med: if . == [] then "no data" else sort | (.[(length-1)/2|floor] + .[length/2|floor]) / 2 end;
+      {hours: (map(((.mergedAt|fromdate) - (.createdAt|fromdate)) / 3600) | med),
        lines: (map(.additions + .deletions) | med)}'
 
-# 2. Lines added, deleted and kept in the last 30 days, by top folder
+# 2. Lines added and deleted in the last 30 days, and the difference, by top folder
 git log --since='30 days ago' --no-merges --numstat --format= |
-  awk 'NF==3 && $1!="-" {split($3,p,"/"); a[p[1]]+=$1; d[p[1]]+=$2}
-       END {for (k in a) printf "%-16s +%d -%d kept %d%%\n", k, a[k], d[k], 100*(a[k]-d[k])/(a[k]?a[k]:1)}'
+  awk -F'\t' 'NF==3 && $1!="-" {split($3,p,"/"); a[p[1]]+=$1; d[p[1]]+=$2}
+       END {for (k in a) printf "%-16s +%d -%d net %+d\n", k, a[k], d[k], a[k]-d[k]}'
 ```
 
-We ran command 2 on SvelteDT. It showed `src` keeping 76% and `scripts` at minus 11%, which is the abandoned tooling described in Evidence. For command 1 we tested the calculation with sample data.
+Command 2 cannot tell whether the deleted lines were new or old ones: look at the changes before you call it rework. On SvelteDT, `src` grew by 76% of the lines added, and `scripts` shrank by 11% of them, which is the abandoned tooling described in Evidence. For command 1 we tested the calculation with sample data.
 
 **Never set a target for** lines of code, number of pull requests, share of AI-written code or coverage above your limit. Each is easy to raise without improving anything.
 

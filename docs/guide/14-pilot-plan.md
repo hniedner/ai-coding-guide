@@ -11,6 +11,7 @@
 We estimate one day for one engineer, without the last point: that change also needs somebody else to review it. The list is useful even if the pilot never happens.
 
 - [ ] Pick one active repository with a committed owner and moderate risk.
+- [ ] Agree the [five things in Roles and reliance](10-roles-and-reliance.md#agree-these-five-things-before-the-first-session). A person scans the history for secrets, before an agent may read the repository ([Setup C2](03-setup-c-release-and-proof.md)).
 - [ ] Put every existing check behind one command, and run the same command in continuous integration.
 - [ ] Block the main branch when a required check is red, skipped or missing.
 - [ ] Plant five faults, one per check, and confirm that each one is caught. [Setup C: Release and proof](03-setup-c-release-and-proof.md) has a list.
@@ -71,13 +72,13 @@ Track total cost beside it: licences, agent usage, build minutes, and people’s
 
 ## Pass marks for Gate 3
 
-These are proposals. Adjust them to your baseline, but fix them in weeks 1 and 2.
+These are proposals. Adjust them to your baseline, but fix them in weeks 1 and 2, with the smallest number of changes on which you will decide. Read the table from the top: the first row that fits decides.
 
 | Decision | Condition |
 | --- | --- |
-| **Scale** | Lead time is at least 20% better, change failure rate and recovery time are no worse, all critical planted faults were caught, and the team wants to continue |
-| **Fix and repeat** | Safety held, but speed did not improve or review became the bottleneck |
 | **Stop** | A serious fault escaped through a layer that was reported as working, or safety measures got worse and the cause is not understood |
+| **Scale** | Lead time is at least 20% better, change failure rate and recovery time are no worse, all critical planted faults were caught, and the team wants to continue |
+| **Fix and repeat** | Everything else, for example a smaller gain, too few changes to decide, or review as the bottleneck |
 
 A 90-day pilot with one team can show that the process works in practice and expose its weak points. It is too small to prove rare failures are absent. The [Roles and reliance](10-roles-and-reliance.md) part shows how sample size limits what you can claim.
 
