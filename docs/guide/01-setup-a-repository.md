@@ -604,7 +604,7 @@ jobs:
 
 **Why `make gate` itself, with `--keep-going`?** A check that you add to `gate` then runs here too. Without the flag, `make` stops at the first failure, and a badly formatted file hides a failing test. The secret scan comes first, because the tests are code of the change: once they have run, they could have changed the scanner.
 
-**Why two versions of `uv`?** Everybody who takes part has the version that their computer installed. The gate must work with the oldest and the newest that you allow, so CI runs it with both. The ones between are not tried.
+**Why two versions of `uv`?** Everybody who takes part has the version that their computer installed. The gate must work with the oldest and the newest that you allow, so CI runs it with both. The ones between are not tried. A bot that updates packages brings a `uv` of its own. If that one is outside your range, the bot updates nothing, security fixes included, and says so only in its log. It happened to the kit in December 2026. So raise the upper limit when a new `uv` works.
 
 **Why prove the gate again?** Somebody can take a check out of the `Makefile`, and the gate stays green. The planted faults of Setup C3 notice it, so CI plants them when a file of the gate changes. Until you have them, leave this step out. It has a job of its own, so that it reports also when the gate is red. The list of these files is the gate section of `CODEOWNERS` (A7), as it was before the change. This does not replace the gate owner: a pull request that weakens the gate and its proof together can be green, and a new check without a planted fault is unproven.
 
