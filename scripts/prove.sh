@@ -313,9 +313,10 @@ ci() { printf 'BASE=%s bash -eo pipefail -c "$(FILE=.github/workflows/ci.yml ste
 plant "two faults of different kinds, both in the log of CI" "both reported" "echo 'X  =  1' >> $model; printf '\n\ndef test_that_fails():\n    assert not True\n' >> $tests" \
   "out=\$($(ci "Every check of the gate") 2>&1) || { grep -q 'would be reformatted' <<<\"\$out\" && grep -q '1 failed' <<<\"\$out\" && echo both reported; exit 1; }"
 # Other checks print the line that they refuse, with a secret in it. So the scan is the first script of each job that runs them
-first() { # first <workflow> <job>: print the name of the first step with a script, apart from the one that installs the scanner
+# It does not look into the step that installs the scanner: a person reads that one
+first() { # first <workflow> <job>: print the name of the first step with a script or an action of this repository, apart from that one
   awk -v job="  $2:" '/^  [a-z]/ {on = ($0 == job)} on && /^      - / {name = $0; sub(/^      - (name: )?/, "", name)}
-    on && /^ +(- )?run: / && name != "Install the pinned scanner" {print name; exit}' ".github/workflows/$1.yml"
+    on && /^ +(- )?(run:|uses: \.)/ && name != "Install the pinned scanner" {print name; exit}' ".github/workflows/$1.yml"
 }
 export -f first
 for job in "ci checks" "ci proof" "release check"; do

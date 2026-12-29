@@ -148,7 +148,7 @@ mutants/
 !.env.example
 ```
 
-A file `.env` holds the secrets of one machine. The secret scan can miss a short password in it, so git must not take the file at all. With these lines `git add` leaves it out, and `settings.sh` (A3) refuses one that somebody adds by force. They do not help with a file that is in the history already: look with `git log --all --oneline -- .env '**/.env'`, and revoke what was in it.
+A file `.env` holds the secrets of one machine. The secret scan can miss a short password in it, so git must not take the file at all. With these lines `git add` leaves it out, and `settings.sh` (A3) refuses one that somebody adds by force. They do not help with a file that is in the history already: look with `git log --all --oneline -- .env '.env.*' '**/.env' '**/.env.*'`, and revoke what was in it.
 
 Keep limits in the tool’s own configuration file, so that editors and agents see the same rules. Put them below your own `[project]` table, which needs `name`, `version` and `requires-python`. The contract at the end names modules of the sample. Write two of your own there, and say which one may not import the other. import-linter needs at least one contract:
 
@@ -558,7 +558,7 @@ jobs:
           echo "${SHA256}  ${RUNNER_TEMP}/${file}" | sha256sum --check --strict
           tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP" gitleaks
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
-      - name: Scan for secrets, before anything of the change runs
+      - name: Scan for secrets, before the change is built or tested
         run: | # a job stops here if it finds one. Other checks print the line that they refuse, with the secret in it
           make -f Makefile secrets BASE="$BASE"
       - run: uv sync --locked
@@ -589,8 +589,9 @@ jobs:
           echo "${SHA256}  ${RUNNER_TEMP}/${file}" | sha256sum --check --strict
           tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP" gitleaks
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
-      - name: Scan for secrets, before anything of the change runs
-        run: make -f Makefile secrets BASE="$BASE"
+      - name: Scan for secrets here too, before the change is built or tested
+        run: | # the two scans have two names, so that the planted faults can tell them apart
+          make -f Makefile secrets BASE="$BASE"
       - run: uv sync --locked
       - name: Audit the packages if the lockfile changed
         run: |

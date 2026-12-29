@@ -49,7 +49,7 @@ jobs:
           echo "${SHA256}  ${RUNNER_TEMP}/${file}" | sha256sum --check --strict
           tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP" gitleaks
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
-      - name: Scan for secrets, before anything of the change runs
+      - name: Scan for secrets, before the change is built or tested
         run: | # a job stops here if it finds one. Other checks print the line that they refuse, with the secret in it
           make -f Makefile secrets BASE="$BASE"
       - run: uv sync --locked
@@ -80,8 +80,9 @@ jobs:
           echo "${SHA256}  ${RUNNER_TEMP}/${file}" | sha256sum --check --strict
           tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP" gitleaks
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
-      - name: Scan for secrets, before anything of the change runs
-        run: make -f Makefile secrets BASE="$BASE"
+      - name: Scan for secrets here too, before the change is built or tested
+        run: | # the two scans have two names, so that the planted faults can tell them apart
+          make -f Makefile secrets BASE="$BASE"
       - run: uv sync --locked
       - name: Audit the packages if the lockfile changed
         run: |
