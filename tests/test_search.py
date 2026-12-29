@@ -44,3 +44,10 @@ def test_a_backslash_in_the_filter_is_ordinary_text(conn, ana):
     conn.execute(r"INSERT INTO record VALUES (6, 'a\b', 'open', 1, 'red')")
     conn.execute("INSERT INTO record VALUES (7, 'ab', 'open', 1, 'red')")
     assert [row[0] for row in search(conn, ana, Filter(r"a\b"), limit=10)] == [6]
+
+
+def test_the_text_is_compared_only_with_titles_that_the_user_may_read(conn, ana):
+    compared = []
+    conn.create_function("like", 3, lambda _pattern, title, _escape: compared.append(title) or True)
+    search(conn, ana, Filter("Alpha"), limit=10)
+    assert compared == ["Alpha pump", "Alpha valve", "Alpha seal", "Beta hose"]
