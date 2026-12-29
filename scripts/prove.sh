@@ -319,7 +319,7 @@ first() { # first <workflow> <job>: print the name of the first step with a scri
     on && /^ +(- )?(run:|uses: \.)/ && name != "Install the pinned scanner" {print name; exit}' ".github/workflows/$1.yml"
 }
 export -f first
-for job in "ci checks" "ci proof" "release check"; do
+for job in "ci checks" "ci proof" "pages build" "release check"; do
   plant "secret in a change that a job scans for first: $job" "leaks found: [1-9]" "echo 'API_KEY = \"$token\"' >> $model" \
     "name=\$(first $job); case \$name in Scan*secret*) ;; *) echo \"first is: \$name\"; exit 1 ;; esac; BASE=base FILE=.github/workflows/${job% *}.yml bash -eo pipefail -c \"\$(FILE=.github/workflows/${job% *}.yml step \"\$name\")\""
 done
