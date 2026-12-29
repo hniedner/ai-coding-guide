@@ -468,12 +468,13 @@ plant "name in a file that shares its name with an exempt one" "docs/\.gitignore
 plant "name in a file beside an exempt one" "scripts/gate/settings\.sh:[0-9]+" "echo '# claude' >> scripts/gate/settings.sh" "$neutral"
 plant "name in the path of a file only" "docs/Claude-notes\.md" "echo 'Notes.' > docs/Claude-notes.md" "$neutral"
 # Folders and files of a tool whose path holds none of the names
-for folder in .cursor docs/.pi; do
+for folder in .cursor docs/.pi .github/hooks .github/agents .github/skills .github/prompts .github/instructions; do
   plant "tracked tool folder: $folder/" "${folder//./\\.}/rules\.md" "mkdir $folder; echo 'Rules.' > $folder/rules.md; git add -f $folder" "$neutral"
 done
 plant "tracked tool file: .cursorrules" "\.cursorrules" "echo 'Rules.' > .cursorrules; git add -f .cursorrules" "$neutral"
 plant "tool folder that is a link" "\.pi" "ln -s .agents .pi; git add -f .pi" "$neutral"
 plant "tool file under a path with an umlaut" "\.cursorrules" "mkdir docs/ü; echo 'Rules.' > docs/ü/.cursorrules; git add -f docs/ü" "$neutral"
+allow "hook of a tool that stays on the machine" "nothing to add" "mkdir .github/hooks; echo '{}' > .github/hooks/guard.json" "git add -A; git diff --cached --quiet base && echo nothing to add; exit 1"
 # What is committed counts, not only what lies in the working copy, and no attribute hides it
 plant "name committed, and corrected only in the working copy" "README\.md:[0-9]+" "echo 'Ask Claude.' >> README.md" \
   "swap README.md 'Ask Claude.' 'Ask it.'; refused sh scripts/gate/neutral.sh"
