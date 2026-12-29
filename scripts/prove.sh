@@ -391,12 +391,13 @@ plant "dependency changed without the lockfile" "needs to be updated" "swap pypr
 # The probe in .agents/README.md, as a reader copies it. Its files may exist already and belong to somebody: it must not
 # touch them. A folder stands in for the home folder, and `curl` for the network
 probe() { # probe [<file that exists already>]: run the block in that folder, and show the folder afterwards
-  local block=$PWD/block.sh; rm -rf "$work/probe"; mkdir -p "$work/probe/home" "$work/probe/project/.cache"
+  local block=$PWD/block.sh; rm -rf "$work/probe"; mkdir -p "$work/probe/home" "$work/probe/project/.cache" "$work/probe/bin"
+  printf '#!/bin/sh\n' >"$work/probe/bin/curl"; chmod +x "$work/probe/bin/curl" # a file, because dash knows no function of bash
   awk '/^### Secrets and the sandbox/ {on = 1} on && /^```$/ {exit} code; on && /^```bash$/ {code = 1}' .agents/README.md >"$block"
   [ -s "$block" ] || { echo "probe: found no block"; return 2; }
-  (cd "$work/probe/project" && curl() { :; } && export -f curl && export HOME=$work/probe/home
+  (cd "$work/probe/project" && export HOME=$work/probe/home PATH=$work/probe/bin:$PATH
     [ -z "${1:-}" ] || echo mine >"$1"
-    bash "$block"; cd .. && find . ! -type d -exec sh -c 'for f; do echo "$f: $(head -n 1 "$f")"; done' _ {} + | grep -v 'project/.cache/probe.sh: grep' | sort; find home -mindepth 1 -type d)
+    bash "$block"; cd .. && find ./home ./project ! -type d -exec sh -c 'for f; do echo "$f: $(head -n 1 "$f")"; done' _ {} + | grep -v 'project/.cache/probe.sh: grep' | sort; find home -mindepth 1 -type d)
 }
 export -f probe
 allow "sandbox probe that finds everything open, and leaves the home folder as it was" "three lines, and nothing left" "true" \
@@ -471,6 +472,7 @@ plant "name in the path of a file only" "docs/Claude-notes\.md" "echo 'Notes.' >
 for folder in .cursor docs/.pi .github/hooks .github/agents .github/skills .github/prompts .github/instructions; do
   plant "tracked tool folder: $folder/" "${folder//./\\.}/rules\.md" "mkdir $folder; echo 'Rules.' > $folder/rules.md; git add -f $folder" "$neutral"
 done
+plant "tracked tool file: .github/mcp.json" "\.github/mcp\.json" "echo '{}' > .github/mcp.json; git add -f .github/mcp.json" "$neutral"
 plant "tracked tool file: .cursorrules" "\.cursorrules" "echo 'Rules.' > .cursorrules; git add -f .cursorrules" "$neutral"
 plant "tool folder that is a link" "\.pi" "ln -s .agents .pi; git add -f .pi" "$neutral"
 plant "tool file under a path with an umlaut" "\.cursorrules" "mkdir docs/ü; echo 'Rules.' > docs/ü/.cursorrules; git add -f docs/ü" "$neutral"

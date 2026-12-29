@@ -77,7 +77,7 @@ These are proposals. Adjust them to your baseline, but fix them in weeks 1 and 2
 | Decision | Condition |
 | --- | --- |
 | **Stop** | A serious fault escaped through a layer that was reported as working, or safety measures got worse and the cause is not understood |
-| **Scale** | Lead time is at least 20% better, change failure rate and recovery time are no worse, all critical planted faults were caught, and the team wants to continue |
+| **Scale** | The agreed number of changes was reached, lead time is at least 20% better, change failure rate and recovery time are no worse, all critical planted faults were caught, and the team wants to continue |
 | **Fix and repeat** | Everything else, for example a smaller gain, too few changes to decide, or review as the bottleneck |
 
 A 90-day pilot with one team can show that the process works in practice and expose its weak points. It is too small to prove rare failures are absent. The [Roles and reliance](10-roles-and-reliance.md) part shows how sample size limits what you can claim.

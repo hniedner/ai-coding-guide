@@ -138,6 +138,7 @@ __pycache__/
 .coverage
 coverage.xml
 tests.xml
+cases.txt
 .pytest_cache/
 .ruff_cache/
 .import_linter_cache/

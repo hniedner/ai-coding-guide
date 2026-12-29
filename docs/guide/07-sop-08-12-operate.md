@@ -239,8 +239,8 @@ gh pr list --state merged --limit 200 --json createdAt,mergedAt,additions,deleti
       {hours: (map(((.mergedAt|fromdate) - (.createdAt|fromdate)) / 3600) | med),
        lines: (map(.additions + .deletions) | med)}'
 
-# 2. Lines added and deleted in the last 30 days, and the difference, by top folder
-git log --since='30 days ago' --no-merges --numstat --format= |
+# 2. Lines added and deleted in the last 30 days, and the difference, by top folder. A moved file counts as deleted and added
+git -c core.quotePath=false log --since='30 days ago' --no-merges --no-renames --numstat --format= |
   awk -F'\t' 'NF==3 && $1!="-" {split($3,p,"/"); a[p[1]]+=$1; d[p[1]]+=$2}
        END {for (k in a) printf "%-16s +%d -%d net %+d\n", k, a[k], d[k], a[k]-d[k]}'
 ```

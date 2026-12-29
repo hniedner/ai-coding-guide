@@ -10,7 +10,7 @@ export LC_ALL=C # read bytes: in UTF-8, macOS finds no name in a line with a byt
 names='claude|anthropic|codex|openai|chatgpt|gemini|copilot|opencode'
 # Files whose path holds no name: those of tools whose name is an ordinary word, and those under .github.
 # git prints a path with a letter like ü in quotes
-owned='(^"?|/)\.((cursor|pi)(/|"?$)|cursorrules"?$)|^"?\.github/(hooks|agents|skills|prompts|instructions)(/|"?$)'
+owned='(^"?|/)\.((cursor|pi)(/|"?$)|cursorrules"?$)|^"?\.github/(hooks|agents|skills|prompts|instructions|mcp\.json)(/|"?$)'
 files=$(git ls-files --cached) || { echo "neutral: git could not run" >&2; exit 2; }
 # Three files must hold the names: what is ignored, what is looked for, and what is planted
 # One page cites the makers of models as sources. There only, a numbered line with a link may hold a name
